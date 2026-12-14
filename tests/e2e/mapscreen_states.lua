@@ -3,6 +3,7 @@
 -- game state. Below 1280x720 the screen is legacy: only the setup runs.
 local shots = require("lib.shots")
 local mapcampaign = require("lib.mapcampaign")
+local worldmap = require("lib.worldmap")
 
 ja2.waitScreen("MAINMENU_SCREEN")
 ja2.waitIdle()
@@ -27,7 +28,7 @@ local grouped = newcomer and newcomer.group ~= ""
 ja2.expect(grouped, "under his own group heading")
 shots.take("mapscreen_transit.png", true)
 
--- the update box: native modal; Continue closes it and starts the clock
+-- the update box: Stop closes the native modal without restarting the clock
 ja2.debug("updatebox", "Barry")
 ja2.wait(500)
 ja2.waitIdle()
@@ -36,6 +37,23 @@ shots.take("mapscreen_update.png", true)
 ja2.click(id("map.update.stop"))
 ja2.waitIdle()
 ja2.expect(not vm().update_open, "Stop closes the update box")
+
+-- An update can arrive *while* the clock is running at 60 min. The rate is
+-- still the selected speed, but the clock and its paused indicator must agree.
+worldmap.resume()
+ja2.expect(not vm().paused and vm().rate == "60 min", "time compression is running before the update")
+ja2.debug("updatebox", "Barry")
+ja2.waitUntil(function() return vm().update_open end, 5000, "assignment update is open")
+local heldAt = ja2.state().time.totalSeconds
+ja2.step(120)
+ja2.expect(ja2.state().time.totalSeconds == heldAt, "the clock is held while the update is open")
+ja2.expect(vm().paused, "the map reports paused while the update holds the clock")
+shots.take("mapscreen_update_held.png")
+worldmap.resume() -- Dismisses the dialog via Continue, not Stop or the time controls.
+ja2.expect(not vm().update_open, "resume continues through the assignment update")
+ja2.waitUntil(function()
+	return not vm().paused and ja2.state().time.totalSeconds > heldAt
+end, 5000, "the clock advances again after Continue")
 
 -- Skyrider's helicopter: in airspace mode its marker and the arrival point
 ja2.debug("helicopter", "A9")

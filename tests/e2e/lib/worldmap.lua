@@ -96,25 +96,25 @@ function worldmap.dismiss()
 	end
 end
 
--- Make the clock run at the highest compression. Three states stall it: the map
--- screen starts paused; an event stops compression while the mode stays high (the
--- VM then reads "not paused" but the clock is frozen); and the pause toggle is
--- blocked while a conversation is up. So: step two frames and see whether the
--- clock moved; if it did, raise the rate; if not, Space starts it (or + restarts
--- at 5 min), and a conversation that blocks it ends on its own.
+-- An assignment update holds time until Continue, even if the selected rate
+-- still says "60 min". Handle that first; otherwise use actual clock movement
+-- to distinguish a running clock from interrupted time compression.
 function worldmap.resume()
 	for _ = 1, 8 do
 		local before = ja2.state().time.totalSeconds
 		ja2.step(2)
-		if ja2.state().time.totalSeconds > before then
+		local vm = worldmap.vm()
+		if vm.update_open then
+			ja2.click{ id = "map.update.continue" }
+		elseif ja2.state().time.totalSeconds > before then
 			for _ = 1, 4 do
-				if worldmap.vm().rate == "60 min" then break end
+				vm = worldmap.vm()
+				if vm.update_open or vm.rate == "60 min" then break end
 				ja2.click{ id = "map.time.faster" }
 				ja2.waitIdle()
 			end
-			return
-		end
-		if worldmap.vm().paused then
+			if not worldmap.vm().update_open then return end
+		elseif vm.paused then
 			ja2.click{ id = "map.time.pause" }
 		else
 			ja2.click{ id = "map.time.faster" }
