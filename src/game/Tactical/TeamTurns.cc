@@ -223,6 +223,10 @@ void EndTurn( UINT8 ubNextTeam )
 			if (!s->bInSector) continue;
 
 			s->bMoved = TRUE;
+			// An AP-stopped walk already has no active destination. Do not
+			// unfreeze its movement animation before an explicit Continue Path.
+			if (s->fNoAPToFinishMove && s->bGoodContPath && s->sGridNo == s->sFinalDestination) continue;
+
 			// Cancel merc movement if continue path was not used
 			const INT16 sAPCost = PtsToMoveDirection(s, s->ubPathingData[0]);
 			if (EnoughPoints(s, sAPCost, 0, FALSE))

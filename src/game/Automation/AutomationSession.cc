@@ -5,6 +5,7 @@
 #include "NativeUI.h"
 #include "Automation.h"
 
+#include "Animation_Control.h"
 #include "Button_System.h"
 #include "Clock.h"
 #include "Dialogue_Control.h"
@@ -278,11 +279,17 @@ namespace
 			if (gTacticalStatus.uiFlags & INCOMBAT && gTacticalStatus.ubCurrentTeam != OUR_TEAM) return false;
 			CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 			{
-				// A dead (or out-cold) merc is removed from the map: his gridno becomes
-				// NOWHERE but his final destination keeps the tile he fell on. He is not
-				// walking anywhere, so he must not count as "in flight".
-				if (!s->bInSector || s->bLife < OKLIFE) continue;
-				if (s->sGridNo != s->sFinalDestination) return false;
+				if (!s->bInSector || s->bLife < OKLIFE || s->fNoAPToFinishMove) continue;
+
+				// A remembered destination is not motion. Wait out an active or
+				// starting movement animation, or a path resuming after a stance change or tile blockage.
+				constexpr auto movement = ANIM_MOVING | ANIM_SPECIALMOVE;
+				if (gAnimControl[s->usAnimState].uiFlags & movement) return false;
+				if (s->usPendingAnimation != NO_PENDING_ANIMATION &&
+					(gAnimControl[s->usPendingAnimation].uiFlags & movement))
+					return false;
+				if ((s->fContinueMoveAfterStanceChange || s->fDelayedMovement) && s->sGridNo != s->sFinalDestination)
+					return false;
 			}
 		}
 		return true;
