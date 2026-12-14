@@ -677,6 +677,7 @@ if (WITH_UNITTESTS)
             "tactical_commands=tactical"
             "tactical_hud=tactical"
             "tactical_keys=tactical"
+            "tactical_move_ap_stop=tactical"
             "tactical_move_merc=tactical"
             "tactical_overhead=tactical"
             "tactical_overlays=tactical"

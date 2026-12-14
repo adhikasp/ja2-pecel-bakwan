@@ -1141,11 +1141,22 @@ void ExecuteOverhead(void)
 	gubNPCDistLimit = 0;
 }
 
+// An AP halt ends the active walk at this tile, but "Continue Path" can
+// replot the remaining route next turn. Do not change AI destinations.
+static void RecordPlayerMoveStoppedForAP(SOLDIERTYPE& s)
+{
+	if (s.bTeam != OUR_TEAM || !s.fNoAPToFinishMove || s.sGridNo == s.sFinalDestination) return;
+
+	s.sContPathLocation = s.sFinalDestination;
+	s.bGoodContPath = TRUE;
+	s.sFinalDestination = s.sGridNo;
+}
 
 static void HaltGuyFromNewGridNoBecauseOfNoAPs(SOLDIERTYPE& s)
 {
 
 	HaltMoveForSoldierOutOfPoints(s);
+	RecordPlayerMoveStoppedForAP(s);
 	Soldier{&s}.removePendingAnimation();
 
 	UnMarkMovementReserved(s);
@@ -6248,6 +6259,24 @@ static void HandleBrothelWallDestroyed(INT16 const sSectorX, INT16 const sSector
 
 #ifdef WITH_UNITTESTS
 #include "gtest/gtest.h"
+
+TEST(Overhead, OutOfAPStopsAtCurrentTileAndKeepsContinueTarget)
+{
+	SOLDIERTYPE s{};
+	s.bTeam = OUR_TEAM;
+	s.fNoAPToFinishMove = TRUE;
+	s.sGridNo = 4859;
+	s.sFinalDestination = 4857;
+
+	RecordPlayerMoveStoppedForAP(s);
+	EXPECT_EQ(s.sGridNo, s.sFinalDestination);
+	EXPECT_TRUE(s.bGoodContPath);
+	EXPECT_EQ(4857, s.sContPathLocation);
+
+	// Rechecking an already stopped merc must not overwrite the saved goal.
+	RecordPlayerMoveStoppedForAP(s);
+	EXPECT_EQ(4857, s.sContPathLocation);
+}
 
 TEST(Overhead, asserts)
 {
