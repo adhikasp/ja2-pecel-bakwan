@@ -132,6 +132,23 @@ ja2.expect(o.placed.lit[1] == "north", "the arrival strip is the north edge, got
 ja2.expect(ja2.exists{ id = "ovh.done" } and ja2.exists{ id = "ovh.clear" }, "the buttons are on screen")
 shots.take("placement.png")
 
+-- The highlighted band uses the same cutoff as placement, and hovering changes
+-- the actual pointer without clicking into an invalid tile or opening a notice.
+local map = ja2.find{ id = "ovh.map" }
+local strip = ja2.find{ id = "ovh.zone.north" }
+ja2.expect(strip and strip.w == map.w and strip.h > 0, "the entry strip is visible across the map")
+local validX, validY = map.x + map.w // 2, map.y + strip.h // 2
+ja2.hover(validX, validY)
+ja2.step(2)
+ja2.expect(ja2.viewModel("overhead").placement_cursor == "valid", "a point in the strip gets a place cursor")
+ja2.hover(map.x + map.w // 2, map.y + map.h // 2)
+ja2.step(2)
+ja2.expect(ja2.viewModel("overhead").placement_cursor == "invalid", "the map interior gets a cannot-place cursor")
+ja2.hover{ id = "ovh.clear" }
+ja2.step(2)
+ja2.expect(ja2.viewModel("overhead").placement_cursor == "none", "leaving the map restores the normal pointer")
+ja2.expect(ja2.overhead().placed.notice == "", "hover never raises the invalid-click notice")
+
 -- Done is refused while somebody waits
 r = ja2.overheadOp("done")
 ja2.expect(not r.ok, "done is refused until everyone is placed")

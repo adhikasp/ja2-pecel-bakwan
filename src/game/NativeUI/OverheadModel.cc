@@ -78,25 +78,18 @@ Rect ZoneRect(Side const s)
 {
 	switch (s)
 	{
-		case Side::North: return { 0, 0, MAP_W, ZONE_DEPTH };
-		case Side::South: return { 0, MAP_H - ZONE_DEPTH, MAP_W, ZONE_DEPTH };
-		case Side::West:  return { 0, 0, ZONE_DEPTH, MAP_H };
-		case Side::East:  return { MAP_W - ZONE_DEPTH, 0, ZONE_DEPTH, MAP_H };
-		default:          return {};
+	case Side::North: return { 0, 0, MAP_W, ZONE_DEPTH + 1 };
+	case Side::South: return { 0, MAP_H - ZONE_DEPTH, MAP_W, ZONE_DEPTH };
+	case Side::West: return { 0, 0, ZONE_DEPTH + 1, MAP_H };
+	case Side::East: return { MAP_W - ZONE_DEPTH, 0, ZONE_DEPTH, MAP_H };
+	default: return {};
 	}
 }
 
 bool InZone(Side const s, int const x, int const y)
 {
-	if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) return false;
-	switch (s)
-	{
-		case Side::North: return y <= ZONE_DEPTH;
-		case Side::South: return y >= MAP_H - ZONE_DEPTH;
-		case Side::West:  return x <= ZONE_DEPTH;
-		case Side::East:  return x >= MAP_W - ZONE_DEPTH;
-		default:          return false;
-	}
+	const Rect r = ZoneRect(s);
+	return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
 char const* ModeName(Mode const m)

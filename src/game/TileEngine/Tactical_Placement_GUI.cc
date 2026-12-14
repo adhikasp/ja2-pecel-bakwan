@@ -129,6 +129,18 @@ static void HandleNativePlacement(void);
 static void SetCursorMerc(INT8 placement);
 static void SpreadPlacementsCallback(GUI_BUTTON* btn, UINT32 reason);
 
+static OverheadModel::Side PlacementSide(UINT8 code)
+{
+	using OverheadModel::Side;
+	switch (code)
+	{
+	case INSERTION_CODE_NORTH: return Side::North;
+	case INSERTION_CODE_EAST: return Side::East;
+	case INSERTION_CODE_SOUTH: return Side::South;
+	case INSERTION_CODE_WEST: return Side::West;
+	default: return Side::None;
+	}
+}
 
 void InitTacticalPlacementGUI()
 {
@@ -230,11 +242,7 @@ void InitTacticalPlacementGUI()
 			SOLDIERTYPE const& s = *i->pSoldier;
 			OverheadModel::Piece p;
 			p.id    = s.ubID;
-			p.side  = i->ubStrategicInsertionCode == INSERTION_CODE_NORTH ? OverheadModel::Side::North :
-			          i->ubStrategicInsertionCode == INSERTION_CODE_EAST  ? OverheadModel::Side::East  :
-			          i->ubStrategicInsertionCode == INSERTION_CODE_SOUTH ? OverheadModel::Side::South :
-			          i->ubStrategicInsertionCode == INSERTION_CODE_WEST  ? OverheadModel::Side::West  :
-			          OverheadModel::Side::None;
+			p.side = PlacementSide(i->ubStrategicInsertionCode);
 			p.group = s.ubGroupID;
 			p.face  = s.ubProfile;
 			p.name  = s.name.to_std_string();
@@ -338,36 +346,38 @@ static void RenderTacticalPlacementGUI()
 	if (gfValidLocationsChanged)
 	{
 		gfValidLocationsChanged = FALSE;
-		BlitBufferToBuffer(guiSAVEBUFFER, buf, STD_SCREEN_X + 4, PLACEMENT_Y + 4, 636, 320);
-		InvalidateRegion(STD_SCREEN_X + 4, PLACEMENT_Y + 4, STD_SCREEN_X + 636, PLACEMENT_Y + 320);
+		const int x0 = STD_SCREEN_X, y0 = PLACEMENT_Y;
+		BlitBufferToBuffer(guiSAVEBUFFER, buf, x0 + 4, y0 + 4, 632, 316);
+		InvalidateRegion(x0 + 4, y0 + 4, x0 + 636, y0 + 320);
 
-		UINT16 const hatch_colour =
-			DayTime() ? 0 :                     // 6AM to 9PM is black
-			Get16BPPColor(FROMRGB(63, 31, 31)); // 9PM to 6AM is gray (black is too dark to distinguish)
-		SGPRect clip = { (UINT16)(STD_SCREEN_X + 4), (UINT16)(PLACEMENT_Y + 4), (UINT16)(STD_SCREEN_X + 636), (UINT16)(PLACEMENT_Y + 320) };
-		if (gbCursorMercID == -1)
+		SGPVSurface::Lock lock(buf);
+		UINT16* const pixels = lock.Buffer<UINT16>();
+		const UINT32 pitch = lock.Pitch();
+		SetClippingRegionAndImageWidth(pitch, x0 + 4, y0 + 4, 632, 316);
+		using OverheadModel::Side;
+		auto outline = [&](Side side)
 		{
-			if (gfNorth) clip.iTop    = PLACEMENT_Y +  30;
-			if (gfEast)  clip.iRight  = STD_SCREEN_X + 610;
-			if (gfSouth) clip.iBottom = PLACEMENT_Y + 290;
-			if (gfWest)  clip.iLeft   = STD_SCREEN_X +  30;
+			if (side == Side::None) return;
+			const auto r = OverheadModel::ZoneRect(side);
+			SGPRect clip = { UINT16(x0 + std::max(4, r.x)), UINT16(y0 + std::max(4, r.y)),
+							 UINT16(x0 + std::min(636, r.x + r.w)), UINT16(y0 + std::min(320, r.y + r.h)) };
+			// Mark the usable area itself; a dark rim and a light inner line read on both light and dark tiles.
+			Blt16BPPBufferLooseHatchRectWithColor(pixels, pitch, &clip, Get16BPPColor(FROMRGB(82, 148, 104)));
+			RectangleDraw(TRUE, clip.iLeft, clip.iTop, clip.iRight - 1, clip.iBottom - 1, 0, pixels);
+			RectangleDraw(TRUE, clip.iLeft + 1, clip.iTop + 1, clip.iRight - 2, clip.iBottom - 2,
+						  Get16BPPColor(FROMRGB(181, 243, 205)), pixels);
+		};
+		if (gbCursorMercID >= 0)
+		{
+			outline(PlacementSide(gMercPlacement[gbCursorMercID].ubStrategicInsertionCode));
 		}
 		else
 		{
-			switch (gMercPlacement[gbCursorMercID].ubStrategicInsertionCode)
-			{
-				case INSERTION_CODE_NORTH: clip.iTop    = PLACEMENT_Y +  30; break;
-				case INSERTION_CODE_EAST:  clip.iRight  = STD_SCREEN_X + 610; break;
-				case INSERTION_CODE_SOUTH: clip.iBottom = PLACEMENT_Y + 290; break;
-				case INSERTION_CODE_WEST:  clip.iLeft   = STD_SCREEN_X +  30; break;
-			}
+			if (gfNorth) outline(Side::North);
+			if (gfEast) outline(Side::East);
+			if (gfSouth) outline(Side::South);
+			if (gfWest) outline(Side::West);
 		}
-		SGPVSurface::Lock l(buf);
-		UINT16* const pDestBuf         = l.Buffer<UINT16>();
-		UINT32  const uiDestPitchBYTES = l.Pitch();
-		Blt16BPPBufferLooseHatchRectWithColor(pDestBuf, uiDestPitchBYTES, &clip, hatch_colour);
-		SetClippingRegionAndImageWidth(uiDestPitchBYTES, STD_SCREEN_X + 0, PLACEMENT_Y + 0, 640, 480);
-		RectangleDraw(TRUE, clip.iLeft, clip.iTop, clip.iRight, clip.iBottom, hatch_colour, pDestBuf);
 	}
 
 	bool const is_group = gubDefaultButton == GROUP_BUTTON;
@@ -482,25 +492,9 @@ void TacticalPlacementHandle()
 		&& (gusMouseYPos >= PLACEMENT_Y) && (gusMouseYPos < PLACEMENT_Y + 320)
 		&& (gusMouseXPos >= STD_SCREEN_X) && (gusMouseXPos < STD_SCREEN_X + 640) )
 	{
-		switch( gMercPlacement[ gbCursorMercID ].ubStrategicInsertionCode )
-		{
-			case INSERTION_CODE_NORTH:
-				if( gusMouseYPos <= (PLACEMENT_Y + 40) )
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_EAST:
-				if( gusMouseXPos >= (STD_SCREEN_X + 600) )
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_SOUTH:
-				if( gusMouseYPos >= (PLACEMENT_Y + 280) )
-					gfValidCursor = TRUE;
-				break;
-			case INSERTION_CODE_WEST:
-				if( gusMouseXPos <= (STD_SCREEN_X + 40) )
-					gfValidCursor = TRUE;
-				break;
-		}
+		const auto side = PlacementSide(gMercPlacement[gbSelectedMercID].ubStrategicInsertionCode);
+		gfValidCursor = OverheadModel::InZone(side, gusMouseXPos - STD_SCREEN_X, gusMouseYPos - PLACEMENT_Y) &&
+						GetOverheadMouseGridNo() != NOWHERE;
 		if( gubDefaultButton == GROUP_BUTTON )
 		{
 			if( gfValidCursor )

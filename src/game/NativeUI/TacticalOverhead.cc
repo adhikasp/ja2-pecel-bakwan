@@ -10,6 +10,7 @@
 #include "NativeUIRuntime.h"
 #include "ViewModel.h"
 
+#include "Isometric_Utils.h"
 #include "OverheadAdapter.h"
 #include "OverheadModel.h"
 #include "Overhead_Map.h"
@@ -24,6 +25,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace NativeUI
@@ -151,15 +153,15 @@ namespace
 		return out;
 	}
 
-	std::string ZoneMarkup(Frame const& f, std::vector<Side> const& lit, float const k)
+	std::string ZoneMarkup(Frame const& f, std::vector<OverheadModel::Side> const& lit, float const k)
 	{
 		std::string out;
 		if (!f.placement) return out;
-		for (Side const s : lit)
+		for (OverheadModel::Side const s : lit)
 		{
 			Rect const r = ZoneRect(s);
-			out += "<div class=\"zone\" style=\"left: " + Px(r.x * k) + "; top: " + Px(r.y * k) + "; width: " + Px(r.w * k) +
-				"; height: " + Px(r.h * k) + ";\"></div>";
+			out += "<div class=\"zone\" id=\"ovh.zone." + std::string(SideName(s)) + "\" style=\"left: " + Px(r.x * k) +
+				   "; top: " + Px(r.y * k) + "; width: " + Px(r.w * k) + "; height: " + Px(r.h * k) + ";\"></div>";
 		}
 		return out;
 	}
@@ -257,6 +259,7 @@ namespace
 			f.Field("side_title", side_title); f.Field("side_meta", side_meta);
 			f.Field("map_src", map_src);
 			f.Field("placement", placement); f.Field("squad_empty", squad_empty);
+			f.Field("placement_cursor", placementCursor);
 			f.Field("pct", pct); f.Field("can_done", can_done); f.Field("mode", mode); f.Field("notice", notice);
 			f.Field("l_legend", l_legend); f.Field("l_squad", l_squad); f.Field("l_empty", l_empty); f.Field("l_back", l_back);
 			f.Field("l_clear", l_clear); f.Field("l_spread", l_spread); f.Field("l_group", l_group); f.Field("l_done", l_done);
@@ -341,6 +344,7 @@ namespace
 		}
 
 		std::string title, subtitle, head_icon, side_title, side_meta, map_src, mode, notice;
+		std::string placementCursor = "none";
 		std::string l_legend, l_squad, l_empty, l_back, l_clear, l_spread, l_group, l_done;
 		std::string help_clear, help_spread, help_group, help_done;
 		bool placement = false, squad_empty = true, can_done = false;
@@ -368,19 +372,25 @@ namespace
 		bool pendingClick = false, pendingLeave = false, pendingDeselect = false;
 		int clickX = 0, clickY = 0;
 
-		void ProcessEvent(Rml::Event& ev) override
+		std::pair<int, int> MapPoint(float mx, float my) const
 		{
 			Rml::Element* const map = doc ? doc->GetElementById("ovh.map") : nullptr;
-			if (!map) return;
-			float const mx = ev.GetParameter<float>("mouse_x", -1.f), my = ev.GetParameter<float>("mouse_y", -1.f);
-			Rml::Vector2f const o = map->GetAbsoluteOffset(Rml::BoxArea::Border);
-			float const px = (mx - o.x) / scale, py = (my - o.y) / scale;
-			bool const inside = px >= 0 && py >= 0 && px < MAP_W && py < MAP_H;
+			if (!map) return { -1, -1 };
+			const auto o = map->GetAbsoluteOffset(Rml::BoxArea::Border);
+			const float px = (mx - o.x) / scale, py = (my - o.y) / scale;
+			if (px < 0 || py < 0 || px >= MAP_W || py >= MAP_H) return { -1, -1 };
+			return { int(px), int(py) };
+		}
+
+		void ProcessEvent(Rml::Event& ev) override
+		{
+			const auto [x, y] =
+				MapPoint(ev.GetParameter<float>("mouse_x", -1.f), ev.GetParameter<float>("mouse_y", -1.f));
+			const bool inside = x >= 0;
 			std::string const type = ev.GetType();
 			if (type == "mousemove")
 			{
-				if (inside) OverheadHover(int(px), int(py));
-				else OverheadHover(-1, -1);
+				OverheadHover(x, y);
 			}
 			else if (type == "mouseout")
 			{
@@ -392,8 +402,8 @@ namespace
 				if (button == 0)
 				{
 					pendingClick = true;
-					clickX = int(px);
-					clickY = int(py);
+					clickX = x;
+					clickY = y;
 				}
 				else if (button == 1)
 				{
@@ -410,6 +420,7 @@ namespace
 		if (!g_view.active) return;
 		if (g_view.doc) g_view.doc->Hide();
 		g_view.active = false;
+		SetCursorShape({}, "ok", false);
 		g_view.signature.clear();
 		g_view.layerMarkup.clear();
 		Invalidate();
@@ -524,10 +535,28 @@ void TacticalOverheadUpdate()
 		v.signature.clear();
 	}
 
+	// Use the same strip and map-point checks as NativePlacementClick; hovering
+	// never attempts to reserve an edgepoint or dispatch an invalid click.
+	v.vm->placementCursor = "none";
+	const auto mouse = MousePosition();
+	const auto [x, y] = v.MapPoint(mouse.x, mouse.y);
+	if (NativePlacementActive() && x >= 0)
+	{
+		using Why = Placement::Why;
+		const auto why = NativePlacementState().CanPlaceAt(x, y);
+		if (why != Why::NobodySelected)
+		{
+			const bool valid = why == Why::Ok && OverheadGridNoAtPoint(x, y, false) != NOWHERE;
+			v.vm->placementCursor = valid ? "valid" : "invalid";
+			SetCursorShape(valid ? "destination" : "close", valid ? "ok" : "no", false);
+		}
+	}
+	if (v.vm->placementCursor == "none") SetCursorShape({}, "ok", false);
+
 	// markers over it
 	std::string hot;
 	if (f.hover.valid) hot = std::string(KindName(f.hover.kind)) + Num(f.hover.id);
-	std::vector<Side> lit;
+	std::vector<OverheadModel::Side> lit;
 	if (f.placement && NativePlacementActive()) lit = NativePlacementState().LitSides();
 	std::string const layer = ZoneMarkup(f, lit, float(k)) + ViewMarkup(f, float(k), v.picW, v.picH) + MarkMarkup(f, float(k), hot) + HoverMarkup(f, float(k), v.picW);
 	if (layer != v.layerMarkup)

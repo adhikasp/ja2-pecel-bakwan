@@ -22,8 +22,8 @@ body.ovh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-
 .layer .mk.item { background-color: var(--c-info); border-radius: 0; }
 .layer .mk.hot { border-color: var(--c-text-strong); }
 .layer .view { position: absolute; border: 2dp var(--c-text-strong); }
-.layer .zone { position: absolute; box-sizing: border-box; background-color: #6FA35A40; border: 2dp var(--c-ok); }
-.layer .zone.off { background-color: #00000000; border-color: #6FA35A66; }
+/* Draw the usable strip itself, with the same high-contrast edge by day or night. */
+.layer .zone { position: absolute; box-sizing: border-box; background-color: #72C99A66; border: 2dp #B5F3CD; pointer-events: none; }
 .layer .hov { position: absolute; display: block; padding: 2dp var(--sp-2); background-color: #0D0905EE; border: var(--border) var(--c-accent); font-family: var(--font-stencil); font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-text-strong); white-space: nowrap; }
 .layer .hov .pile { display: block; font-family: var(--font-body); text-transform: none; font-size: var(--fs-xs); color: var(--c-text); }
 .layer .hov .pile .q { color: var(--c-text-dim); margin-left: var(--sp-2); }

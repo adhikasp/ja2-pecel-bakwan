@@ -54,13 +54,17 @@ TEST(OverheadModel, markAtPicksTheNearestAndPrefersSoldiersOverItems)
 TEST(OverheadModel, zonesAreStripsAlongTheEdge)
 {
 	Rect const n = ZoneRect(Side::North);
-	EXPECT_EQ(n.x, 0); EXPECT_EQ(n.y, 0); EXPECT_EQ(n.w, MAP_W); EXPECT_EQ(n.h, ZONE_DEPTH);
+	EXPECT_EQ(n.x, 0);
+	EXPECT_EQ(n.y, 0);
+	EXPECT_EQ(n.w, MAP_W);
+	EXPECT_EQ(n.h, ZONE_DEPTH + 1);
 	Rect const s = ZoneRect(Side::South);
 	EXPECT_EQ(s.y, MAP_H - ZONE_DEPTH); EXPECT_EQ(s.w, MAP_W);
 	Rect const e = ZoneRect(Side::East);
 	EXPECT_EQ(e.x, MAP_W - ZONE_DEPTH); EXPECT_EQ(e.h, MAP_H);
 	Rect const w = ZoneRect(Side::West);
-	EXPECT_EQ(w.x, 0); EXPECT_EQ(w.w, ZONE_DEPTH);
+	EXPECT_EQ(w.x, 0);
+	EXPECT_EQ(w.w, ZONE_DEPTH + 1);
 	EXPECT_EQ(ZoneRect(Side::None).w, 0);
 }
 
