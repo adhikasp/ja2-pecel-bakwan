@@ -147,7 +147,7 @@ static void DrawRecordsColumnHeadersText(void);
 static void CreateFinanceButtons(void);
 static void DestroyFinanceButtons(void);
 static void GetBalanceFromDisk(void);
-static void WriteBalanceToDisk(void);
+static void WriteBalanceToDisk(INT32 balance);
 static void AppendFinanceToEndOfFile(void);
 static void SetLastPageInRecords(void);
 static void LoadInRecords(UINT32 page);
@@ -192,7 +192,7 @@ void AddTransactionToPlayersBook(UINT8 ubCode, UINT8 ubSecondCode, UINT32 uiDate
 	ProcessAndEnterAFinancialRecord(ubCode, uiDate, iAmount, ubSecondCode, LaptopSaveInfo.iCurrentBalance);
 
 	// write balance to disk
-	WriteBalanceToDisk( );
+	WriteBalanceToDisk(LaptopSaveInfo.iCurrentBalance);
 
 	// append to end of file
 	AppendFinanceToEndOfFile();
@@ -833,14 +833,20 @@ static void DisplayFinancePageNumberAndDateRange(void)
 	SetFontShadow(DEFAULT_SHADOW);
 }
 
-
-static void WriteBalanceToDisk(void)
+static void WriteBalanceToDisk(INT32 balance)
 {
-	// will write the current balance to disk
-	AutoSGPFile hFileHandle(GCM->tempFiles()->openForWriting(FINANCES_DATA_FILE, false));
-	hFileHandle->write(&LaptopSaveInfo.iCurrentBalance, sizeof(INT32));
+	// Overwrite the balance header, not the transaction records after it.
+	AutoSGPFile file(GCM->tempFiles()->openForWriting(FINANCES_DATA_FILE, false));
+	file->write(&balance, sizeof(balance));
 }
 
+void SetStagedFinanceBalance(INT32 balance)
+{
+	WriteBalanceToDisk(balance);
+	LaptopSaveInfo.iCurrentBalance = balance;
+	NativeUI::Notify(NativeUI::TOPIC_MONEY);
+	fMapScreenBottomDirty = TRUE;
+}
 
 // will grab the current blanace from disk
 // this procedure will open and read in data to the finance list

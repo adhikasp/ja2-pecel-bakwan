@@ -7,6 +7,7 @@
 #include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Finances.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Game_Clock.h"
@@ -426,7 +427,7 @@ void StageCampaign(sol::table const& spec)
 
 	// 2. money and difficulty
 	sol::object const moneyObj = spec["money"];
-	if (moneyObj.is<int>()) LaptopSaveInfo.iCurrentBalance = moneyObj.as<int>();
+	if (moneyObj.is<int>()) SetStagedFinanceBalance(moneyObj.as<int>());
 	sol::object const difficultyObj = spec["difficulty"];
 	if (difficultyObj.valid() && difficultyObj != sol::lua_nil)
 		gGameOptions.ubDifficultyLevel = UINT8(DifficultyFrom(difficultyObj));
