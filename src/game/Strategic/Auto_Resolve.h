@@ -9,6 +9,9 @@ struct SOLDIERTYPE;
 
 void EnterAutoResolveMode(const SGPSector& ubSector);
 
+// Debug preflight only: call with a loaded sector and no existing battle or pre-battle panel.
+bool CanStageAutoResolveInLoadedSector();
+
 // is the autoresolve active?
 BOOLEAN IsAutoResolveActive( void );
 

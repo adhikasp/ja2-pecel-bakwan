@@ -24,7 +24,9 @@ deliberate omission is recorded with a reason.
   tracking, sector control, `WarpGameTime`) and the screen returns to `MAP_SCREEN`. A
   lost model (`gpAR == nullptr`) also returns to the map.
 - The `ja2.debug("autoresolve")` automation hook fakes an encounter in the loaded
-  sector and enters directly (used by the parity tour).
+  sector and enters directly. It refuses a live fight or a friendly roster that
+  would omit eligible mercs. It does not change the game's pre-battle or
+  militia-only handoff routes.
 
 ## 2. States
 

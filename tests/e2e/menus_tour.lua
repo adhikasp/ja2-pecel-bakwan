@@ -70,4 +70,9 @@ shots.take("prebattle.png", "small")
 ja2.click("Auto Resolve")
 ja2.waitScreen("AUTORESOLVE_SCREEN")
 ja2.waitIdle()
+if ja2.nativeUi().screen == "autoresolve" then
+	local ar = ja2.viewModel("autoresolve")
+	ja2.expect(#ar.mercs == 1 and ar.mercs[1].name == "Barry" and #ar.enemies > 0,
+		"the pre-battle Auto Resolve button still rosters both sides")
+end
 shots.take("autoresolve.png", "small")
