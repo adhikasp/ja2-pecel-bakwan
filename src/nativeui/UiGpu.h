@@ -54,7 +54,7 @@ public:
 	void SetScissorRegion(Rml::Rectanglei r) override;
 	void SetPaintZoom(UiPaintZoom zoom) { m_paintZoom = zoom; }
 
-private:
+  private:
 	struct Geometry { Rml::Span<const Rml::Vertex> vertices; Rml::Span<const int> indices; };
 	struct Texture { SDL_GPUTexture* gpu = nullptr; SDL_GPUSampler* sampler = nullptr; };
 	struct Batch
@@ -84,7 +84,7 @@ private:
 	SDL_GPUTransferBuffer*  m_upload = nullptr;
 	uint32_t                m_uploadSize = 0;
 	bool                    m_scissorOn = false;
-	UiPaintZoom             m_paintZoom;
+	UiPaintZoom m_paintZoom;
 	SDL_Rect                m_scissor{ 0, 0, 0, 0 };
 };
 

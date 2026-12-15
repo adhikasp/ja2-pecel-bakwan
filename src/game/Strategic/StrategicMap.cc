@@ -225,8 +225,7 @@ void DrawSectorLoadTransitionFrame(double const t)
 	// piled up (0.8 per frame, some 85 frames worth of it by the end).
 	if (zoom > 0.5)
 	{
-		FRAME_BUFFER->ShadowRectWithFactor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-			static_cast<float>(light));
+		FRAME_BUFFER->ShadowRectWithFactor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, static_cast<float>(light));
 	}
 	// The map is a separate native document: stretching the framebuffer alone leaves it on top.
 	NativeUI::SetSectorLoadTransition(1.0 / keep, 1.0 - light);

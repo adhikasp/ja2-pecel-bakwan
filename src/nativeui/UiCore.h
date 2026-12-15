@@ -51,7 +51,7 @@ public:
 	void SetScissorRegion(Rml::Rectanglei r) override;
 	void SetPaintZoom(UiPaintZoom zoom) { m_paintZoom = zoom; }
 
-private:
+  private:
 	struct Geometry { Rml::Span<const Rml::Vertex> vertices; Rml::Span<const int> indices; };
 	struct CpuTexture { int w = 0, h = 0; bool repeat = false; std::vector<unsigned char> rgba; SDL_Texture* gpu = nullptr; };
 	CpuTexture* MakeTexture(unsigned char const* rgba, int w, int h, bool repeat, bool nearest = false);
@@ -61,7 +61,7 @@ private:
 	SDL_Surface*            m_target = nullptr; // software: we rasterize ourselves
 	SDL_Rect                m_scissor{};
 	bool                    m_scissorOn = false;
-	UiPaintZoom             m_paintZoom;
+	UiPaintZoom m_paintZoom;
 	SDL_Rect                m_drawn{ 0, 0, 0, 0 };
 	std::vector<SDL_Vertex> m_vertices;
 	std::vector<CpuTexture*> m_textures;

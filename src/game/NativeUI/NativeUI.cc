@@ -669,17 +669,17 @@ void BeginFrame()
 
 namespace
 {
-	Rml::Element* VisibleStrategicMap()
+Rml::Element* VisibleStrategicMap()
+{
+	if (!g_rt.ctx) return nullptr;
+	for (int i = 0; i < g_rt.ctx->GetNumDocuments(); ++i)
 	{
-		if (!g_rt.ctx) return nullptr;
-		for (int i = 0; i < g_rt.ctx->GetNumDocuments(); ++i)
-		{
-			Rml::ElementDocument* d = g_rt.ctx->GetDocument(i);
-			if (!d || !d->IsVisible()) continue;
-			if (Rml::Element* map = d->GetElementById("map")) return map;
-		}
-		return nullptr;
+		Rml::ElementDocument* d = g_rt.ctx->GetDocument(i);
+		if (!d || !d->IsVisible()) continue;
+		if (Rml::Element* map = d->GetElementById("map")) return map;
 	}
+	return nullptr;
+}
 }
 
 void SetSectorLoadTransition(double const scale, double const darkness)
@@ -688,7 +688,7 @@ void SetSectorLoadTransition(double const scale, double const darkness)
 	Rml::Element* const map = VisibleStrategicMap();
 	Rml::Element* const scrim = g_rt.overlays->GetElementById("sector-load-scrim");
 	if (!map || !scrim) return; // the legacy strategic map is drawn in the framebuffer already
-	nui::UiPaintZoom const zoom{float(scale), {0.5f * g_rt.w, 0.5f * g_rt.h}};
+	nui::UiPaintZoom const zoom{ float(scale), { 0.5f * g_rt.w, 0.5f * g_rt.h } };
 	if (g_rt.ri) g_rt.ri->SetPaintZoom(zoom);
 	if (g_rt.gpuRi) g_rt.gpuRi->SetPaintZoom(zoom);
 	int const alpha = std::clamp(int(std::lround(darkness * 255)), 0, 255);

@@ -160,8 +160,14 @@ void SdlRenderInterface::Rasterize(Geometry const& g, Rml::Vector2f t, CpuTextur
 			Rml::Vertex const& v = g.vertices[g.indices[i + k]];
 			Rml::Vector2f const p = m_paintZoom.Apply(v.position + t);
 			// RmlUi colours are premultiplied
-			tri[k] = { p.x, p.y, v.tex_coord.x, v.tex_coord.y,
-				v.colour.red / 255.f, v.colour.green / 255.f, v.colour.blue / 255.f, v.colour.alpha / 255.f };
+			tri[k] = { p.x,
+					   p.y,
+					   v.tex_coord.x,
+					   v.tex_coord.y,
+					   v.colour.red / 255.f,
+					   v.colour.green / 255.f,
+					   v.colour.blue / 255.f,
+					   v.colour.alpha / 255.f };
 		}
 		float const area = (tri[1].x - tri[0].x) * (tri[2].y - tri[0].y) - (tri[2].x - tri[0].x) * (tri[1].y - tri[0].y);
 		if (area == 0) continue;
@@ -260,7 +266,7 @@ void SdlRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml:
 		float const a = v.colour.alpha / 255.f;
 		float const k = a > 0 ? 1.f / (255.f * a) : 0.f;
 		Rml::Vector2f const p = m_paintZoom.Apply(v.position + t);
-		m_vertices[i].position  = { p.x, p.y };
+		m_vertices[i].position = { p.x, p.y };
 		m_vertices[i].tex_coord = { v.tex_coord.x, v.tex_coord.y };
 		m_vertices[i].color     = { std::min(1.f, v.colour.red * k), std::min(1.f, v.colour.green * k), std::min(1.f, v.colour.blue * k), a };
 	}

@@ -58,11 +58,11 @@ TEST(UiSpike, InhouseScreen)  { CheckToolkit("inhouse"); }
 
 TEST(UiSpike, PaintZoomKeepsGeometryAndScissorAligned)
 {
-	nui::UiPaintZoom const zoom{1.5f, {100.f, 50.f}};
-	Rml::Vector2f const point = zoom.Apply(Rml::Vector2f{100.f, 50.f});
+	nui::UiPaintZoom const zoom{ 1.5f, { 100.f, 50.f } };
+	Rml::Vector2f const point = zoom.Apply(Rml::Vector2f{ 100.f, 50.f });
 	EXPECT_EQ(point.x, 100.f);
 	EXPECT_EQ(point.y, 50.f);
-	Rml::Rectanglei const clip = Rml::Rectanglei::FromCorners({91, 41}, {109, 59});
+	Rml::Rectanglei const clip = Rml::Rectanglei::FromCorners({ 91, 41 }, { 109, 59 });
 	Rml::Rectanglei const enlarged = zoom.Apply(clip);
 	EXPECT_EQ(enlarged.Left(), 86);
 	EXPECT_EQ(enlarged.Top(), 36);
