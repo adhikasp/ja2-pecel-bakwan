@@ -168,6 +168,37 @@ that pop up on the way.
 helicopter board/fly/leave); `tests/e2e/world_map_actions.lua` tours the strategic actions
 around them (split a squad, rest, doctor/patient, repair, train, inventory transfer).
 
+## Named campaign milestones
+
+The names below are test checkpoints, not game features or new Lua commands. Each
+scenario declares its starting difficulty, seed, data source, and game-time budget.
+Run from a fresh profile. Take the next step only after the current checkpoint has
+settled and its assertions pass.
+
+| Checkpoint | How the script gets there | What it asserts before continuing |
+| --- | --- | --- |
+| **Fresh laptop** | `campaign.newGame()` | `LAPTOP_SCREEN`, day 1, an empty hired roster, the fixture's opening balance and difficulty. Read the laptop view model to verify it opened the expected app before clicking. |
+| **First contract** | Open A.I.M. and call `campaign.hireFromAim(name, contract, equipment)`. | The chosen name and contract are on the roster, the merc is still in transit, and the money delta equals the chosen offer. The laptop still accepts input. |
+| **Boots in Omerta** | `campaign.landInArulco()` drives the map and the drop. Return to the map before plotting another route. | The screen reaches `GAME_SCREEN`, the current sector is the declared starting sector, the hired mercs are present and no longer in transit, and the clock advanced from the hire without an unexpected debit. |
+| **First encounter resolved** | From the landed state, plot and confirm a route with `worldmap.plot()`; drive the encounter UI and the resolution path the scenario chose. | `ja2.state().preBattle` identifies the expected sector at entry. Afterwards assert the return screen, roster and sector outcome, not just that the battle window went away. This arc is planned in [#71](https://github.com/adhikasp/ja2-pecel-bakwan/issues/71). |
+| **Drassen ledger checkpoint** | For an isolated test, use `campaign.at(spec)` with a late-day fixture; the existing `campaign_state.lua` uses day 12 at 09:00, $120,000, two named mercs, and a friendly A9. For an arc, get there by playing and capture the observed state instead. | Check day and balance with `campaign.assertState`; inspect merc names, sectors and contracts by name, and verify control, loyalty, and the status view model's clock and balance. Reopen the laptop deliberately if the test needs a finances or personnel assertion. |
+| **Week-over-week save** | [#70](https://github.com/adhikasp/ja2-pecel-bakwan/issues/70) will use `worldmap.runHours()` in bounded increments; save on the map, load in the same isolated scenario, wait for idle. | Record the clock, balances, roster and sector-control projection before saving and compare it after reload. Check known transactions by delta. Compare the same ordered projections across two fresh runs of the same script and seed. |
+| **Ending reached** | Play to the terminal campaign objective in the full arc ([#71](https://github.com/adhikasp/ja2-pecel-bakwan/issues/71)); don't stage the victory flag. | Assert the actual ending and goal state, final roster and balance; a non-crashing run or screenshot of a loading screen is not a win. |
+
+Use `campaign.assertState` for campaign facts, `ja2.state()` for screen-adjacent
+sector or movement state, and `ja2.viewModel("laptop")` for laptop presentation
+and navigation. State checks and UI checks answer different questions: a roster
+update may persist even if the personnel page is stuck. Include the checkpoint
+name, expected value, and actual value in failures. Compare only stable game
+state across runs; screenshots, save filenames and real elapsed time are diagnostics.
+
+Staging is useful for starting a focused test close to the behavior under test; it
+does not prove that the campaign can be played there. After a checkpoint that an
+arc reached through gameplay, save the **actual** state with `ja2.save()`, then
+`ja2.load()` and `ja2.waitIdle()`. Don't use `campaign.at()` to “verify” a played
+checkpoint: it applies a new specification before saving. Keep the progression and
+soak tests on original data as long as their native sector loads require it.
+
 ## Definition of done
 
 ### World-map steps and the strategic actions
@@ -219,4 +250,5 @@ only the staged state is checked; the resolution sweep covers their native path.
 | --- |
 | state-authoring + assertion foundation |
 | world-map view steps (path plotting, squad movement, travel, encounters, the helicopter) and the strategic actions (squads, rest, doctor/patient, repair, train, inventory) — [#69](https://github.com/adhikasp/ja2-pecel-bakwan/issues/69) |
-| the full arc: hiring, first battle, economy, end game |
+| long-run compression, save/load and repeat-run determinism — [#70](https://github.com/adhikasp/ja2-pecel-bakwan/issues/70) |
+| the full arc: hiring, first battle, economy, end game — [#71](https://github.com/adhikasp/ja2-pecel-bakwan/issues/71) |
