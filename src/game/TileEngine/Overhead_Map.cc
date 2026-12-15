@@ -25,6 +25,7 @@
 #include "Line.h"
 #include "Map_Information.h"
 #include "MouseSystem.h"
+#include "NativeUI.h"
 #include "Object_Cache.h"
 #include "Overhead.h"
 #include "Overhead_Types.h"
@@ -419,8 +420,10 @@ void GoIntoOverheadMap( )
 {
 	gfInOverheadMap = TRUE;
 
-	// The native HUD is up: the overhead is a native view (no legacy regions, picture or panel changes)
-	if (!gfEditMode && NativeOverheadWanted())
+	// Sector entry opens placement before GAME_SCREEN activates the native HUD.
+	// Choose the renderer here once, so placement and its overhead use the same path.
+	bool const native = !gfEditMode && (gfTacticalPlacementGUIActive ? NativeUI::Available() : NativeOverheadWanted());
+	if (native)
 	{
 		gfNativeOverhead = true;
 		gfOverheadMapDirty = TRUE;

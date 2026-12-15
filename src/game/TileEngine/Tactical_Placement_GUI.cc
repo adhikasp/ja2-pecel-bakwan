@@ -149,9 +149,9 @@ void InitTacticalPlacementGUI()
 	gfValidLocationsChanged      = TRUE;
 	gfTacticalPlacementFirstTime = TRUE;
 
-	gfNativePlacement = NativeOverheadWanted();
 	gPlacementNotice.clear();
 	GoIntoOverheadMap();
+	gfNativePlacement = OverheadIsNative();
 
 	if (!gfNativePlacement)
 	{
