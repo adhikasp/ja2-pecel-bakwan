@@ -267,6 +267,6 @@ A PR that changes anything the player can see (rendering, layout, UI, screens, v
    python tools/dev.py shots <branch-name> map_1280x720.png map_1920x1080.png
    ```
    Give each pasted image a short caption saying what to look at. The command is safe to re-run: identical images are not committed twice, and a push that loses a race is rebased onto the new tip instead of overwriting someone else's. There is one worktree for this, machine-wide, so it works from any checkout.
-5. **Reviewers open the images.** Don't merge a UI PR without doing so. If an image is missing or shows a problem, send the PR back.
+5. **Reviewers open the images.** A reviewer other than the author opens the current images and records the reviewed head SHA and verdict on the PR. Don't merge a UI PR without this record. If an image is missing or shows a problem, send the PR back. For a batch run, the orchestrator is the only merge owner; a standalone implementer may merge after independent review.
 
 A PR with no visible change (build, tests, tooling) says "No visual change" instead.
