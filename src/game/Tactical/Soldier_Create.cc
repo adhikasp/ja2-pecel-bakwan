@@ -2057,17 +2057,7 @@ static void CopyProfileItems(SOLDIERTYPE& s, SOLDIERCREATE_STRUCT const& c)
 			}
 		}
 
-		for (UINT32 money_left = p.uiMoney; money_left > 0;)
-		{
-			INT8 const slot_id = FindEmptySlotWithin(&s, POCK1POS, POCK12POS);
-			if (slot_id == NO_SLOT) break;
-			OBJECTTYPE* const slot = &s.inv[slot_id];
-
-			UINT32 const slot_limit  = MoneySlotLimit(slot_id);
-			UINT32 const slot_amount = std::min(money_left, slot_limit);
-			CreateMoney(slot_amount, slot);
-			money_left -= slot_amount;
-		}
+		FillCashPockets(s, p.uiMoney);
 	}
 	else if (c.fCopyProfileItemsOver) // Copy over inv if we want to
 	{

@@ -334,6 +334,59 @@ UINT32 MoneySlotLimit( INT8 bSlot )
 	}
 }
 
+void FillCashPockets(SOLDIERTYPE& soldier, UINT32 amount)
+{
+	for (INT8 pos = POCK1POS; pos <= POCK12POS && amount > 0; ++pos)
+	{
+		if (soldier.inv[pos].usItem != NOTHING) continue;
+		UINT32 const stack = std::min(amount, MoneySlotLimit(pos));
+		CreateMoney(stack, &soldier.inv[pos]);
+		amount -= stack;
+	}
+}
+
+static void ClearCashFromProfile(MERCPROFILESTRUCT& profile)
+{
+	profile.uiMoney = 0;
+	for (INT8 pos = 0; pos < NUM_INV_SLOTS; ++pos)
+	{
+		if (profile.inv[pos] != MONEY) continue;
+		profile.inv[pos] = NOTHING;
+		profile.bInvNumber[pos] = 0;
+		profile.bInvStatus[pos] = 0;
+	}
+}
+
+UINT32 TakeNpcCashGift(SOLDIERTYPE& giver, MERCPROFILESTRUCT& profile)
+{
+	UINT32 carried = 0;
+	for (auto& object : giver.inv)
+	{
+		if (object.usItem != MONEY) continue;
+		carried += object.uiMoneyAmount;
+		DeleteObj(&object);
+	}
+	// The full balance can exceed what fits in the NPC's pockets. The saved
+	// balance and the live stacks represent the same money, not two payouts.
+	UINT32 const amount = std::max(profile.uiMoney, carried);
+	ClearCashFromProfile(profile);
+	return amount;
+}
+
+static void PlaceCashInSlot(OBJECTTYPE& incoming, OBJECTTYPE& pocket, INT8 pos)
+{
+	UINT32 const cap = MoneySlotLimit(pos);
+	bool const empty = pocket.ubNumberOfObjects == 0;
+	UINT32 const current = empty ? 0 : pocket.uiMoneyAmount;
+	// Old saves can already have a stack above its pocket's limit. Keep that
+	// stack intact and leave the incoming cash for another pocket or the cursor.
+	if (current >= cap) return;
+	UINT32 const added = std::min(incoming.uiMoneyAmount, cap - current);
+	if (empty) pocket = incoming;
+	pocket.uiMoneyAmount = current + added;
+	incoming.uiMoneyAmount -= added;
+	if (incoming.uiMoneyAmount == 0) DeleteObj(&incoming);
+}
 
 INT8 FindObj(const SOLDIERTYPE* pSoldier, UINT16 usItem)
 {
@@ -1985,7 +2038,11 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 
 	OBJECTTYPE * const pInSlot{ &pSoldier->inv[bPos] };
 
-	if (pInSlot->ubNumberOfObjects == 0)
+	if (item->isMoney() && (pInSlot->ubNumberOfObjects == 0 || pInSlot->usItem == pObj->usItem))
+	{
+		PlaceCashInSlot(*pObj, *pInSlot, bPos);
+	}
+	else if (pInSlot->ubNumberOfObjects == 0)
 	{
 		// placement in an empty slot
 		ubNumberToDrop = pObj->ubNumberOfObjects;
@@ -2034,28 +2091,7 @@ BOOLEAN PlaceObject( SOLDIERTYPE * pSoldier, INT8 bPos, OBJECTTYPE * pObj )
 		if ((pObj->usItem == pInSlot->usItem) &&
 		    (!item->isKey() || pObj->ubKeyID == pInSlot->ubKeyID))
 		{
-			if (item->isMoney())
-			{
-
-				UINT32 uiMoneyMax = MoneySlotLimit( bPos );
-
-				// always allow money to be combined!
-				// IGNORE STATUS!
-
-				if (pInSlot->uiMoneyAmount + pObj->uiMoneyAmount > uiMoneyMax)
-				{
-					// remove X dollars
-					pObj->uiMoneyAmount -= (uiMoneyMax - pInSlot->uiMoneyAmount);
-					// set in slot to maximum
-					pInSlot->uiMoneyAmount = uiMoneyMax;
-				}
-				else
-				{
-					pInSlot->uiMoneyAmount += pObj->uiMoneyAmount;
-					DeleteObj( pObj );
-				}
-			}
-			else if ( ubSlotLimit == 1 || (ubSlotLimit == 0 && bPos >= HANDPOS && bPos <= POCK4POS ) )
+			if (ubSlotLimit == 1 || (ubSlotLimit == 0 && bPos >= HANDPOS && bPos <= POCK4POS))
 			{
 				if (pObj->ubNumberOfObjects <= 1)
 				{
@@ -2993,7 +3029,7 @@ BOOLEAN PlaceObjectInSoldierProfile( UINT8 ubProfile, OBJECTTYPE *pObject )
 			continue;
 		}
 
-		// CJC: Deal with money by putting money into # stored in profile
+		// Deal with money by putting the balance in the profile.
 		if ( GCM->getItem(usItem)->getItemClass() == IC_MONEY )
 		{
 			gMercProfiles[ ubProfile ].uiMoney += pObject->uiMoneyAmount;
@@ -3020,7 +3056,7 @@ BOOLEAN PlaceObjectInSoldierProfile( UINT8 ubProfile, OBJECTTYPE *pObject )
 			// OK, place in soldier...
 			if ( usItem == MONEY )
 			{
-				CreateMoney( gMercProfiles[ ubProfile ].uiMoney, &(pSoldier->inv[ bLoop ] ) );
+				FillCashPockets(*pSoldier, gMercProfiles[ubProfile].uiMoney);
 			}
 			else
 			{
@@ -3088,26 +3124,19 @@ BOOLEAN RemoveObjectFromSoldierProfile( UINT8 ubProfile, UINT16 usItem )
 	return( fReturnVal );
 }
 
-
-void SetMoneyInSoldierProfile( UINT8 ubProfile, UINT32 uiMoney )
+void SetMoneyInSoldierProfile(UINT8 ubProfile, UINT32 uiMoney)
 {
-	OBJECTTYPE Object;
-	BOOLEAN fRet;
+	MERCPROFILESTRUCT& profile = gMercProfiles[ubProfile];
+	ClearCashFromProfile(profile);
+	profile.uiMoney = uiMoney;
 
-	// remove all money from soldier
-	do
+	if (SOLDIERTYPE* soldier = FindSoldierByProfileID(ubProfile))
 	{
-		fRet = RemoveObjectFromSoldierProfile( ubProfile, MONEY );
-	}
-	while (fRet);
-
-	gMercProfiles[ ubProfile ].uiMoney = 0;
-
-	if (uiMoney > 0)
-	{
-		// now add the amount specified
-		CreateMoney( uiMoney, &Object );
-		PlaceObjectInSoldierProfile( ubProfile, &Object );
+		for (auto& slot : soldier->inv)
+		{
+			if (slot.usItem == MONEY) DeleteObj(&slot);
+		}
+		FillCashPockets(*soldier, uiMoney);
 	}
 }
 

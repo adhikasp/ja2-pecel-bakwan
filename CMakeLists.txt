@@ -642,6 +642,7 @@ if (WITH_UNITTESTS)
             "battle_ncth=tactical"
             "battle_smoke=tactical"
             "camera=world-renderer,tactical"
+            "carmen_bounty=campaign,tactical"
             "campaign_state=campaign"
             "credits_parity=nativeui"
             "determinism=automation"

@@ -1,6 +1,7 @@
 #include "CampaignScenario.h"
 #include "BattleScenario.h"
 #include "ScenarioItems.h"
+#include "Items.h"
 
 #include "Assignments.h"
 #include "Animation_Data.h"
@@ -696,12 +697,14 @@ void SpawnNpcs(sol::object const& spec)
 	if (gWorldSector.IsValid() == false) throw std::runtime_error("ja2.debug(\"npcs\"): no sector is loaded");
 
 	int count = 3;
+	int cash = -1;
 	std::vector<ProfileID> profiles;
 	if (spec.is<int>()) count = spec.as<int>();
 	else if (spec.is<sol::table>())
 	{
 		sol::table const t = spec.as<sol::table>();
 		count = Scenario::IntField(t, "count", 3);
+		cash = Scenario::IntField(t, "cash", -1);
 		sol::object const list = t["profiles"];
 		if (list.is<sol::table>())
 		{
@@ -742,6 +745,7 @@ void SpawnNpcs(sol::object const& spec)
 		if (i < int(profiles.size()))
 		{
 			cs.ubProfile = profiles[i];
+			if (cash >= 0) SetMoneyInSoldierProfile(cs.ubProfile, static_cast<UINT32>(cash));
 		}
 		else
 		{

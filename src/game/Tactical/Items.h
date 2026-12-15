@@ -148,6 +148,8 @@ BOOLEAN ApplyElixir( SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj, BOOLEAN *pfGoodA
 BOOLEAN CompatibleFaceItem( UINT16 usItem1, UINT16 usItem2 );
 
 UINT32 MoneySlotLimit( INT8 bSlot );
+void FillCashPockets(SOLDIERTYPE& soldier, UINT32 amount);
+UINT32 TakeNpcCashGift(SOLDIERTYPE& giver, MERCPROFILESTRUCT& profile);
 
 void CheckEquipmentForFragileItemDamage( SOLDIERTYPE *pSoldier, INT32 iDamage );
 

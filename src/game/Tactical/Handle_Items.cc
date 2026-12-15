@@ -1214,12 +1214,9 @@ void SoldierGetItemFromWorld(SOLDIERTYPE* const s, const INT32 iItemIndex, const
 			OBJECTTYPE Object = o;
 			if (!AutoPlaceObject(s, &Object, TRUE))
 			{
-				// check to see if the object has been swapped with one in inventory
-				if (Object.usItem != o.usItem || Object.ubNumberOfObjects != o.ubNumberOfObjects)
-				{
-					// copy back because item changed, and we must make sure the item pool reflects this.
-					o = Object;
-				}
+				// Cash can change its amount without changing its item ID or count.
+				// Keep only the remainder in the pool after partial placement.
+				o = Object;
 
 				pItemPoolToDelete = i;
 				continue; // try to place any others
