@@ -499,6 +499,8 @@ if (WITH_UNITTESTS)
         file(GLOB E2E_SCRIPTS
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e/*.lua"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e/*.txt")
+        # The soak requires a two-run comparison and a larger virtual frame step.
+        list(FILTER E2E_SCRIPTS EXCLUDE REGEX "/campaign_soak[.]lua$")
         # A synthetic Data/ tree, so the behavioural e2e suite runs where there is no game install
         # (issue #302). It is generated here — from the committed manifest, the usage map and the
         # explicit non-image list — into the build directory, which is gitignored: generated data,
@@ -606,7 +608,7 @@ if (WITH_UNITTESTS)
             COMMAND "${Python3_EXECUTABLE}" "${JA2CTL}" run "${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e/loadout_screen.lua" --isolated
                 --res 1920x1080 --timeout 900 --out "${CMAKE_CURRENT_BINARY_DIR}/e2e-out/loadout_screen"
         )
-        foreach(check determinism sessions)
+        foreach(check campaign_soak determinism sessions)
             add_test(
                 NAME e2e_${check}
                 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e/check_${check}.py"
@@ -642,6 +644,7 @@ if (WITH_UNITTESTS)
             "battle_ncth=tactical"
             "battle_smoke=tactical"
             "camera=world-renderer,tactical"
+            "campaign_soak=campaign,mapscreen,automation"
             "carmen_bounty=campaign,tactical"
             "campaign_state=campaign"
             "credits_parity=nativeui"
