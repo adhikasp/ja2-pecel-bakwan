@@ -28,14 +28,7 @@ ja2.debug("loadscreen", 2)
 shot("loadscreen")
 ja2.step(2)
 
--- The transition is drawn into the legacy layer, which the native map screen paints its map canvas
--- over (a follow-up issue); show it in the mode it is visible in, legacy. ui_mode resolves at
--- screen entry, so leave to tactical and come back to pick it up.
-ja2.click{id = "map.tactical"}
-ja2.waitScreen("GAME_SCREEN")
-ja2.setUiMode("mapscreen", "legacy")
-toMapScreen()
-
+-- The native map now uses the same zoom/fade progress as the legacy frame.
 for _, t in ipairs({ 0.0, 0.25, 0.5, 0.75, 1.0 }) do
 	ja2.debug("transition", t)
 	shot(string.format("transition_%03d", math.floor(t * 100)))

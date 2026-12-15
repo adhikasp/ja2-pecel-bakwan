@@ -208,6 +208,7 @@ void DrawSectorLoadTransitionFrame(double const t)
 
 	// The frame grows toward the centre, down to a 15% crop of its start.
 	double const keep = 1.0 - 0.85 * zoom;
+	double const light = zoom > 0.5 ? std::pow(0.8, 85.0 * (zoom - 0.5) * 2.0) : 1.0;
 	INT32 const w = std::max<INT32>(1, static_cast<INT32>(SCREEN_WIDTH  * keep + 0.5));
 	INT32 const h = std::max<INT32>(1, static_cast<INT32>(SCREEN_HEIGHT * keep + 0.5));
 	SGPBox const src =
@@ -224,9 +225,10 @@ void DrawSectorLoadTransitionFrame(double const t)
 	// piled up (0.8 per frame, some 85 frames worth of it by the end).
 	if (zoom > 0.5)
 	{
-		FRAME_BUFFER->ShadowRectWithFactor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT,
-			static_cast<float>(std::pow(0.8, 85.0 * (zoom - 0.5) * 2.0)));
+		FRAME_BUFFER->ShadowRectWithFactor(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, static_cast<float>(light));
 	}
+	// The map is a separate native document: stretching the framebuffer alone leaves it on top.
+	NativeUI::SetSectorLoadTransition(1.0 / keep, 1.0 - light);
 
 	InvalidateScreen();
 	RefreshScreen(); // the presented frame is the transition's end state: compose it here, as it is drawn
@@ -246,6 +248,7 @@ void BeginLoadScreen( )
 	FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0)));
 	InvalidateScreen( );
 	VideoPresentFrame();
+	NativeUI::ClearSectorLoadTransition();
 
 	//If we are loading a saved game, use the Loading screen we saved into the SavedGameHeader file
 	// ( which gets reloaded into gubLastLoadingScreenID )

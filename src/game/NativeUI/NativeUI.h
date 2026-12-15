@@ -161,6 +161,10 @@ namespace NativeUI
 	/** The loading screen for load screen @a id, when "loadscreen" resolves to native; false: draw the legacy one.
 	 * Loading blocks the game loop: the screen draws itself at once and at every progress step. */
 	bool ShowLoadingScreen(int id);
+	/** Transform the native strategic map and darken its foreground to match a sector-load zoom frame. */
+	void SetSectorLoadTransition(double scale, double darkness);
+	/** Remove the transient transform/scrim before the next real screen is drawn. */
+	void ClearSectorLoadTransition();
 	/** The step text of the loading progress bar (SetRelativeStartAndEndPercentage). */
 	void LoadingStep(std::string const& text);
 	/** Loading progress 0..1; false when the native loading screen is not showing. */
