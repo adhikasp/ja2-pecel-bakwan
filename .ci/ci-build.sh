@@ -147,6 +147,11 @@ if [[ "$RUN_TESTS" == "true" ]]; then
   #  - CTEST_PARALLEL_LEVEL is ctest's own knob, so an environment override wins
   #    and nothing here has to know the runner's core count.
   export CTEST_PARALLEL_LEVEL="${CTEST_PARALLEL_LEVEL:-$(nproc)}"
+  # The Linux diff gate installs these tools; don't let its fixture tests
+  # quietly skip on the only job that runs the production gate.
+  if [[ "$CI_TARGET" == "linux" ]]; then
+    export JA2_REQUIRE_CPP_LINT_FIXTURES=1
+  fi
   ctest -L '^(spike|tooling|e2e-synthetic)$' --output-on-failure
   # Diff-scoped C++ lint: clang-format on the changed lines, clang-tidy on the
   # changed translation units. Never whole-tree — see .ci/ci-lint-cpp.sh for
