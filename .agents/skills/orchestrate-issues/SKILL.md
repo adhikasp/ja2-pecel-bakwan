@@ -176,6 +176,20 @@ background. **Prefer `--wait` in a background shell task** — a full
 implement-test-QA-merge cycle is far longer than any foreground timeout, and you
 want the completion notification rather than a poll loop.
 
+Keep the printed run-record path. The supervisor updates it even after the
+launcher returns. Inspect it independently of GitHub:
+
+    python .agents/skills/orchestrate-issues/spawn.py --status /path/to/run.json
+
+This shows the worktree, starting commit, log, session (when available), and
+process exit. A clean process exit is **not** a READY report: read the issue
+and verify the checked PR head before merging. For FAILED or TIMEOUT, the exit
+is nonzero. STALE or INTERRUPTED means the supervisor stopped reporting, so
+check whether the worker is still active before restarting it. Do not prune or
+reset that worktree: use git status and compare its branch to the recorded base
+to recover both committed and uncommitted changes. Read the saved log and use
+the same worktree to resume, only after confirming the prior worker stopped.
+
 Every spawn passes `--model opencode/space-bunny-free` by default; override with
 `ORCHESTRATOR_MODEL` or `--model` if you are asked to.
 
