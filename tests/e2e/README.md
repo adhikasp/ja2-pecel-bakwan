@@ -18,6 +18,7 @@ for the full API.
 | `loadout_matrix.lua` | The damage pipeline as a table: ammo type x armour tier x range through the range lane, plus noise, weapon and armour wear, and reproducibility (issue [#263](https://github.com/adhikasp/ja2-pecel-bakwan/issues/263)) |
 | `battle_loadout_arc.lua` | A whole loadout - weapon, attachments, ammo, LBE, pockets, armour - taken into a firefight and read back afterwards (runs at 1920x1080, #263) |
 | `campaign_state.lua` | Author a campaign state (day, money, towns, roster, quests) on the live globals, assert it and the status model, then save/load it (see [docs/plan/e2e-campaign-state.md](../../docs/plan/e2e-campaign-state.md)) |
+| `check_campaign_soak.py` / `campaign_soak.lua` | Compress two weeks on the native map, save/reload at both weekly checkpoints and compare campaign state across two fresh same-seed runs. Requires original data; run with `ctest -R '^e2e_campaign_soak$' --output-on-failure`. |
 | `carmen_bounty.lua` | Collect the staged bounty through Carmen’s original dialogue and assert the full amount in the merc’s cash pockets (#300, original data only). |
 | `battle_campaign.lua` | Walk into a controlled town with townsfolk, then step into a tactical battle there (runs at 1920x1080) |
 | `world_map_steps.lua` | The world-map steps: plot a path, move a squad between sectors and arrive, trigger an encounter and retreat from it, and board, fly and leave the helicopter (#69) |
