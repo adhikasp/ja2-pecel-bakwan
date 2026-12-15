@@ -2066,6 +2066,42 @@ static void MercCellMouseClickCallback(MOUSE_REGION* reg, UINT32 reason)
 
 static void CalculateRowsAndColumns(void);
 
+// Reuse the production roster walk when the automation shortcut preflights an encounter.
+template <typename Visit> static void ForEachAutoResolveMerc(Visit visit)
+{
+	CFOR_EACH_GROUP(i)
+	{
+		GROUP const& g = *i;
+		if (!PlayerGroupInvolvedInThisCombat(g)) continue;
+
+		CFOR_EACH_PLAYER_IN_GROUP(member, &g)
+		{
+			SOLDIERTYPE* const s = member->pSoldier;
+			// A member can still be ineligible even when its group is involved.
+			if (s && s->bActive && PlayerMercInvolvedInThisCombat(*s)) visit(*s);
+		}
+	}
+}
+
+static bool CanStageAutoResolveRoster(unsigned expectedMercs, unsigned rosteredMercs, unsigned militia)
+{
+	return expectedMercs == rosteredMercs && (rosteredMercs != 0 || militia != 0);
+}
+
+bool CanStageAutoResolveInLoadedSector()
+{
+	// The debugger checks for a live battle or pre-battle interface first, so
+	// the shared involvement queries use the loaded sector.
+	unsigned expectedMercs = 0;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->bLife != 0 && PlayerMercInvolvedInThisCombat(*s)) ++expectedMercs;
+	}
+
+	unsigned rosteredMercs = 0;
+	ForEachAutoResolveMerc([&](SOLDIERTYPE const&) { ++rosteredMercs; });
+	return CanStageAutoResolveRoster(expectedMercs, rosteredMercs, CountAllMilitiaInSector(gWorldSector));
+}
 
 //Determine how many players, militia, and enemies that are going at it, and use these values
 //to figure out how many rows and columns we can use.  The will effect the size of the panel.
@@ -2097,35 +2133,18 @@ static void CalculateAutoResolveInfo(void)
 	gfTransferTacticalOppositionToAutoResolve = FALSE;
 	gpAR->ubCivs = CountAllMilitiaInSector(gpAR->ubSector);
 	gpAR->ubMercs = 0;
-	CFOR_EACH_GROUP(i)
-	{
-		GROUP const& g = *i;
-		if (!PlayerGroupInvolvedInThisCombat(g)) continue;
-
-		CFOR_EACH_PLAYER_IN_GROUP(pPlayer, &g)
+	ForEachAutoResolveMerc(
+		[](SOLDIERTYPE& s)
 		{
-			SOLDIERTYPE& s = *pPlayer->pSoldier;
-			// NOTE: Must check each merc individually, e.g. Robot without controller is an uninvolved merc on an involved group!
-			if (PlayerMercInvolvedInThisCombat(s))
+			SOLDIERCELL& cell = gpMercs[gpAR->ubMercs++];
+			cell.pSoldier = &s;
+			if (AM_AN_EPC(&s)) gpAR->fCaptureNotPermittedDueToEPCs = TRUE;
+			if (AM_A_ROBOT(&s))
 			{
-				gpMercs[gpAR->ubMercs].pSoldier = &s;
-
-				//!!! CLEAR OPPCOUNT HERE.  All of these soldiers are guaranteed to not be in tactical anymore.
-				//ClearOppCount(&s);
-
-				gpAR->ubMercs++;
-				if (AM_AN_EPC(&s))
-				{
-					gpAR->fCaptureNotPermittedDueToEPCs = TRUE;
-				}
-				if (AM_A_ROBOT(&s))
-				{
-					gpAR->pRobotCell = &gpMercs[ gpAR->ubMercs - 1 ];
-					UpdateRobotControllerGivenRobot( gpAR->pRobotCell->pSoldier );
-				}
+				gpAR->pRobotCell = &cell;
+				UpdateRobotControllerGivenRobot(&s);
 			}
-		}
-	}
+		});
 
 	CalculateRowsAndColumns();
 }
@@ -3975,3 +3994,18 @@ void RejectSurrender()
 }
 
 } // namespace AutoResolveBridge
+
+#ifdef WITH_UNITTESTS
+#include "gtest/gtest.h"
+
+TEST(AutoResolveRoster, RefusesEmptyOrIncompleteStagedRoster)
+{
+	EXPECT_FALSE(CanStageAutoResolveRoster(2, 0, 0));
+	EXPECT_FALSE(CanStageAutoResolveRoster(2, 0, 4));
+	EXPECT_FALSE(CanStageAutoResolveRoster(2, 1, 0));
+	EXPECT_FALSE(CanStageAutoResolveRoster(0, 0, 0));
+	EXPECT_TRUE(CanStageAutoResolveRoster(0, 0, 4));
+	EXPECT_TRUE(CanStageAutoResolveRoster(2, 2, 0));
+}
+
+#endif

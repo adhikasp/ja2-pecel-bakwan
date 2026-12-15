@@ -1,12 +1,12 @@
 ---
 name: impl-issue
-description: Implement a GitHub issue end to end — read the whole issue and prior research, ask the user about judgement calls, open a PR, have a QA subagent review the end product, iterate until good, fix pre-existing problems met along the way, then merge. Use when the user says "impl <issue link or #N>".
+description: Implement a GitHub issue end to end — read the whole issue and prior research, ask the user about judgement calls, open a PR, have a QA subagent review the end product, iterate until good, fix pre-existing problems met along the way, then merge in standalone mode or hand off to the batch orchestrator. Use when the user says "impl <issue link or #N>".
 argument-hint: <github issue URL or #number>
 ---
 
 # impl-issue
 
-Take issue `$ARGUMENTS` from "open" to "merged". Repo rules in `AGENTS.md` always apply (fork `adhikasp/ja2-pecel-bakwan` only, never upstream; PR into protected `master`; native-first C++; screenshot proof for visible changes).
+Take issue `$ARGUMENTS` from open to merged when invoked standalone, or to a verified PR when invoked by `orchestrate-issues`. Repo rules in `AGENTS.md` always apply (fork `adhikasp/ja2-pecel-bakwan` only, never upstream; PR into protected `master`; native-first C++; screenshot proof for visible changes).
 
 ## 1. Read everything first
 
@@ -58,14 +58,21 @@ For each defect: fix, rebuild, re-run `test` + relevant `e2e`, push, refresh scr
 
 ## 7. Merge
 
-Only when **all** are true:
+**Pick the merge owner before doing any merge.** In standalone mode you own the
+merge. If the brief says the orchestrator owns merge, you own the PR and QA only:
+open the PR, finish QA, report `READY` with the PR URL and the checked head SHA,
+and stop without merging, enabling auto-merge, closing the issue, or marking it
+Done. Keep the branch and its proof available for the orchestrator.
 
-- the latest QA round is PASS;
+The merge owner proceeds only when **all** are true:
+
+- the latest QA round is PASS; for player-visible changes a reviewer other than
+  the author opened the current proof screenshots and recorded what they saw;
 - `python tools/dev.py test` and the relevant e2e / `ctest -L resolution` pass **on the build box** (`bagong-build-box`; local is the fallback when the box is busy, and say which you used);
 - GitHub CI on the PR is green (`gh pr checks`; use the ccd_pr tools to read CI — don't poll yourself);
 - no unresolved review comments; branch is current with `master` (sync, re-test if conflicts).
 
-Then `gh pr merge --squash --delete-branch -R adhikasp/ja2-pecel-bakwan`, set the board item to `Done`, confirm the issue closed, and clean up the worktree (`git worktree remove <path>`, or `python tools/dev.py worktrees --prune` to collect every finished one on the machine).
+Then squash-merge the verified SHA (use `gh pr merge --squash --match-head-commit <checked-sha> --delete-branch -R adhikasp/ja2-pecel-bakwan`), set the board item to `Done`, confirm the issue closed, and clean up the worktree (`git worktree remove <path>`, or `python tools/dev.py worktrees --prune` to collect every finished one on the machine).
 
 ## 8. Report
 

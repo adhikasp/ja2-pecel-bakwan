@@ -64,6 +64,7 @@
 #include "Strategic_Pathing.h"
 #include "Strategic_Merc_Handler.h"
 #include "Strategic.h"
+#include "Map_Information.h"
 #include "Map_Screen_Helicopter.h"
 #include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Border.h"
@@ -1514,7 +1515,25 @@ namespace
 				}
 				else if (what == "autoresolve")
 				{
-					// Fake an enemy encounter in the current sector and go straight into auto resolve.
+					// Refuse before FakeEncounter rewrites the sector's garrison
+					// or EnterAutoResolveMode queues the strategic screen.
+					// Enemies may already be in the sector without turn-based
+					// combat having started (e.g. immediately after landing).
+					if ((gTacticalStatus.uiFlags & INCOMBAT) || gfPreBattleInterfaceActive || IsAutoResolveActive())
+					{
+						throw std::runtime_error(
+							"ja2.debug('autoresolve') needs a sector without a battle; use the pre-battle panel");
+					}
+					if (!gfWorldLoaded || !gWorldSector.IsValid())
+					{
+						throw std::runtime_error("ja2.debug('autoresolve') needs a loaded sector");
+					}
+					if (!CanStageAutoResolveInLoadedSector())
+					{
+						throw std::runtime_error(
+							"ja2.debug('autoresolve') needs a complete friendly roster; use the pre-battle panel");
+					}
+
 					FakeEncounter();
 					EnterAutoResolveMode(gubPBSector);
 				}

@@ -1,12 +1,14 @@
 #include "CampaignScenario.h"
 #include "BattleScenario.h"
 #include "ScenarioItems.h"
+#include "Items.h"
 
 #include "Assignments.h"
 #include "Animation_Data.h"
 #include "Auto_Resolve.h"
 #include "Campaign_Types.h"
 #include "ContentManager.h"
+#include "Finances.h"
 #include "GameInstance.h"
 #include "GameSettings.h"
 #include "Game_Clock.h"
@@ -426,7 +428,7 @@ void StageCampaign(sol::table const& spec)
 
 	// 2. money and difficulty
 	sol::object const moneyObj = spec["money"];
-	if (moneyObj.is<int>()) LaptopSaveInfo.iCurrentBalance = moneyObj.as<int>();
+	if (moneyObj.is<int>()) SetStagedFinanceBalance(moneyObj.as<int>());
 	sol::object const difficultyObj = spec["difficulty"];
 	if (difficultyObj.valid() && difficultyObj != sol::lua_nil)
 		gGameOptions.ubDifficultyLevel = UINT8(DifficultyFrom(difficultyObj));
@@ -695,12 +697,14 @@ void SpawnNpcs(sol::object const& spec)
 	if (gWorldSector.IsValid() == false) throw std::runtime_error("ja2.debug(\"npcs\"): no sector is loaded");
 
 	int count = 3;
+	int cash = -1;
 	std::vector<ProfileID> profiles;
 	if (spec.is<int>()) count = spec.as<int>();
 	else if (spec.is<sol::table>())
 	{
 		sol::table const t = spec.as<sol::table>();
 		count = Scenario::IntField(t, "count", 3);
+		cash = Scenario::IntField(t, "cash", -1);
 		sol::object const list = t["profiles"];
 		if (list.is<sol::table>())
 		{
@@ -741,6 +745,7 @@ void SpawnNpcs(sol::object const& spec)
 		if (i < int(profiles.size()))
 		{
 			cs.ubProfile = profiles[i];
+			if (cash >= 0) SetMoneyInSoldierProfile(cs.ubProfile, static_cast<UINT32>(cash));
 		}
 		else
 		{

@@ -382,16 +382,20 @@ void TacticalCursorUpdate(Rml::ElementDocument* const doc)
 		Invalidate(2);
 	}
 
-	// ---- the pointer's shape
-	if (worldCursor || (f.state.shown && f.state.mode == Mode::Busy))
+	// ---- the pointer's shape (the overhead owns it while open)
+	if (!TacticalOverheadActive())
 	{
-		bool const ring = f.state.mode == Mode::Target || f.state.mode == Mode::Melee || f.state.mode == Mode::Throw;
-		std::string icon = f.state.shape == Shape::Pointer ? "" : ShapeIcon(f.state.shape);
-		SetCursorShape(icon, ToneClass(f.state.tone), ring);
-	}
-	else
-	{
-		SetCursorShape({}, "ok", false);
+		if (worldCursor || (f.state.shown && f.state.mode == Mode::Busy))
+		{
+			bool const ring =
+				f.state.mode == Mode::Target || f.state.mode == Mode::Melee || f.state.mode == Mode::Throw;
+			std::string icon = f.state.shape == Shape::Pointer ? "" : ShapeIcon(f.state.shape);
+			SetCursorShape(icon, ToneClass(f.state.tone), ring);
+		}
+		else
+		{
+			SetCursorShape({}, "ok", false);
+		}
 	}
 
 	// ---- the chips: the world's (under the HUD, over the tiles) and the held item's (over a pocket or a card, so

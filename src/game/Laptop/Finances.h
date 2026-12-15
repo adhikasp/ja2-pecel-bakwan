@@ -52,4 +52,7 @@ ST::string SPrintMoney(INT32 amount);
 
 INT32 GetCurrentBalance(void);
 
+// Campaign automation: persist an opening balance without adding a ledger entry.
+void SetStagedFinanceBalance(INT32 balance);
+
 #endif

@@ -762,7 +762,8 @@ private:
 	{
 		day = S(pDayStrings) + " " + std::to_string(GetWorldDay());
 		clock = ST::format("{02d}:{02d}", GetWorldHour(), GetWorldMinutesInDay() % 60).to_std_string();
-		paused = GamePaused() || giTimeCompressMode == TIME_COMPRESS_X0;
+		// Native update dialogs hold the clock without changing the selected rate.
+		paused = fShowUpdateBox || GamePaused() || giTimeCompressMode == TIME_COMPRESS_X0;
 		int const mode = std::clamp(giTimeCompressMode, 0, 5);
 		rate = S(sTimeStrings[mode]);
 		canCompress = !gfPreBattleInterfaceActive;

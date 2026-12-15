@@ -7534,13 +7534,13 @@ void ContinueMercMovement( SOLDIERTYPE *pSoldier )
 	sGridNo = pSoldier->sFinalDestination;
 
 	// Can we afford this?
-	if ( pSoldier->bGoodContPath )
+	if (pSoldier->bGoodContPath)
 	{
 		sGridNo = pSoldier->sContPathLocation;
 	}
-	else
+	if (!pSoldier->bGoodContPath || pSoldier->fNoAPToFinishMove)
 	{
-		// ATE: OK, don't cancel count, so pending actions are still valid...
+		// Keep pending actions valid when resuming a walk that actually started.
 		pSoldier->ubPendingActionAnimCount = 0;
 	}
 

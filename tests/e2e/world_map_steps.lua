@@ -13,7 +13,9 @@ local native = size.w >= 1280 and size.h >= 720
 
 -- A9 (ours) with Barry and Ivan; the sectors around enemy-held B9 are friendly, so
 -- wherever the retreat sends the squad it lands on friendly ground.
+local stagedMoney = 60000
 worldmap.staged{
+	money = stagedMoney,
 	sectors = {
 		["B9"]  = { enemy = true, admins = 3 },
 		["A10"] = { enemy = false },
@@ -141,7 +143,9 @@ ja2.expect(#route >= 2 and route[1] == home and route[#route] == dest,
 ja2.expect(worldmap.merc("Ivan").path[#worldmap.merc("Ivan").path] == dest, "Ivan is on the same route")
 shots.take("world_map_heli_plot.png")
 -- The confirmation takes off; a one-sector hop at full compression can arrive
--- within the click itself, so the assert is "in the air", not "between sectors".
+-- within the click itself, so take the opening balance before confirming.
+local beforeFare = ja2.state().money
+ja2.expect(beforeFare == stagedMoney, "the staged balance is intact before the flight")
 ja2.click(id("map.sector[" .. dest .. "]"))
 ja2.waitIdle()
 heli = worldmap.helicopter()
@@ -164,9 +168,8 @@ end
 -- The fare, from the map message log: Skyrider bills per entered sector, $100 in
 -- safe airspace and $1,000 in unsafe (COST_AIRSPACE_SAFE / COST_AIRSPACE_UNSAFE,
 -- Map_Screen_Helicopter.h). Search the log rather than reading the newest message,
--- because the arrival dialogue lands after the payment; and do not compare
--- ja2.state().money across it, because a staged balance does not survive a
--- transaction (issue #365).
+-- because the arrival dialogue lands after the payment. The flight's actual
+-- charge must also be the only change to the staged balance (issue #365).
 if not worldmap.vm().log_open then
 	ja2.click(id("map.log.expand"))
 	ja2.waitIdle()
@@ -183,6 +186,8 @@ local entered = #route - 1
 ja2.expect(fare ~= nil and fare >= 100 * entered and fare <= 1000 * entered
 	and (fare - 100 * entered) % 900 == 0,
 	"the fare is per entered sector (" .. tostring(fare) .. " for " .. entered .. ")")
+local paid = beforeFare - ja2.state().money
+ja2.expect(paid == fare, "the balance fell only by the fare (" .. paid .. " vs " .. fare .. ")")
 ja2.click(id("map.log.collapse"))
 ja2.waitIdle()
 

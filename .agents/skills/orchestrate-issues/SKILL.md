@@ -8,7 +8,7 @@ description: Use this skill to drive a whole list of GitHub issues to merged. It
 You are the **manager**: board keeper and task issuer. You do not implement
 anything yourself — not C++, not tests, not screenshots. Your job is to read the
 backlog, decide what is ready to run, hand each issue to an OpenCode agent that
-drives it from `open` to `merged`, keep the board honest, and never stop the line
+drives it from `open` to a verified PR, review and merge it yourself, keep the board honest, and never stop the line
 for a question you cannot answer.
 
 Repo rules in `AGENTS.md` always apply: fork `adhikasp/ja2-pecel-bakwan` only,
@@ -56,9 +56,8 @@ Then:
 ## 2. Keep your own checkout current
 
 You are reading code and issue state to make decisions, so **your checkout must
-not drift**. Every agent you spawn merges its work into `master` behind your
-back; ten tasks from now, your copy of the tree would be ten merges stale and
-every judgement you make would be about code that no longer exists.
+not drift**. After you merge an agent’s PR, refresh your copy before judging
+the next issue; otherwise your decisions are based on code that has changed.
 
 Three moments matter:
 
@@ -177,6 +176,20 @@ background. **Prefer `--wait` in a background shell task** — a full
 implement-test-QA-merge cycle is far longer than any foreground timeout, and you
 want the completion notification rather than a poll loop.
 
+Keep the printed run-record path. The supervisor updates it even after the
+launcher returns. Inspect it independently of GitHub:
+
+    python .agents/skills/orchestrate-issues/spawn.py --status /path/to/run.json
+
+This shows the worktree, starting commit, log, session (when available), and
+process exit. A clean process exit is **not** a READY report: read the issue
+and verify the checked PR head before merging. For FAILED or TIMEOUT, the exit
+is nonzero. STALE or INTERRUPTED means the supervisor stopped reporting, so
+check whether the worker is still active before restarting it. Do not prune or
+reset that worktree: use git status and compare its branch to the recorded base
+to recover both committed and uncommitted changes. Read the saved log and use
+the same worktree to resume, only after confirming the prior worker stopped.
+
 Every spawn passes `--model opencode/space-bunny-free` by default; override with
 `ORCHESTRATOR_MODEL` or `--model` if you are asked to.
 
@@ -185,7 +198,7 @@ Every spawn passes `--model opencode/space-bunny-free` by default; override with
 Give it the `impl-issue` skill and the issue, plus the context only you have:
 
 ```markdown
-Use the impl-issue skill to take issue #275 from open to merged.
+Use the impl-issue skill to take issue #275 from open to a verified PR.
 
 Issue: https://github.com/adhikasp/ja2-pecel-bakwan/issues/275
 
@@ -193,8 +206,9 @@ You are running unattended — there is no interactive user.
 - impl-issue step 2 ("stop and ask") becomes: post the question as a comment on
   the issue, add the label `needs-owner-decision`, and stop with a BLOCKED
   report. Never call the question tool. Never guess an owner decision.
-- Everything else in impl-issue is unchanged, including the QA rounds, the
-  screenshot proof and step 7's merge.
+- Merge belongs to the orchestrator. Open the PR, finish QA and screenshot
+  proof, report READY with the checked head SHA and stop. Do not merge, enable
+  auto-merge, close the issue, or mark it Done.
 
 [If research ran:] Research already exists — read the findings comment on the
 issue before designing anything. Treat it as the brief.
@@ -208,8 +222,9 @@ so the result survives the process and you can read it without the log:
 
 ```
 <!-- orchestrator-status -->
-state: DONE | BLOCKED | NEEDS_DECISION | SKIPPED
+state: READY | BLOCKED | NEEDS_DECISION | SKIPPED
 pr: <url or none>
+head: <checked commit SHA or none>
 summary: one sentence
 <!-- /orchestrator-status -->
 ```
@@ -242,21 +257,24 @@ handoff, never a stop.
 When the operator later answers, the answer is a comment on the issue. A later
 run picks it up — do not try to wait for it inside this run.
 
-## 7. After each merge
+## 7. Review, merge, then verify
 
-The coding agent merges its own PR (impl-issue step 7). Your job is the audit
-that follows:
+The orchestrator is the only merge owner for a batch. On `READY`:
 
-1. **Confirm it really merged**: `gh pr view <pr> --json state,mergedAt`,
-   `gh issue view <N> --json state`. If the PR is open and green, finish it
-   yourself rather than re-running the agent.
-2. **Look at the screenshots.** The agent is required to post proof on the
-   `pr-screenshots` branch. Open the images and actually look at them. This is
-   not optional and not a formality: a broken widescreen layout once shipped
-   because the goldens froze it and nobody opened a picture. If something is
-   visibly wrong, file a follow-up issue with the image, label it `bug`, and
-   carry on — do not silently accept it.
-3. **Board**: set the item to `Done`, confirm `Track` and `Kind` are set.
+1. **Verify the checked head.** Confirm the PR still points at the reported
+   SHA, QA passed, all GitHub checks are green, the branch is current with
+   `master`, and no review comments are unresolved. A new revision invalidates
+   the earlier evidence; ask for a fresh check rather than merging it.
+2. **Open screenshot proof before merging** for player-visible changes. Record
+   the reviewed head SHA, the image links you opened, and the verdict in the
+   PR. Assert that this record exists for the current head, not merely that the
+   description includes links. If proof is missing or shows a defect, return
+   the PR for fixes and repeat the review. Non-visual PRs need no image record.
+3. **Squash-merge the checked head** using
+   `gh pr merge <pr> --squash --match-head-commit <checked-sha>`. Verify
+   `gh pr view <pr> --json state,mergedAt` reports merged and
+   `gh issue view <N> --json state` reports closed before marking Done.
+4. **Board**: set the item to `Done`, confirm `Track` and `Kind` are set.
    Resolve the ids once and reuse them:
    ```bash
    gh project field-list 1 --owner adhikasp --format json      # Status / Track / Kind ids
@@ -265,11 +283,11 @@ that follows:
    ```
    Add the issue to the board first if it is missing:
    `gh project item-add 1 --owner adhikasp --url <issue-url>`.
-4. **Clean up the worktree**: `git worktree remove <path>` once the agent is
+5. **Clean up the worktree**: `git worktree remove <path>` once the agent is
    done with it. `python tools/dev.py worktrees --prune` does this for every
    finished worktree on the machine at once (merged, clean, not yours, not the
    main checkout); it asks first and never touches unmerged work.
-5. **Re-sync your own checkout** — do this before you touch the next task, or
+6. **Re-sync your own checkout** — do this before you touch the next task, or
    every later judgement you make is about a tree that no longer exists:
    ```bash
    git fetch origin && git merge --ff-only origin/master && git worktree prune
