@@ -1700,7 +1700,8 @@ namespace
 	bool Wanted()
 	{
 		if (guiCurrentScreen != GAME_SCREEN) return false;
-		return true;
+		// Do not take input or render over a visit that chose legacy placement.
+		return !gfTacticalPlacementGUIActive || OverheadIsNative();
 	}
 
 	// The document and its data model stay loaded once made: hiding is enough, and removing a data model under a

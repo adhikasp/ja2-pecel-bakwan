@@ -675,6 +675,7 @@ if (WITH_UNITTESTS)
             "sessions=automation"
             "shopkeeper_parity=campaign,nativeui"
             "tactical_commands=tactical"
+            "tactical_entry_placement=tactical,mapscreen"
             "tactical_hud=tactical"
             "tactical_keys=tactical"
             "tactical_move_ap_stop=tactical"
