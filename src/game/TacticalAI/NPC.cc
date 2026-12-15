@@ -1320,7 +1320,7 @@ static void TalkingMenuGiveItem(ProfileID const npc, UINT16 const item)
 		public:
 		  DialogueEventGiveItem(ProfileID const npc, UINT16 const item) : npc_(npc), item_(item) {}
 
-		  bool Execute()
+		  bool Execute() override
 		  {
 			  SOLDIERTYPE* const giver = FindSoldierByProfileID(npc_);
 			  if (!giver || !giver->bInSector) return false;
