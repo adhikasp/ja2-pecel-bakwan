@@ -78,14 +78,15 @@ void SdlGpuRenderInterface::RenderGeometry(Rml::CompiledGeometryHandle handle, R
 	draw.texture = tex;
 	draw.scissor = m_scissorOn;
 	draw.rect = m_scissorOn ? m_scissor : SDL_Rect{ 0, 0, m_w, m_h };
-	if (draw.indexCount == 0) return;
+	if (draw.indexCount == 0 || draw.rect.w == 0 || draw.rect.h == 0) return;
 
 	uint32_t const base = uint32_t(m_verts.size() / sizeof(Vertex));
 	for (Rml::Vertex const& v : g.vertices)
 	{
 		Vertex out;
-		out.x = (v.position.x + t.x) / float(m_w) * 2.0f - 1.0f;
-		out.y = 1.0f - (v.position.y + t.y) / float(m_h) * 2.0f;
+		Rml::Vector2f const p = m_paintZoom.Apply(v.position + t);
+		out.x = p.x / float(m_w) * 2.0f - 1.0f;
+		out.y = 1.0f - p.y / float(m_h) * 2.0f;
 		out.u = v.tex_coord.x;
 		out.v = v.tex_coord.y;
 		out.r = v.colour.red;
@@ -190,8 +191,9 @@ void SdlGpuRenderInterface::EnableScissorRegion(bool const enable) { m_scissorOn
 
 void SdlGpuRenderInterface::SetScissorRegion(Rml::Rectanglei r)
 {
-	m_scissor.x = std::max(0, r.Left());
-	m_scissor.y = std::max(0, r.Top());
+	r = m_paintZoom.Apply(r);
+	m_scissor.x = std::clamp(r.Left(), 0, m_w);
+	m_scissor.y = std::clamp(r.Top(), 0, m_h);
 	m_scissor.w = std::max(0, std::min(r.Right(), m_w) - m_scissor.x);
 	m_scissor.h = std::max(0, std::min(r.Bottom(), m_h) - m_scissor.y);
 }

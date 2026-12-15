@@ -41,3 +41,8 @@ chips and the sector title are new. Approved by the owner. The art covers the sc
 `tests/e2e/loadingscreen_parity.lua` (golden `loading_native.png`): `ja2.debug("loadscreen", id)` shows the native
 screen with the bar at 60 %, a tip and the art; it is gone with the next frame; another id shows again; ui_mode legacy
 draws the legacy screen. Real loads are exercised by every tour that starts a game or loads a save.
+
+The sector-load zoom happens before the loading screen. On the native strategic map, the map layer
+zooms with the legacy frame and fades under a full-screen scrim; the next game frame clears the
+effect. `sector_load_transition.lua` checks the visible start, zoom, black frame and tactical handoff.
+For manual capture, use `manual/transition_shots.lua`; it no longer forces the map into legacy mode.

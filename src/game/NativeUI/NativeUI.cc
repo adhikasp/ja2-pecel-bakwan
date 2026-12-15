@@ -129,6 +129,7 @@ namespace
 		int  boxResult = 0;
 		bool tipShown = false;
 		Rml::ElementDocument* loading = nullptr;
+		bool sectorLoadTransition = false;
 		Rml::DataModelHandle loadingModel;
 		LoadingInfo loadingInfo;
 
@@ -143,7 +144,7 @@ namespace
 		void GpuRender(SDL_Renderer*) override;
 		void GpuFramePrepare(SDL_GPUCommandBuffer*) override;
 		void GpuFrameRender(SDL_GPURenderPass*, int w, int h) override;
-		bool HidesLegacyCursor() override { return running && NativeCursorShown(); }
+		bool HidesLegacyCursor() override { return running && (sectorLoadTransition || NativeCursorShown()); }
 
 		bool AnythingShown() const;
 		bool NativeCursorShown() const;
@@ -587,7 +588,7 @@ bool Runtime::AnythingShown() const
 
 bool Runtime::NativeCursorShown() const
 {
-	if (!running) return false;
+	if (!running || sectorLoadTransition) return false;
 	if (screen) return screen->ShowsCursor();
 	if (msgbox && msgbox->IsVisible()) return true;
 	if (WeaponReadoutActive()) return true;
@@ -655,6 +656,7 @@ void BeginFrame()
 		if (guiCurrentScreen != GAME_SCREEN || !Available()) return;
 		if (!Start()) return;
 	}
+	ClearSectorLoadTransition();
 	g_rt.Sync();
 	nui::RmlClock().now = GetClock() / 1000.0;
 	CloseLoadingScreen(); // a load happens within one frame: its screen is gone in the next
@@ -663,6 +665,51 @@ void BeginFrame()
 	LoadoutUpdate();
 	TacticalOverheadUpdate();
 	g_rt.UpdateOverlays();
+}
+
+namespace
+{
+	Rml::Element* VisibleStrategicMap()
+	{
+		if (!g_rt.ctx) return nullptr;
+		for (int i = 0; i < g_rt.ctx->GetNumDocuments(); ++i)
+		{
+			Rml::ElementDocument* d = g_rt.ctx->GetDocument(i);
+			if (!d || !d->IsVisible()) continue;
+			if (Rml::Element* map = d->GetElementById("map")) return map;
+		}
+		return nullptr;
+	}
+}
+
+void SetSectorLoadTransition(double const scale, double const darkness)
+{
+	if (!g_rt.overlays) return;
+	Rml::Element* const map = VisibleStrategicMap();
+	Rml::Element* const scrim = g_rt.overlays->GetElementById("sector-load-scrim");
+	if (!map || !scrim) return; // the legacy strategic map is drawn in the framebuffer already
+	nui::UiPaintZoom const zoom{float(scale), {0.5f * g_rt.w, 0.5f * g_rt.h}};
+	if (g_rt.ri) g_rt.ri->SetPaintZoom(zoom);
+	if (g_rt.gpuRi) g_rt.gpuRi->SetPaintZoom(zoom);
+	int const alpha = std::clamp(int(std::lround(darkness * 255)), 0, 255);
+	scrim->SetProperty("background-color", ST::format("#000000{02x}", alpha).to_std_string());
+	scrim->SetClass("shown", alpha != 0);
+	g_rt.sectorLoadTransition = true;
+	g_rt.UpdateOverlays(); // GPU presentation does not run the software overlay tick.
+	Invalidate();
+}
+
+void ClearSectorLoadTransition()
+{
+	if (!g_rt.sectorLoadTransition) return;
+	if (g_rt.ri) g_rt.ri->SetPaintZoom({});
+	if (g_rt.gpuRi) g_rt.gpuRi->SetPaintZoom({});
+	if (g_rt.overlays)
+	{
+		if (Rml::Element* scrim = g_rt.overlays->GetElementById("sector-load-scrim")) scrim->SetClass("shown", false);
+	}
+	g_rt.sectorLoadTransition = false;
+	Invalidate();
 }
 
 void CaptureFrame()

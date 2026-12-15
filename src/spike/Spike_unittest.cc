@@ -1,6 +1,7 @@
 // Phase 0 spikes, checked in CI (they need no game data): both UI toolkits render headless and respond to
 // input by element id, and the world spike's depth ops follow the legacy blitters' rules.
 #include "UiSpike.h"
+#include "UiPaintZoom.h"
 #include "WorldSpikeRaster.h"
 
 #include "gtest/gtest.h"
@@ -54,6 +55,21 @@ void CheckToolkit(char const* kind)
 
 TEST(UiSpike, RmlUiScreen)    { CheckToolkit("rml"); }
 TEST(UiSpike, InhouseScreen)  { CheckToolkit("inhouse"); }
+
+TEST(UiSpike, PaintZoomKeepsGeometryAndScissorAligned)
+{
+	nui::UiPaintZoom const zoom{1.5f, {100.f, 50.f}};
+	Rml::Vector2f const point = zoom.Apply(Rml::Vector2f{100.f, 50.f});
+	EXPECT_EQ(point.x, 100.f);
+	EXPECT_EQ(point.y, 50.f);
+	Rml::Rectanglei const clip = Rml::Rectanglei::FromCorners({91, 41}, {109, 59});
+	Rml::Rectanglei const enlarged = zoom.Apply(clip);
+	EXPECT_EQ(enlarged.Left(), 86);
+	EXPECT_EQ(enlarged.Top(), 36);
+	EXPECT_EQ(enlarged.Right(), 114);
+	EXPECT_EQ(enlarged.Bottom(), 64);
+	EXPECT_EQ(nui::UiPaintZoom{}.Apply(clip), clip);
+}
 
 TEST(UiSpike, DeleteThroughModal)
 {
