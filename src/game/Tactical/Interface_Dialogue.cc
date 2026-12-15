@@ -1,4 +1,5 @@
 #include "Interface_Dialogue.h"
+#include "Interface.h"
 #include "PopupAdapter.h"
 #include "PopupModels.h"
 
@@ -852,6 +853,38 @@ static BOOLEAN SourceSoldierPointerIsValidAndReachableForGive(SOLDIERTYPE* pGive
 	return( TRUE );
 }
 
+void HandleNPCMoneyGiven(SOLDIERTYPE& giver)
+{
+	UINT32 const amount = TakeNpcCashGift(giver, GetProfile(giver.ubProfile));
+	if (amount == 0)
+	{
+		SLOGW("NPC {} cannot give money: no balance", giver.ubProfile);
+		return;
+	}
+
+	bool const canReceive = gpDestSoldier == &giver && SourceSoldierPointerIsValidAndReachableForGive(&giver);
+	OBJECTTYPE cash{};
+	CreateMoney(amount, &cash);
+	if (canReceive)
+	{
+		SOLDIERTYPE* const receiver = gpSrcSoldier;
+		DeleteTalkingMenu();
+		AutoPlaceObject(receiver, &cash, TRUE);
+		DirtyMercPanelInterface(receiver, DIRTYLEVEL2);
+		if (cash.ubNumberOfObjects == 0)
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+					  st_format_printf(TacticalStr[ITEM_HAS_BEEN_GIVEN_TO_STR], GCM->getItem(MONEY)->getShortName(),
+									   receiver->name));
+			return;
+		}
+	}
+	// The whole payout remains collectible if the merc can't take it all.
+	AddItemToPool(giver.sGridNo, &cash, VISIBLE, giver.bLevel, 0, -1);
+	ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+			  st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR], GCM->getItem(MONEY)->getShortName()));
+	if (!canReceive) TriggerNPCWithGivenApproach(giver.ubProfile, APPROACH_DONE_GIVING_ITEM);
+}
 
 void HandleNPCItemGiven( UINT8 ubNPC, OBJECTTYPE *pObject, INT8 bInvPos )
 {

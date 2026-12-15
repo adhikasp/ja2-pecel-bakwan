@@ -54,7 +54,8 @@ namespace Automation
 	void EnterSector(sol::table const& spec);
 
 	/** Spawn townsfolk / named NPCs in the loaded sector, near the team. spec:
-	 * a count, or { count = n, profiles = { "TONY", ... } }. */
+	 * a count, or { count = n, profiles = { "TONY", ... }, cash = amount }.
+	 * Optional cash sets each named NPC's starting balance. */
 	void SpawnNpcs(sol::object const& spec);
 }
 

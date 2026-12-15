@@ -1313,31 +1313,41 @@ static void NPCClosePanel()
 	DialogueEvent::Add(new DialogueEventCallback<DeleteTalkingMenu>());
 }
 
-
-static void TalkingMenuGiveItem(ProfileID const npc, OBJECTTYPE* const object, INT8 const inv_pos)
+static void TalkingMenuGiveItem(ProfileID const npc, UINT16 const item)
 {
 	class DialogueEventGiveItem : public DialogueEvent
 	{
 		public:
-			DialogueEventGiveItem(ProfileID const npc, OBJECTTYPE* const object, INT8 const inv_pos) :
-				object_(object),
-				npc_(npc),
-				inv_pos_(inv_pos)
-			{}
+		  DialogueEventGiveItem(ProfileID const npc, UINT16 const item) : npc_(npc), item_(item) {}
 
-			bool Execute()
-			{
-				HandleNPCItemGiven(npc_, object_, inv_pos_);
-				return false;
-			}
+		  bool Execute()
+		  {
+			  SOLDIERTYPE* const giver = FindSoldierByProfileID(npc_);
+			  if (!giver || !giver->bInSector) return false;
+
+			  if (item_ == MONEY)
+			  {
+				  HandleNPCMoneyGiven(*giver);
+				  return false;
+			  }
+
+			  INT8 const pos = FindObj(giver, item_);
+			  if (pos == NO_SLOT)
+			  {
+				  SLOGW("NPC {} cannot give item {}: not in inventory", npc_, item_);
+				  return false;
+			  }
+
+			  HandleNPCItemGiven(npc_, &giver->inv[pos], pos);
+			  return false;
+		  }
 
 		private:
-			OBJECTTYPE* const object_;
-			ProfileID   const npc_;
-			INT8        const inv_pos_;
+		  ProfileID const npc_;
+		  UINT16 const item_;
 	};
 
-	DialogueEvent::Add(new DialogueEventGiveItem(npc, object, inv_pos));
+	DialogueEvent::Add(new DialogueEventGiveItem(npc, item));
 }
 
 
@@ -1799,19 +1809,9 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 							break;
 					}
 				}
-				else if ( pQuotePtr->usGiftItem != 0 )
+				else if (pQuotePtr->usGiftItem != 0)
 				{
-					{
-						SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubNPC);
-						if (pSoldier)
-						{
-							// Look for item....
-							INT8 const bInvPos = FindObj( pSoldier, pQuotePtr->usGiftItem );
-							if (bInvPos == NO_SLOT) throw std::logic_error("NPC.cc: Gift item does not exist in NPC.");
-
-							TalkingMenuGiveItem( ubNPC, &(pSoldier->inv[ bInvPos ] ), bInvPos );
-						}
-					}
+					TalkingMenuGiveItem(ubNPC, pQuotePtr->usGiftItem);
 				}
 				// Action before movement?
 				if ( pQuotePtr->sActionData < 0 && pQuotePtr->sActionData > -NPC_ACTION_TURN_TO_FACE_NEAREST_MERC )
