@@ -18,7 +18,7 @@ namespace sgp
 
 class ScreenFade
 {
-public:
+  public:
 	/** Black from now on; the time starts with the next presented frame. */
 	void Start(std::chrono::milliseconds const duration)
 	{
@@ -53,7 +53,7 @@ public:
 
 	bool Active() const { return m_active; }
 
-private:
+  private:
 	std::chrono::milliseconds m_duration{ 0 };
 	GameClock::time_point m_start{};
 	bool m_active = false;

@@ -54,7 +54,6 @@ void FadeOutNextFrame( )
 
 static void BeginFade(ScreenID uiExitScreen, FadeType bType, UINT32 uiDelay);
 
-
 // Short enough not to be waited for.
 static constexpr std::chrono::milliseconds FADE_IN_TIME{ 150 };
 
@@ -126,23 +125,21 @@ BOOLEAN HandleFadeInCallback( )
 	return( FALSE );
 }
 
-
 static void FadeFrameBufferRealFade(void);
-
 
 static void BeginFade(ScreenID const uiExitScreen, FadeType const bType, UINT32 const uiDelay)
 {
 	//Init some paramters
 	guiExitScreen	= uiExitScreen;
-	guiFadeDelay			= uiDelay;
+	guiFadeDelay = uiDelay;
 	// Calculate step;
 	switch (bType)
 	{
-		case FADE_OUT_REALFADE:
-			gsFadeRealCount = -1;
-			gsFadeLimit			= 10;
-			gFadeFunction = FadeFrameBufferRealFade;
-			break;
+	case FADE_OUT_REALFADE:
+		gsFadeRealCount = -1;
+		gsFadeLimit = 10;
+		gFadeFunction = FadeFrameBufferRealFade;
+		break;
 	}
 
 	gfFadeInitialized = TRUE;
@@ -192,9 +189,7 @@ ScreenID FadeScreenHandle()
 		{
 			switch( gbFadeType )
 			{
-				case FADE_OUT_REALFADE:
-					FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0)));
-					break;
+			case FADE_OUT_REALFADE: FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0))); break;
 			}
 
 			//End!
@@ -216,5 +211,4 @@ static void FadeFrameBufferRealFade(void)
 
 		gsFadeRealCount = gsFadeCount;
 	}
-
 }

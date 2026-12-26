@@ -104,8 +104,8 @@ static VideoOverlay* Overlay = nullptr;
 // ScreenBuffer, the world and the native UI are composited and presented by VideoGpu.
 static float            Brightness = 1.0f;
 // The fade-in cover over the finished frame, and how dark it is in the frame on show (1 = black).
-static sgp::ScreenFade  Fade;
-static float            FadeShown = 0.0f;
+static sgp::ScreenFade Fade;
+static float FadeShown = 0.0f;
 static SDL_GPUTexture*  GpuScreenTexture = nullptr;
 static int              GpuScreenW = 0, GpuScreenH = 0;
 static SDL_GPUTexture*  GpuWorldUpload = nullptr;
@@ -210,12 +210,10 @@ void VideoStartFadeIn(std::chrono::milliseconds const duration)
 	Fade.Start(duration);
 }
 
-
 bool VideoFadeActive()
 {
 	return Fade.Active();
 }
-
 
 void VideoSetBrightness(float brightness)
 {
@@ -1117,7 +1115,6 @@ static uint32_t ComposeAt(int const x, int const y)
 	     |  ((under        & 0xff) * keep / 255);
 }
 
-
 /** ComposeAt with the software overlay (native UI) blended on top, before the fade-in cover. */
 static uint32_t ComposeUnderFade(int const x, int const y)
 {
@@ -1134,7 +1131,6 @@ static uint32_t ComposeUnderFade(int const x, int const y)
 	return ch(16) | ch(8) | ch(0);
 }
 
-
 /** The finished picture, as a player would see it. */
 static uint32_t ComposeWithOverlay(int const x, int const y)
 {
@@ -1144,7 +1140,6 @@ static uint32_t ComposeWithOverlay(int const x, int const y)
 	return (((c & 0xff00ff) * keep >> 8) & 0xff00ff) | (((c & 0x00ff00) * keep >> 8) & 0x00ff00);
 }
 
-
 /** Headless single layer: ScreenBuffer is the output, so the fade-in cover is blended into it. The next present
  * restores it whole from the frame buffer (RefreshScreen). */
 static void DarkenScreenBuffer()
@@ -1152,7 +1147,8 @@ static void DarkenScreenBuffer()
 	uint32_t const keep = uint32_t((1.0f - FadeShown) * 32);
 	for (int y = 0; y < ScreenBuffer->h; ++y)
 	{
-		auto* const row = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(ScreenBuffer->pixels) + y * ScreenBuffer->pitch);
+		auto* const row =
+			reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(ScreenBuffer->pixels) + y * ScreenBuffer->pitch);
 		for (int x = 0; x < ScreenBuffer->w; ++x)
 		{
 			uint32_t const p = row[x];
@@ -1161,7 +1157,6 @@ static void DarkenScreenBuffer()
 		}
 	}
 }
-
 
 /** SDL_Renderer path: the fade-in cover over everything presented so far. */
 static void RenderFade()
@@ -1172,7 +1167,6 @@ static void RenderFade()
 	SDL_RenderFillRect(GameRenderer, nullptr);
 	SDL_SetRenderDrawBlendMode(GameRenderer, SDL_BLENDMODE_NONE);
 }
-
 
 void VideoSetOverlay(VideoOverlay* const overlay)
 {

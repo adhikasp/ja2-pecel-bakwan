@@ -8,7 +8,7 @@ using sgp::ScreenFade;
 
 namespace
 {
-	GameClock::time_point const T0{ 5s };
+GameClock::time_point const T0{ 5s };
 }
 
 TEST(ScreenFade, nothingUntilStarted)
@@ -30,8 +30,10 @@ TEST(ScreenFade, onlyGetsBrighter)
 		ASSERT_LT(frames, 20);
 		f.OnPresent(now);
 		float const level = f.Level(now);
-		if (frames == 0) EXPECT_EQ(level, 1.0f);
-		else EXPECT_LT(level, last);
+		if (frames == 0)
+			EXPECT_EQ(level, 1.0f);
+		else
+			EXPECT_LT(level, last);
 		last = level;
 	}
 	EXPECT_EQ(last, 0.0f);
