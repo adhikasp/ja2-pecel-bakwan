@@ -627,7 +627,9 @@ public:
 		f.Rows("menus", menus); f.Rows("mlines", mlines);
 		f.Field("update_open", updateOpen); f.Field("update_title", updateTitle); f.Rows("update", update);
 		f.Field("pool_open", poolOpen); f.Field("gear_open", gearOpen); f.Field("gear_title", gearTitle); f.Rows("gear", gear);
-		f.Field("gear_doll", gearDoll); f.Field("gear_weight", gearWeight); f.Field("gear_camo", gearCamo);
+		f.Field("gear_doll", gearDoll);
+		f.Field("gear_weight", gearWeight);
+		f.Field("gear_camo", gearCamo);
 		f.Field("pool_title", poolTitle); f.Rows("pool", pool); f.Rows("cats", cats); f.Field("category", category);
 		f.Field("pb_open", pbOpen); f.Field("pb_title", pbTitle); f.Field("pb_sector", pbSector);
 		f.Field("pb_enemy_label", pbEnemyLabel); f.Field("pb_enemy", pbEnemy); f.Field("pb_mercs", pbMercs); f.Field("pb_militia", pbMilitia);
@@ -661,7 +663,11 @@ public:
 		ReadOverlays();
 		// against what the page last showed, not against the fields a moment ago: a command (the menu button) changes its
 		// field before it asks for the refresh
-		if (std::string now = Signature(); now != shown) { shown = std::move(now); Changed(); }
+		if (std::string now = Signature(); now != shown)
+		{
+			shown = std::move(now);
+			Changed();
+		}
 	}
 	std::string shown;
 
@@ -1410,12 +1416,15 @@ private:
 			// Six 64dp columns, 70dp apart. The body figure stands in the recess between the first and the last column,
 			// what is worn on its two sides (as in the battle inventory); the hands and the belt under it, then the pockets.
 			static Pos const layout[] = {
-				{ HELMETPOS, 0, 0, 64, 64, "Head" }, { VESTPOS, 0, 72, 64, 64, "Vest" }, { LEGPOS, 0, 144, 64, 64, "Legs" },
-				{ HEAD1POS, 350, 0, 64, 64, "Face" }, { HEAD2POS, 350, 72, 64, 64, "Face" }, { LBE_VESTPOS, 350, 144, 64, 64, "LBE Vest" },
-				{ HANDPOS, 0, 224, 134, 64, "Hand" }, { SECONDHANDPOS, 140, 224, 134, 64, "Off hand" },
+				{ HELMETPOS, 0, 0, 64, 64, "Head" },       { VESTPOS, 0, 72, 64, 64, "Vest" },
+				{ LEGPOS, 0, 144, 64, 64, "Legs" },        { HEAD1POS, 350, 0, 64, 64, "Face" },
+				{ HEAD2POS, 350, 72, 64, 64, "Face" },     { LBE_VESTPOS, 350, 144, 64, 64, "LBE Vest" },
+				{ HANDPOS, 0, 224, 134, 64, "Hand" },      { SECONDHANDPOS, 140, 224, 134, 64, "Off hand" },
 				{ LBE_BELTPOS, 280, 224, 64, 64, "Belt" }, { LBE_PACKPOS, 350, 224, 64, 64, "Pack" },
-				{ POCK1POS, 0, 296, 134, 64, "" }, { POCK2POS, 140, 296, 134, 64, "" }, { POCK3POS, 0, 368, 134, 64, "" }, { POCK4POS, 140, 368, 134, 64, "" },
-				{ POCK5POS, 280, 296, 64, 64, "" }, { POCK6POS, 350, 296, 64, 64, "" }, { POCK7POS, 280, 368, 64, 64, "" }, { POCK8POS, 350, 368, 64, 64, "" },
+				{ POCK1POS, 0, 296, 134, 64, "" },         { POCK2POS, 140, 296, 134, 64, "" },
+				{ POCK3POS, 0, 368, 134, 64, "" },         { POCK4POS, 140, 368, 134, 64, "" },
+				{ POCK5POS, 280, 296, 64, 64, "" },        { POCK6POS, 350, 296, 64, 64, "" },
+				{ POCK7POS, 280, 368, 64, 64, "" },        { POCK8POS, 350, 368, 64, 64, "" },
 			};
 			auto addSlot = [&](int pos, int x, int y, int w, int h, char const* label) {
 				GearSlot g;

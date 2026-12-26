@@ -161,20 +161,23 @@ namespace
 		std::string name, face, sub, hand, ammo, handName, hand2, ammo2, hand2Name, title;
 		int fw = 0, fh = 0, hw = 0, hh = 0, hw2 = 0, hh2 = 0;
 		int hp = 0, hpw = 0, lostw = 0, en = 0, mo = 0, ap = 0;
-		bool empty = true, sel = false, done = false, crit = false, talking = false, low = false, low2 = false, enemy = false, dying = false, skull = false;
+		bool empty = true, sel = false, done = false, crit = false, talking = false, low = false, low2 = false,
+			 enemy = false, dying = false, skull = false;
 		bool bleeding = false, asleep = false, stealth = false, drunk = false, dead = false, vehicle = false;
 		std::string drop; // while something is held: "ok" when it can be handed to this merc, "no" when not
 		static void Describe(RowFields<CardRow>& f)
 		{
-			f("slot", &CardRow::slot)("name", &CardRow::name)("face", &CardRow::face)("sub", &CardRow::sub)
-			 ("hand", &CardRow::hand)("ammo", &CardRow::ammo)("hand_name", &CardRow::handName)
-			 ("hand2", &CardRow::hand2)("ammo2", &CardRow::ammo2)("hand2_name", &CardRow::hand2Name)("hw2", &CardRow::hw2)("hh2", &CardRow::hh2)("low2", &CardRow::low2)
-			 ("fw", &CardRow::fw)("fh", &CardRow::fh)("hw", &CardRow::hw)("hh", &CardRow::hh)
-			 ("hp", &CardRow::hp)("hpw", &CardRow::hpw)("lostw", &CardRow::lostw)("en", &CardRow::en)("mo", &CardRow::mo)
-			 ("ap", &CardRow::ap)("empty", &CardRow::empty)("sel", &CardRow::sel)("done", &CardRow::done)
-			 ("crit", &CardRow::crit)("talking", &CardRow::talking)("low", &CardRow::low)("bleeding", &CardRow::bleeding)
-			 ("asleep", &CardRow::asleep)("stealth", &CardRow::stealth)("drunk", &CardRow::drunk)("dead", &CardRow::dead)
-			 ("vehicle", &CardRow::vehicle)("drop", &CardRow::drop)("enemy", &CardRow::enemy)("dying", &CardRow::dying)("skull", &CardRow::skull)("title", &CardRow::title);
+			f("slot", &CardRow::slot)("name", &CardRow::name)("face", &CardRow::face)("sub", &CardRow::sub)(
+				"hand", &CardRow::hand)("ammo", &CardRow::ammo)("hand_name", &CardRow::handName)(
+				"hand2", &CardRow::hand2)("ammo2", &CardRow::ammo2)("hand2_name", &CardRow::hand2Name)(
+				"hw2", &CardRow::hw2)("hh2", &CardRow::hh2)("low2", &CardRow::low2)("fw", &CardRow::fw)(
+				"fh", &CardRow::fh)("hw", &CardRow::hw)("hh", &CardRow::hh)("hp", &CardRow::hp)("hpw", &CardRow::hpw)(
+				"lostw", &CardRow::lostw)("en", &CardRow::en)("mo", &CardRow::mo)("ap", &CardRow::ap)(
+				"empty", &CardRow::empty)("sel", &CardRow::sel)("done", &CardRow::done)("crit", &CardRow::crit)(
+				"talking", &CardRow::talking)("low", &CardRow::low)("bleeding", &CardRow::bleeding)(
+				"asleep", &CardRow::asleep)("stealth", &CardRow::stealth)("drunk", &CardRow::drunk)(
+				"dead", &CardRow::dead)("vehicle", &CardRow::vehicle)("drop", &CardRow::drop)("enemy", &CardRow::enemy)(
+				"dying", &CardRow::dying)("skull", &CardRow::skull)("title", &CardRow::title);
 		}
 	};
 
@@ -407,7 +410,8 @@ namespace
 		std::string exSingleTip, exAllTip, exLoadTip, exSingleWhy, exAllWhy, exLoadWhy, exTrip;
 		// labels
 		std::string lTake, lTakeAll, lKeyRing, lUse, lGive, lNoKeys, lClose, lTalkWho, lTravel, lCancel, lGo, lPutKey, lExitNone;
-		std::string lEndTurn, lTurnBased, lMap, lOptions, lDone, lUnload, lPros, lCons, lAttachments, lAmmo, lWeapon, lLog, lLoadout;
+		std::string lEndTurn, lTurnBased, lMap, lOptions, lDone, lUnload, lPros, lCons, lAttachments, lAmmo, lWeapon,
+			lLog, lLoadout;
 
 		// the command table's state (TacticalCommands.h): enabled, and the tooltip: label, key and the reason when off
 		std::array<bool, TacticalCommands::COUNT> cmdOn{};
@@ -638,7 +642,11 @@ namespace
 			f.Field("l_take", lTake); f.Field("l_take_all", lTakeAll); f.Field("l_key_ring", lKeyRing); f.Field("l_use", lUse);
 			f.Field("l_give", lGive); f.Field("l_no_keys", lNoKeys); f.Field("l_close", lClose); f.Field("l_talk_who", lTalkWho);
 			f.Field("l_travel", lTravel); f.Field("l_cancel", lCancel); f.Field("l_go", lGo); f.Field("l_put_key", lPutKey); f.Field("l_exit_none", lExitNone);
-			f.Field("l_end_turn", lEndTurn); f.Field("l_turn_based", lTurnBased); f.Field("l_map", lMap); f.Field("l_options", lOptions); f.Field("l_done", lDone);
+			f.Field("l_end_turn", lEndTurn);
+			f.Field("l_turn_based", lTurnBased);
+			f.Field("l_map", lMap);
+			f.Field("l_options", lOptions);
+			f.Field("l_done", lDone);
 			f.Field("l_unload", lUnload); f.Field("l_pros", lPros); f.Field("l_cons", lCons); f.Field("l_attachments", lAttachments);
 			f.Field("l_ammo", lAmmo); f.Field("l_weapon", lWeapon); f.Field("l_log", lLog); f.Field("l_loadout", lLoadout);
 		}
@@ -683,11 +691,14 @@ namespace
 		}
 
 		/** One of the two hand slots of a merc's card: the item's picture, its name and what is left in it. */
-		static void ReadHand(OBJECTTYPE const& o, std::string& src, int& w, int& h, std::string& name, std::string& ammo, bool& low)
+		static void ReadHand(OBJECTTYPE const& o, std::string& src, int& w, int& h, std::string& name,
+							 std::string& ammo, bool& low)
 		{
 			if (o.usItem == NOTHING) return;
 			Pic const p = FitPic("nitem-" + std::to_string(o.usItem), 1, 104, 32);
-			src = p.src; w = p.w; h = p.h;
+			src = p.src;
+			w = p.w;
+			h = p.h;
 			ItemModel const* const it = GCM->getItem(o.usItem);
 			name = S(it->getShortName());
 			if (it->isGun())
@@ -1825,7 +1836,9 @@ void TacticalHudUpdate()
 			d->SetProperty(Rml::PropertyId::Visibility, Rml::Property(hide ? Rml::Style::Visibility::Hidden : Rml::Style::Visibility::Visible));
 		}
 		if (Rml::Element* d = g_hud.doc->GetElementById("tac.desc"))
-			d->SetProperty(Rml::PropertyId::Left, Rml::Property(narrow ? std::round(12 * DpScale()) : std::round(1240 * DpScale()), Rml::Unit::PX));
+			d->SetProperty(
+				Rml::PropertyId::Left,
+				Rml::Property(narrow ? std::round(12 * DpScale()) : std::round(1240 * DpScale()), Rml::Unit::PX));
 		// the panels above the bar sit on it, whatever its height
 		for (char const* id : { "tac.detail", "tac.desc" })
 		{

@@ -249,9 +249,14 @@ TEST(UiSpike, KitStandsInWithoutTheArt)
 	// No kit directory: every piece still loads, at the size the sprite rectangles in components.rcss count on.
 	std::string const dir = spike::StyleDir();
 	spike::SetStyleDir("no-such-directory");
-	struct { char const* name; int w, h; } const pieces[] = { { "frame", 256, 256 }, { "plate", 192, 192 }, { "gold", 192, 192 },
-		{ "well", 192, 192 }, { "slot", 256, 256 }, { "button", 128, 128 }, { "button-on", 128, 128 },
-		{ "doll", 480, 880 }, { "doll-big", 480, 880 }, { "doll-female", 480, 880 } };
+	struct
+	{
+		char const* name;
+		int w, h;
+	} const pieces[] = { { "frame", 256, 256 },      { "plate", 192, 192 }, { "gold", 192, 192 },
+						 { "well", 192, 192 },       { "slot", 256, 256 },  { "button", 128, 128 },
+						 { "button-on", 128, 128 },  { "doll", 480, 880 },  { "doll-big", 480, 880 },
+						 { "doll-female", 480, 880 } };
 	int w = 0, h = 0;
 	bool repeat = false;
 	for (auto const& p : pieces)
