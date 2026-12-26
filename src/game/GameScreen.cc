@@ -538,10 +538,7 @@ ScreenID MainGameScreenHandle(void)
 		fInterfacePanelDirty = DIRTYLEVEL2;
 	}
 
-	if ( HandleBeginFadeIn( GAME_SCREEN ) )
-	{
-		guiTacticalLeaveScreenID = FADE_SCREEN;
-	}
+	HandleBeginFadeIn();
 
 	if ( guiTacticalLeaveScreen )
 	{

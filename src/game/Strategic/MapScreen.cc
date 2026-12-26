@@ -2076,9 +2076,7 @@ ScreenID MapScreenHandle(void)
 			EndMapScreen( TRUE );
 		}
 
-		if ( HandleBeginFadeIn( MAP_SCREEN ) )
-		{
-		}
+		HandleBeginFadeIn();
 	}
 
 	HandlePreBattleInterfaceStates();

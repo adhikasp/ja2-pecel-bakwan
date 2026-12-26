@@ -5,6 +5,7 @@
 #include "RustInterface.h"
 #include "VideoLayout.h"
 #include "SDL3/SDL.h"
+#include <chrono>
 #include <cstdint>
 #include <vector>
 
@@ -229,6 +230,11 @@ void         InvalidateRegion(INT32 iLeft, INT32 iTop, INT32 iRight, INT32 iBott
 void         InvalidateScreen(void);
 
 void VideoSetBrightness(float brightness);
+
+/** The next frame is black, and the picture comes up from it over @a duration: one cover over the finished frame
+ * (world, legacy UI and native UI alike), so nothing shows through early. The game goes on under it. */
+void VideoStartFadeIn(std::chrono::milliseconds duration);
+bool VideoFadeActive();
 
 /* Toggle between fullscreen and window mode after initialising the video
  * manager */
