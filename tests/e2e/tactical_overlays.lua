@@ -16,6 +16,10 @@ ja2.waitIdle()
 local res = (ja2.args and ja2.args[1] or ""):match("^res=(%S+)$") or "1920x1080"
 ja2.setVideo{ res = res, uiscale = 1, worldzoom = 2 }
 ja2.waitIdle()
+-- the last click was on the map screen, for a window that may have been larger: left where it was, the pointer can
+-- end up on the edge of this one and scroll the view away from the merc
+ja2.move(math.floor(ja2.screenSize().w / 2), math.floor(ja2.screenSize().h / 3))
+ja2.step(2)
 local function settle() ja2.step(4) ja2.waitIdle() end
 
 ja2.expect(ja2.exists{ id = "tac.bar" }, "the native HUD is up")
