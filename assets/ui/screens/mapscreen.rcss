@@ -442,7 +442,7 @@ body.p4 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .doll { display: flex; }
 .doll-col { display: block; margin-right: var(--sp-2); }
 .doll .slot { margin-bottom: var(--sp-2); }
-.slot .lbl { position: absolute; left: 3dp; bottom: 1dp; font-family: var(--font-display); font-weight: 600; font-size: 10dp; text-transform: uppercase; color: var(--c-text-faint); }
+.slot .lbl { position: absolute; left: 3dp; right: 3dp; bottom: 6dp; height: 14dp; line-height: 14dp; overflow: hidden; white-space: nowrap; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 12dp; text-transform: uppercase; color: var(--c-text); font-effect: var(--fx-emboss); }
 .slot.big { width: 136dp; }
 .slot .item img.art { position: absolute; left: 4dp; top: 6dp; width: 56dp; height: 44dp; image-color: #FFFFFF; }
 .slot.big .item img.art { left: 8dp; width: 120dp; height: 46dp; }
@@ -461,7 +461,7 @@ body.p4 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .cat .n { margin-left: var(--sp-1); font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--c-text-faint); }
 .cat.on { border-color: var(--c-accent); background-color: var(--c-accent-soft); color: var(--c-text-strong); }
 .cat.on .icon { image-color: var(--c-accent); }
-.inv-grid { display: flex; flex-wrap: wrap; align-content: flex-start; flex: 1 1 0; overflow-y: auto; }
+.inv-grid { display: flex; flex-wrap: wrap; align-content: flex-start; flex: 1 1 0; overflow-y: auto; padding: var(--sp-3) 0 0 var(--sp-3); background-color: var(--c-panel-3); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); }
 .inv-grid .slot { width: 132dp; height: 72dp; margin: 0 var(--sp-2) var(--sp-2) 0; }
 .inv-grid .slot .item img.art { left: 10dp; top: 8dp; width: 112dp; height: 44dp; }
 .inv-grid .slot .nm { position: absolute; left: 6dp; bottom: 8dp; right: 6dp; font-size: 11dp; color: var(--c-text-dim); white-space: nowrap; overflow: hidden; }
@@ -531,7 +531,9 @@ body.p4 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	background-color: var(--e3-bg); border: var(--border) var(--e3-line); border-top: 2dp var(--c-select); font-size: var(--fs-md); color: var(--c-text-strong);
 }
 .map-msg span { display: block; }
-.gear { display: block; position: relative; height: 440dp; margin-top: var(--sp-2); }
+.gear { display: block; position: relative; height: 504dp; margin-top: var(--sp-2); }
+.gstage { position: absolute; left: 70dp; top: 0; width: 274dp; height: 208dp; background-color: var(--c-panel-3); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); }
+.gfigure { position: absolute; left: 150dp; top: 0; width: 113dp; height: 208dp; }
 .gslot { position: absolute; }
 .slot img.art { position: absolute; image-color: #FFFFFF; }
 .pslot { width: 132dp; height: 72dp; margin: 0 var(--sp-2) var(--sp-2) 0; }
@@ -556,12 +558,16 @@ body.p4 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .compact .deck .btn .label { display: none; }
 .compact .deck .btn .icon { margin-right: 0; }
 .compact .tc-rate { min-width: 52dp; }
+.compact .team .wide-only { display: none; }
 .compact .dock-l, .compact .deck-msg { flex: 0 0 420dp; }
 .compact .dock-r, .compact .deck-end { flex: 0 0 300dp; }
 .compact .p4-bottom .hint { display: none; }
 .compact .dock-head .m { display: none; }
 .compact .merc-acts .btn .kbd { display: none; }
-.inv-empty { display: flex; align-items: center; padding: var(--sp-4) 0; color: var(--c-text-dim); font-size: var(--fs-sm); }
+.compact .inv-foot .btn .label, .compact .inv-foot .btn .kbd { display: none; }
+.compact .inv-foot .btn { margin-left: var(--sp-1); padding: 0 var(--sp-2); }
+.compact .inv-foot .btn .icon { margin-right: 0; }
+.inv-empty { display: flex; align-items: center; width: 100%; padding: var(--sp-1) 0; color: var(--c-text-dim); font-size: var(--fs-sm); }
 .inv-empty .icon { margin-right: var(--sp-2); image-color: var(--c-text-faint); }
 .inv-empty span { display: block; }
 /* item art at its own size times a whole number, centred (docs/ui/mapscreen.md, "Item art") */

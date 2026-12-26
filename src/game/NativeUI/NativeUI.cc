@@ -6,6 +6,7 @@
 #include "NativeImages.h"
 #include "ViewModel.h"
 
+#include "Animation_Data.h"
 #include "Automation.h"
 #include "Cursor_Control.h"
 #include "Cursors.h"
@@ -1026,6 +1027,11 @@ ScreenID HandleScreen(ScreenID const id, ScreenID (* const legacy)())
 		return next;
 	}
 	return legacy();
+}
+
+char const* DollArt(unsigned char const type)
+{
+	return type == REGFEMALE ? "kit-doll-female" : type == BIGMALE || type == STOCKYMALE ? "kit-doll-big" : "kit-doll";
 }
 
 void SetCompact(Rml::ElementDocument* const doc, char const* const rootId, float const widthDp)

@@ -979,9 +979,7 @@ namespace
 			if (!detail) return;
 			SOLDIERTYPE const& s = *gpSMCurrentMerc;
 			dName = S(s.name);
-			// the paper doll's build, as the original's three inventory figures: big and stocky men share the large one
-			dDoll = s.ubBodyType == REGFEMALE ? "kit-doll-female"
-				: s.ubBodyType == BIGMALE || s.ubBodyType == STOCKYMALE ? "kit-doll-big" : "kit-doll";
+			dDoll = DollArt(s.ubBodyType);
 			dMute = (s.uiStatusFlags & SOLDIER_MUTE) != 0;
 			std::string full = s.ubProfile != NO_PROFILE ? S(GetProfile(s.ubProfile).zName) : dName;
 			dFull = full;
