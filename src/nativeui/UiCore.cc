@@ -348,24 +348,15 @@ struct KitPiece
 	int w, h;
 };
 constexpr KitPiece kKit[] = {
-	{ "wood", "leather", 0, 0 },
-	{ "canvas", "mottle", 0, 0 },
-	{ "stone", "granite", 0, 0 },
-	{ "slate", "granite", 0, 0 },
-	{ "plastic", "granite", 0, 0 },
-	{ "rail-h", "leather", 0, 0 },
-	{ "rail-v", "leather", 0, 0 },
-	{ "rail-c", "leather", 0, 0 },
-	{ "frame", "frame", 256, 256 },
-	{ "plate", "frame-plain", 192, 192 },
-	{ "gold", "frame-plain", 192, 192 },
-	{ "well", "well", 192, 192 },
-	{ "slot", "well", 256, 256 },
-	{ "button", "frame-plain", 128, 128 },
-	{ "button-on", "well", 128, 128 },
-	{ "doll", "doll", 480, 880 },
-	{ "doll-big", "doll-big", 480, 880 },
-	{ "doll-female", "doll-female", 480, 880 },
+	{ "wood", "leather", 0, 0 },          { "canvas", "mottle", 0, 0 },
+	{ "stone", "granite", 0, 0 },         { "slate", "granite", 0, 0 },
+	{ "plastic", "granite", 0, 0 },       { "rail-h", "leather", 0, 0 },
+	{ "rail-v", "leather", 0, 0 },        { "rail-c", "leather", 0, 0 },
+	{ "frame", "frame", 256, 256 },       { "plate", "frame-plain", 192, 192 },
+	{ "gold", "frame-plain", 192, 192 },  { "well", "well", 192, 192 },
+	{ "slot", "well", 256, 256 },         { "button", "frame-plain", 128, 128 },
+	{ "button-on", "well", 128, 128 },    { "doll", "doll", 480, 880 },
+	{ "doll-big", "doll-big", 480, 880 }, { "doll-female", "doll-female", 480, 880 },
 };
 }
 
