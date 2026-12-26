@@ -7,6 +7,7 @@
 #include "HImage.h"
 #include "Local.h"
 #include "RenderWorld.h"
+#include "ScreenFade.h"
 #include "Render_Dirty.h"
 #include "Types.h"
 #include "VObject_Blitters.h"
@@ -102,6 +103,9 @@ static VideoOverlay* Overlay = nullptr;
 // Phase 2 follow-up: the SDL_GPU compositor. When VideoGpu is active there is no SDL_Renderer; the legacy
 // ScreenBuffer, the world and the native UI are composited and presented by VideoGpu.
 static float            Brightness = 1.0f;
+// The fade-in cover over the finished frame, and how dark it is in the frame on show (1 = black).
+static sgp::ScreenFade  Fade;
+static float            FadeShown = 0.0f;
 static SDL_GPUTexture*  GpuScreenTexture = nullptr;
 static int              GpuScreenW = 0, GpuScreenH = 0;
 static SDL_GPUTexture*  GpuWorldUpload = nullptr;
@@ -200,6 +204,18 @@ void VideoToggleFullScreen(void)
 	if (!g_game_window) return;
 	VideoSetFullScreen(!(SDL_GetWindowFlags(g_game_window) & SDL_WINDOW_FULLSCREEN));
 }
+
+void VideoStartFadeIn(std::chrono::milliseconds const duration)
+{
+	Fade.Start(duration);
+}
+
+
+bool VideoFadeActive()
+{
+	return Fade.Active();
+}
+
 
 void VideoSetBrightness(float brightness)
 {
@@ -1102,8 +1118,8 @@ static uint32_t ComposeAt(int const x, int const y)
 }
 
 
-/** ComposeAt with the software overlay (native UI) blended on top. */
-static uint32_t ComposeWithOverlay(int const x, int const y)
+/** ComposeAt with the software overlay (native UI) blended on top, before the fade-in cover. */
+static uint32_t ComposeUnderFade(int const x, int const y)
 {
 	uint32_t const c = ComposeAt(x, y);
 	if (!Overlay || OverlayArea.w <= 0) return c;
@@ -1116,6 +1132,45 @@ static uint32_t ComposeWithOverlay(int const x, int const y)
 		return std::min<uint32_t>(v, 255) << shift;
 	};
 	return ch(16) | ch(8) | ch(0);
+}
+
+
+/** The finished picture, as a player would see it. */
+static uint32_t ComposeWithOverlay(int const x, int const y)
+{
+	uint32_t const c = ComposeUnderFade(x, y);
+	if (FadeShown <= 0) return c;
+	uint32_t const keep = uint32_t((1.0f - FadeShown) * 256);
+	return (((c & 0xff00ff) * keep >> 8) & 0xff00ff) | (((c & 0x00ff00) * keep >> 8) & 0x00ff00);
+}
+
+
+/** Headless single layer: ScreenBuffer is the output, so the fade-in cover is blended into it. The next present
+ * restores it whole from the frame buffer (RefreshScreen). */
+static void DarkenScreenBuffer()
+{
+	uint32_t const keep = uint32_t((1.0f - FadeShown) * 32);
+	for (int y = 0; y < ScreenBuffer->h; ++y)
+	{
+		auto* const row = reinterpret_cast<uint16_t*>(static_cast<uint8_t*>(ScreenBuffer->pixels) + y * ScreenBuffer->pitch);
+		for (int x = 0; x < ScreenBuffer->w; ++x)
+		{
+			uint32_t const p = row[x];
+			auto const ch = [&](uint32_t const mask) { return ((p & mask) * keep >> 5) & mask; };
+			row[x] = uint16_t(ch(gusRedMask) | ch(gusGreenMask) | ch(gusBlueMask));
+		}
+	}
+}
+
+
+/** SDL_Renderer path: the fade-in cover over everything presented so far. */
+static void RenderFade()
+{
+	if (!GameRenderer || FadeShown <= 0) return;
+	SDL_SetRenderDrawBlendMode(GameRenderer, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(GameRenderer, 0, 0, 0, Uint8(FadeShown * 255));
+	SDL_RenderFillRect(GameRenderer, nullptr);
+	SDL_SetRenderDrawBlendMode(GameRenderer, SDL_BLENDMODE_NONE);
 }
 
 
@@ -1639,14 +1694,16 @@ static void PresentGpuFrame(SDL_Rect const& uiUpdate)
 			0, 0, 1, 1, b, b, b, 1.0f, false);
 	VideoGpu::QuadUpload();
 
-	// The debug overlays (the tile Visualizer, then the FPS counter): a batch of their own, drawn on top of
+	// The fade-in cover, then the debug overlays (the tile Visualizer, then the FPS counter): a batch of their own, drawn on top of
 	// everything after the native UI. Their positions are in canvas pixels, mapped onto the letterboxed screen.
 	{
 		float const canvasScale = R.w / float(SCREEN_WIDTH);
 		VideoGpu::OverlayReset();
+		if (FadeShown > 0)
+			VideoGpu::OverlayQuad(R.x, R.y, R.x + R.w, R.y, R.x + R.w, R.y + R.h, R.x, R.y + R.h, 0, 0, 0, FadeShown);
 		bool const visualizerOn = Visualizer::RecordGpuQuads(R.x, R.y, canvasScale);
 		bool const fpsOn = FPS::RecordGpuQuad(R.x, R.y, canvasScale);
-		if (visualizerOn || fpsOn) VideoGpu::OverlayUpload();
+		if (FadeShown > 0 || visualizerOn || fpsOn) VideoGpu::OverlayUpload();
 	}
 
 	// The native UI records and uploads its triangles before the pass (it is all CPU there).
@@ -1687,7 +1744,16 @@ void RefreshScreen(void)
 
 	// A compose triggered by a driver read is not an animation tick: a modal loop moves virtual time by
 	// presenting on its own, and a screenshot must not shift the clock under the stepped frames.
-	if (!gComposeForRead) sgp::Clock::OnPresent();
+	if (!gComposeForRead)
+	{
+		sgp::Clock::OnPresent();
+		Fade.OnPresent(sgp::GameClock::now());
+	}
+
+	// Headless and single layer the cover is blended into ScreenBuffer itself, which then has to be redrawn whole.
+	bool const fadeInBuffer = !Layered && !ScreenTexture && !VideoGpu::Active();
+	if (fadeInBuffer && FadeShown > 0) gfForceFullScreenRefresh = TRUE;
+	FadeShown = Fade.Level(sgp::GameClock::now());
 
 	BOOLEAN scrolling = (gsScrollXIncrement != 0 || gsScrollYIncrement != 0);
 
@@ -1811,6 +1877,8 @@ void RefreshScreen(void)
 	guiDirtyRegionCount = 0;
 	guiDirtyRegionExCount = 0;
 
+	if (fadeInBuffer && FadeShown > 0) DarkenScreenBuffer();
+
 	if (VideoGpu::Active())
 	{
 		PresentGpuFrame(ClipToSurface(ScreenTextureUpdateRect, ScreenBuffer));
@@ -1823,6 +1891,7 @@ void RefreshScreen(void)
 		if (!CanvasTexture) return;
 		PresentLayers(ClipToSurface(ScreenTextureUpdateRect, ScreenBuffer));
 		RenderOverlayGpu();
+		RenderFade();
 		Visualizer::Render(GameRenderer);
 		CaptureOutputIfRequested();
 		if (PresentHook) PresentHook();
@@ -1862,6 +1931,7 @@ void RefreshScreen(void)
 	}
 
 	RenderOverlayGpu();
+	RenderFade();
 	Visualizer::Render(GameRenderer);
 
 	CaptureOutputIfRequested();
@@ -1900,6 +1970,7 @@ void VideoPresentFrame()
 	{
 		if (Overlay && !Overlay->UsesGpu()) Overlay->SoftwareTick();
 		sgp::Clock::OnPresent();
+		Fade.OnPresent(sgp::GameClock::now());
 		gComposePending = true;
 		return;
 	}

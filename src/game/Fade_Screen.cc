@@ -14,8 +14,7 @@
 
 
 enum FadeType : INT8 {
-	FADE_OUT_REALFADE,
-	FADE_IN_REALFADE
+	FADE_OUT_REALFADE
 };
 
 static ScreenID guiExitScreen;
@@ -56,20 +55,19 @@ void FadeOutNextFrame( )
 static void BeginFade(ScreenID uiExitScreen, FadeType bType, UINT32 uiDelay);
 
 
-BOOLEAN HandleBeginFadeIn(ScreenID const uiScreenExit)
+// Short enough not to be waited for.
+static constexpr std::chrono::milliseconds FADE_IN_TIME{ 150 };
+
+/* The screen that asked stays the current one and goes on running: the video layer lifts a black cover off its
+ * finished frames (VideoStartFadeIn). The done callback runs on the screen's next frame, still under the cover. */
+void HandleBeginFadeIn()
 {
 	if ( gfFadeIn )
 	{
-		BeginFade(uiScreenExit, FADE_IN_REALFADE, 5);
-
+		VideoStartFadeIn(FADE_IN_TIME);
 		gfFadeIn = FALSE;
-
 		gfFadeInDone = TRUE;
-
-		return( TRUE );
 	}
-
-	return( FALSE );
 }
 
 BOOLEAN HandleBeginFadeOut(ScreenID const uiScreenExit)
@@ -130,7 +128,6 @@ BOOLEAN HandleFadeInCallback( )
 
 
 static void FadeFrameBufferRealFade(void);
-static void FadeInFrameBufferRealFade(void);
 
 
 static void BeginFade(ScreenID const uiExitScreen, FadeType const bType, UINT32 const uiDelay)
@@ -138,20 +135,9 @@ static void BeginFade(ScreenID const uiExitScreen, FadeType const bType, UINT32 
 	//Init some paramters
 	guiExitScreen	= uiExitScreen;
 	guiFadeDelay			= uiDelay;
-	gfFadeIn = FALSE;
-
 	// Calculate step;
 	switch (bType)
 	{
-		case FADE_IN_REALFADE:
-			gsFadeRealCount = -1;
-			gsFadeLimit			= 8;
-			gFadeFunction = FadeInFrameBufferRealFade;
-
-			BltVideoSurface(guiSAVEBUFFER, FRAME_BUFFER, 0, 0, nullptr);
-			FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0)));
-			break;
-
 		case FADE_OUT_REALFADE:
 			gsFadeRealCount = -1;
 			gsFadeLimit			= 10;
@@ -209,13 +195,10 @@ ScreenID FadeScreenHandle()
 				case FADE_OUT_REALFADE:
 					FRAME_BUFFER->Fill(Get16BPPColor(FROMRGB(0, 0, 0)));
 					break;
-				case FADE_IN_REALFADE:
-					break;
 			}
 
 			//End!
 			gfFadeInitialized = FALSE;
-			gfFadeIn = FALSE;
 
 			return( guiExitScreen );
 		}
@@ -230,29 +213,6 @@ static void FadeFrameBufferRealFade(void)
 	if ( gsFadeRealCount != gsFadeCount )
 	{
 		FRAME_BUFFER->ShadowRectUsingLowPercentTable(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-		gsFadeRealCount = gsFadeCount;
-	}
-
-}
-
-
-static void FadeInFrameBufferRealFade(void)
-{
-	INT32 cnt;
-
-	if ( gsFadeRealCount != gsFadeCount )
-	{
-
-		for ( cnt = 0; cnt < ( gsFadeLimit - gsFadeCount ); cnt++ )
-		{
-			FRAME_BUFFER->ShadowRectUsingLowPercentTable(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-		}
-
-		VideoPresentFrame();
-
-		// Copy save buffer back
-		RestoreExternBackgroundRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
 		gsFadeRealCount = gsFadeCount;
 	}
