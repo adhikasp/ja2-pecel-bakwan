@@ -3,8 +3,8 @@ body.nui-overlays { position: absolute; left: 0; top: 0; right: 0; bottom: 0; po
 #sector-load-scrim { display: none; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 100; pointer-events: none; }
 #sector-load-scrim.shown { display: block; }
 
-/* toasts: bottom right, newest at the bottom */
-#nui-toasts { position: absolute; right: var(--sp-5); bottom: var(--sp-5); width: 380dp; }
+/* toasts: bottom right, newest at the bottom, clear of the laptop's strip and the buttons under a mail */
+#nui-toasts { position: absolute; right: var(--sp-5); bottom: 132dp; width: 380dp; }
 #nui-toasts .toast { width: 380dp; box-sizing: border-box; }
 
 /* fast help: placed by the runtime (left/top in pixels) */

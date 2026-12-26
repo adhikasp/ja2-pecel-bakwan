@@ -7,11 +7,18 @@
 <!-- The native laptop (docs/ui/laptop.md). View model: LaptopViewModel ("laptop"). -->
 <body class="lt">
 <div class="lt-root" id="laptop" data-model="laptop">
-	<div class="lt-bg audit-skip"></div>
+	<!-- the display let into the casing -->
+	<div class="lt-glass audit-skip"></div>
 
-	<!-- system bar -->
-	<div class="lt-top">
-		<div class="lt-os" title="sir-FER 4.0"><img class="icon" src="icon-laptop"/></div>
+	<!-- the program window's title bar -->
+	<div class="lt-cap">
+		<img class="icon" data-if="app == 'desktop'" src="icon-laptop"/>
+		<img class="icon" data-if="app == 'email'" src="icon-mail"/>
+		<img class="icon" data-if="app == 'web'" src="icon-globe"/>
+		<img class="icon" data-if="app == 'finances'" src="icon-money"/>
+		<img class="icon" data-if="app == 'personnel'" src="icon-squad"/>
+		<img class="icon" data-if="app == 'history'" src="icon-history"/>
+		<img class="icon" data-if="app == 'files'" src="icon-folder"/>
 		<div class="lt-app">
 			<span class="t" id="laptop.title" data-if="app == 'desktop'">{{l_desktop}}</span>
 			<span class="t" data-if="app == 'email'">{{l_mail}}</span>
@@ -22,14 +29,20 @@
 			<span class="t" data-if="app == 'files'">{{l_files}}</span>
 			<span class="s" data-if="app == 'web'" data-attr-title="web_title">{{web_title}}</span>
 		</div>
+	</div>
+
+	<!-- under the display: power and disk lights, date, balance, team, and the keys that leave the laptop -->
+	<div class="lt-foot">
+		<div class="lt-leds" title="sir-FER 4.0"><img class="icon" src="icon-power"/><div class="led on"></div><img class="icon" src="icon-save"/><div class="led" data-class-on="loading &gt; 0"></div></div>
 		<div class="lt-stat" id="laptop.date"><span class="k">{{l_day}} {{day}}</span><span class="v">{{time}}</span></div>
 		<div class="lt-stat" id="laptop.balance"><span class="k">{{l_f_balance}}</span><span class="v">{{balance}}</span></div>
 		<div class="lt-stat" id="laptop.team"><span class="k">{{l_personnel}}</span><span class="v">{{team}}</span></div>
-		<button class="icon-btn first-btn" id="laptop.help" data-label="Help" title="Help (H)" data-event-click="help"><img class="icon" src="icon-question"/></button>
+		<div class="grow"></div>
+		<button class="icon-btn" id="laptop.help" data-label="Help" title="Help (H)" data-event-click="help"><img class="icon" src="icon-question"/></button>
 		<button class="btn" id="laptop.tomap" data-label="Map" data-event-click="close"><img class="icon" src="icon-map"/><span class="label">{{l_map}}</span><span class="kbd">Esc</span></button>
 	</div>
 
-	<!-- dock -->
+	<!-- the desktop's icon column -->
 	<div class="lt-dock" id="laptop.dock">
 		<div class="app" id="laptop.app.email" data-label="E-mail" data-class-active="app == 'email'" data-event-click="app('email')" data-attr-title="l_mail + ' (F1)'"><img class="icon" src="icon-mail"/><span class="label">{{l_mail}}</span><span class="kbd">F1</span><span class="badge info" data-if="unread_mail > 0">{{unread_mail}}</span></div>
 		<div class="app" id="laptop.app.web" data-label="Web" data-class-active="app == 'web'" data-event-click="app('web')" data-attr-title="l_web + ' (F2)'"><img class="icon" src="icon-globe"/><span class="label">{{l_web}}</span><span class="kbd">F2</span></div>
@@ -195,7 +208,7 @@
 			</div>
 			<div class="pd-body" data-if="pers_view == 'stats'">
 				<div class="pd-col"><span class="section">{{l_attributes}}</span><div class="attr2" data-for="a : pd_attrs"><span class="k">{{a.title}}</span><span class="v">{{a.value}}</span></div></div>
-				<div class="pd-col"><span class="section">{{l_employment}}</span><div class="attr2" data-for="a : pd_employment"><span class="k">{{a.title}}</span><span class="v">{{a.value}}</span></div></div>
+				<div class="pd-col jobs"><span class="section">{{l_employment}}</span><div class="attr2" data-for="a : pd_employment"><span class="k">{{a.title}}</span><span class="v">{{a.value}}</span></div></div>
 				<div class="pd-col last"><span class="section">{{l_record}}</span><div class="attr2" data-for="a : pd_record"><span class="k">{{a.title}}</span><span class="v">{{a.value}}</span></div></div>
 			</div>
 			<div class="pd-body inv scroll" data-if="pers_view == 'inventory'" id="personnel.inventory">

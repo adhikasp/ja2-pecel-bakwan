@@ -30,20 +30,20 @@
   `shipping-destinations.json`.
 - Images: merc big faces (`faces/bigfaces/NN.sti`, native `face-<n>`), item big pictures (`BIGITEMS`, native
   `shop-item-<n>`, uplifted 2x), I.M.P. portraits (faces 200+), Speck's and the A.I.M. video frames, flower pictures.
-  Site backgrounds, logos, wood/marble textures and the laptop bezel are replaced by native styling (§8).
+  Site backgrounds, logos and the laptop bezel are newly made, in the [classic look](classic-look.md) (§8).
 
 ## 2. The shell (sir-FER OS)
 
 | # | Information / action | Legacy | Native (wireframe) |
 |---|---|---|---|
-| I1 | Date and time | bottom-left of the bezel "Day 1, 01:00" | system bar, top right |
-| I2 | Balance | under Financial icon | system bar |
-| I3 | Mercs on the team | under Personnel icon "Mercs: N" | system bar |
+| I1 | Date and time | bottom-left of the bezel "Day 1, 01:00" | strip under the display |
+| I2 | Balance | under Financial icon | readout in the strip under the display |
+| I3 | Mercs on the team | under Personnel icon "Mercs: N" | readout in the strip under the display |
 | I4 | New mail / new file indicators | mail and folder icons, blinking; "You have new mail..." popup on entry | dock badges with counts; toast instead of the popup; notification list on the desktop |
-| I5 | Power and hard-drive lights | bezel LEDs (HD flickers while a page "loads") | dropped (§8) |
+| I5 | Power and hard-drive lights | bezel LEDs (HD flickers while a page "loads") | strip under the display; the disk light is lit while a page loads |
 | A1 | Open a program: E-mail, Web, Files, History, Personnel, Financial | left icon column (`CreateLaptopButtons`) | dock; `F1`–`F6` |
 | A2 | Close the current program | window X (minimise animation) | dock switch; Esc returns to the desktop |
-| A3 | Shut down → map | "Shut Down" (`BtnOnCallback` → `HandleExit`); power-down zoom animation | dock "Close" / system bar "Map", `Esc` from the desktop |
+| A3 | Shut down → map | "Shut Down" (`BtnOnCallback` → `HandleExit`); power-down zoom animation | dock "Close" / "Map" in the strip under the display, `Esc` from the desktop |
 | A4 | First exit of a new game without an I.M.P. character | `HandleExit` schedules the "haven't made an I.M.P. character" mail (day 2, 8–12h) | same call |
 | A5 | First exit of a new game with no merc hired | stays on laptop / map transition rules in `LeaveLapTopScreen` (`gfAtLeastOneMercWasHired`, `gfNewGameLaptop`) | same rules |
 | A6 | `Esc` | closes new-mail box, then delete-mail box, then bookmarks, else exits | closes the topmost popup, then the program, then exits |
@@ -62,7 +62,7 @@
 | W2 | New bookmark notice | "Click Web again for bookmarks" helper (`DisplayWebBookMarkNotify`) | `new` badge on the bookmark |
 | W3 | "World Wide Wait" | first visit to a site shows a loading bar for a few seconds (`fLoadPendingFlag`, `fFastLoadFlag` after first visit); sub-pages load too | Kept as a short accent loading line under the address bar (owner choice below) |
 | W4 | Rain delay | rain or thunderstorm: an "internet connection slow" message box before the page (`IsItRaining`, `giRainDelayInternetSite`) | keep: same message as a modal |
-| W5 | Page title | window title "sir-FER 4.0 - <site page>" (`pWebPagesTitles`) | address bar + system bar subtitle |
+| W5 | Page title | window title "sir-FER 4.0 - <site page>" (`pWebPagesTitles`) | address bar + window title bar |
 | W6 | Browser history | none: no back/forward; sub-pages have their own Home/Back links | Native adds Back/Forward (`Alt+Left/Right`) over the visited-mode list (new behaviour, §8) |
 | W7 | M.E.R.C. broken link | once the M.E.R.C. server has gone down and not come back: "URL not found" page (`LAPTOP_MODE_BROKEN_LINK`) | same page, native |
 
@@ -209,13 +209,14 @@ Owner decisions on the M2 wireframes (2026-10-02, `native-phase-6-wireframes/` o
 
 | Item | Decision | Reason | Approved by |
 |---|---|---|---|
-| Laptop bezel, LEDs, desk wallpaper | dropped | full-screen OS per the plan; status moves to the system bar | owner, 2026-10-02 |
+| Laptop bezel, LEDs | redrawn: a plastic casing at any screen shape, lights and status in the strip under the display | dropped on 2026-10-02, then asked for again with the classic look (#445) | owner, 2026-12-26 |
+| Desk wallpaper | plain dark desktop | the desktop shows notifications and shortcuts | owner, 2026-10-02 |
 | Program windows minimise/maximise animation | replaced by panel transitions | | owner, 2026-10-02 |
 | Bookmark drop-down | always-visible bookmark bar | one click instead of two | owner, 2026-10-02 |
 | Back/Forward in the browser | added | modern browser expectation; within visited modes only | owner, 2026-10-02 |
 | A.I.M. sort page + mug-shot index | merged into one member grid with sort chips | same functions, one page | owner, 2026-10-02 |
 | Paged lists (mail, ledger, history, Bobby Ray's 4-per-page) | scrolling lists | modern displays fit more; page keys kept | owner, 2026-10-02 |
-| Site art (logos, wood, marble, wallpapers) | native per-site styling (`--site-*` tokens) | page content from text data, no baked images | owner, 2026-10-02 |
+| Site art (logos, wood, marble, wallpapers) | native per-site styling (`--site-*` tokens) on the kit's materials | page content from text data, no baked images | owner, 2026-10-02 |
 
 ## 9. Parity tour
 
