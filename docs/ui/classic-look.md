@@ -21,7 +21,7 @@ This list is the whole brief for the art. It describes materials and habits, nev
 | Clock, sector, money | green lit figures on black |
 | Captions | small orange-brown capitals |
 | Strategic map | a brass rail with studs around the map |
-| Inventory | a plain clay body figure, slots around it, thin tan leader lines |; on the map the figure stands in a dark recess between the armour and face slots, and the sector pool is a dark tray
+| Inventory | a plain clay body figure, slots around it, thin tan leader lines; on the map the figure stands in a dark recess between the armour and face slots, and the sector pool is a dark tray |
 | Menus | a wooden frame around dark speckled stone |
 
 ## Layout
