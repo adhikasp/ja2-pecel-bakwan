@@ -5,6 +5,8 @@
 # Requires the following environment variables:
 #   CI_REF - full reference of the current branch, tag, or pull request
 #   CI_TARGET - target we are building for: linux/mingw/mac
+# Optional environment variables:
+#   JA2_GFX_DIR - checkout of the art repository pecel-bakwan-gfx; without it the UI uses its stand-ins
 # Unused environment variables:
 #   CI_NAME - name of the job
 #   CI_OS - host runner image: https://help.github.com/en/actions/automating-your-workflow-with-github-actions/virtual-environments-for-github-hosted-runners
@@ -38,6 +40,16 @@ export BUILD_TOOL_ARGS="-- -j 4"
 export CONFIGURE_CMD="cmake -DCMAKE_BUILD_TYPE=${BUILD_TYPE} -DVERSION_TAG=${VERSION_TAG}"
 if [[ "${BUILD_TYPE}" != "Debug" ]]; then
   export CONFIGURE_CMD="${CONFIGURE_CMD} -DWITH_EDITOR_SLF=ON"
+fi
+
+# CMake falls back to the stand-ins without an error when the art is missing, so a wrong path
+# would quietly publish the plain look. Asked for and not there has to fail here instead.
+if [[ -n "${JA2_GFX_DIR:-}" ]]; then
+  if [[ ! -f "${JA2_GFX_DIR}/kit/provenance.json" ]]; then
+    echo "no art kit in JA2_GFX_DIR=${JA2_GFX_DIR}"
+    exit 1
+  fi
+  export CONFIGURE_CMD="${CONFIGURE_CMD} -DJA2_GFX_DIR=${JA2_GFX_DIR}"
 fi
 
 export RUN_TESTS=true

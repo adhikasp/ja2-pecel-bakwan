@@ -164,6 +164,19 @@ jobs:
         # A depth-1 checkout has neither.
         fetch-depth: 0
 
+    # The rendered art of the native UI lives in its own repository, so no picture
+    # enters this one's history (docs/ui/classic-look.md). Without it the packages
+    # ship the plain stand-ins. Pinned to a commit so that one commit of this
+    # repository always builds the same game: move the pin when the art changes.
+    # The path has to be inside the workspace for actions/checkout; .cache is ignored.
+    - name: Checkout the art kit
+      uses: actions/checkout@v5
+      with:
+        repository: adhikasp/pecel-bakwan-gfx
+        ref: 923b3d249e098e1d60f5779ef224df80b12e3acf
+        path: .cache/pecel-bakwan-gfx
+        persist-credentials: false
+
     # The -vN suffix tracks the sccache version installed by ci-setup.sh: bump it
     # whenever that pin changes so a run never restores a cache written by a
     # different sccache build. It is currently v2 (sccache v0.18.0).
@@ -230,6 +243,7 @@ jobs:
         CI_OS: ${{ matrix.cfg.os }}
         CI_TARGET: ${{ matrix.cfg.target }}
         CI_REF: ${{ github.ref }}
+        JA2_GFX_DIR: ${{ github.workspace }}/.cache/pecel-bakwan-gfx
         # The base branch of a pull request, for the diff-scoped C++ lint; empty
         # on a push, where ci-lint-cpp.sh falls back to origin/master.
         CI_BASE_REF: ${{ github.base_ref }}

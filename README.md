@@ -102,6 +102,8 @@ python tools/dev.py e2e     # e2e tests (ctest -L e2e)
 python tools/dev.py run     # play the game
 ```
 
+The interface art is in its own repository. Clone [pecel-bakwan-gfx](https://github.com/adhikasp/pecel-bakwan-gfx) beside this one before `setup`, or the game draws plainer stand-ins.
+
 Per-machine notes, the automation workflow and the repo layout are documented in [AGENTS.md](AGENTS.md).
 
 ## History of the project

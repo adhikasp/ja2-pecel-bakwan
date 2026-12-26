@@ -71,6 +71,10 @@ history. The build copies `kit/` from a checkout beside this one; set `JA2_GFX_D
 the UI draws procedural stand-ins of the same sizes: everything works, but it looks plainer. The golden pictures in
 `tests/e2e/golden` are made with the kit present.
 
+**CI and packages.** `.github/workflows/github-ci.yml` checks the art repository out at a pinned commit, so the Windows
+and Linux packages contain the kit. When the art changes, push it there first, then move the pin (`ref:` in the step
+"Checkout the art kit") in the pull request that uses it.
+
 **Adding a piece.** Add it to `PIECES` in `synth.py`, to the lists in `pack.py` and to `kKit` in
 `src/nativeui/UiCore.cc` with its stand-in and size, then use it as `kit-<name>` in the style sheets.
 
