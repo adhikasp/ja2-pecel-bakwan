@@ -666,6 +666,7 @@ if (WITH_UNITTESTS)
             "laptop_parity=laptop"
             "laptop_tour=laptop"
             "legacy_script=automation"
+            "load_fade_in=nativeui,campaign"
             "loadingscreen_parity=nativeui"
             "loadout_matrix=equipment"
             "loadout_screen=equipment,nativeui"

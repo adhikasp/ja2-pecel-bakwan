@@ -14,7 +14,7 @@ extern BOOLEAN       gfFadeInitialized;
 extern BOOLEAN       gfFadeIn;
 extern BOOLEAN       gfFadeOut;
 
-BOOLEAN HandleBeginFadeIn(ScreenID uiScreenExit);
+void HandleBeginFadeIn(void);
 BOOLEAN HandleBeginFadeOut(ScreenID uiScreenExit);
 
 BOOLEAN HandleFadeOutCallback(void);

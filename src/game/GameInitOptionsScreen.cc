@@ -232,7 +232,7 @@ template<> ScreenID HandleScreen<GAME_INIT_OPTIONS_SCREEN>()
 		RenderGIOScreen();
 	}
 
-	HandleBeginFadeIn(gubGIOExitScreen);
+	HandleBeginFadeIn();
 
 	return gubGIOExitScreen;
 }

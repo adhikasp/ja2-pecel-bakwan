@@ -286,9 +286,7 @@ ScreenID SaveLoadScreenHandle()
 		RenderSaveLoadScreen();
 	}
 
-	if ( HandleBeginFadeIn( SAVE_LOAD_SCREEN ) )
-	{
-	}
+	HandleBeginFadeIn();
 
 	return( guiSaveLoadExitScreen );
 }

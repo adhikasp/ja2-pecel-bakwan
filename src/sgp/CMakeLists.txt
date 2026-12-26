@@ -42,6 +42,7 @@ if (WITH_UNITTESTS)
     set(LOCAL_JA2_SOURCES
         ${LOCAL_JA2_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/Animation_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/ScreenFade_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Clock_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/FileMan_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/FrameTiming_unittest.cc
