@@ -352,6 +352,7 @@ constexpr KitPiece kKit[] = {
 	{ "canvas", "mottle", 0, 0 },
 	{ "stone", "granite", 0, 0 },
 	{ "slate", "granite", 0, 0 },
+	{ "plastic", "granite", 0, 0 },
 	{ "rail-h", "leather", 0, 0 },
 	{ "rail-v", "leather", 0, 0 },
 	{ "rail-c", "leather", 0, 0 },

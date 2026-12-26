@@ -4,7 +4,7 @@
     python tools/assets/uikit/pack.py RENDER_DIR GFX_REPO
 
 Writes GFX_REPO/kit/<piece>.png and GFX_REPO/kit/provenance.json. The framed pieces and the figures are copied.
-The four tiling materials become wear layers: the colour is split into the tile's mean colour and the least opaque
+The five tiling materials become wear layers: the colour is split into the tile's mean colour and the least opaque
 layer that gives the tile back over it. The style sheets paint the mean colour (tokens.rcss, --c-wood and so on)
 under the layer, so a hover, selected or drop colour shows through the same wood, canvas or stone.
 Only our own renders are read. The mean colours are printed for tokens.rcss.
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-TILES = ("wood", "canvas", "stone", "slate")
+TILES = ("wood", "canvas", "stone", "slate", "plastic")
 FRAMED = ("frame", "plate", "gold", "well", "slot", "button", "button-on", "rail-h", "rail-v", "rail-c")
 FIGURES = ("doll", "doll-big", "doll-female")
 HALVED = ("frame", "plate", "gold", "well", "button", "button-on", "rail-h", "rail-v", "rail-c")  # rendered at 4 px per dp, shipped at 2

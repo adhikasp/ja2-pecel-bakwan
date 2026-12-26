@@ -116,6 +116,18 @@ def slate(n=512, seed=71):
     return dict(z=(a - 0.5) * 2.5 + sp * 0.6 - sd, rgb=c, rough=0.75, metal=0.0, tile=True)
 
 
+def plastic(n=512, seed=91):
+    """Warm grey moulded plastic with a fine leather grain, a little yellowed and scuffed: the laptop's casing."""
+    grain = noise(n, n, seed, 0.3, 45, 200)
+    fine = noise(n, n, seed + 1, 0.2, 90, 255)
+    age = noise(n, n, seed + 2, 1.8, 1, 14)
+    s = scratches(n, n, seed + 3, 22, (10, 70), 0.3, 1.3)
+    c = mix(srgb(84, 80, 72), srgb(104, 99, 89), np.clip(0.5 + (grain - 0.5) * 1.1 + (fine - 0.5) * 0.5, 0, 1))
+    c = mix(c, srgb(98, 86, 62), np.clip((age - 0.5) * 1.1, 0, 0.3))
+    c = mix(c, srgb(136, 130, 118), s * 0.3)
+    return dict(z=(grain - 0.5) * 2.2 + (fine - 0.5) * 0.8 - s * 0.6, rgb=c, rough=0.6, metal=0.0, tile=True)
+
+
 # ------------------------------------------------------------------------------------------------- framed pieces
 
 
@@ -282,7 +294,7 @@ def rail_corner():
 
 
 PIECES = {
-    "wood": wood, "canvas": canvas, "stone": stone, "slate": slate,
+    "wood": wood, "canvas": canvas, "stone": stone, "slate": slate, "plastic": plastic,
     "frame": frame, "plate": plate, "gold": gold, "well": well, "slot": slot,
     "rail-h": lambda: rail(False), "rail-v": lambda: rail(True), "rail-c": rail_corner,
     "button": lambda: button(False), "button-on": lambda: button(True),
