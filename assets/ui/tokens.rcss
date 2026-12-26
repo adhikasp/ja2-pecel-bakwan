@@ -1,47 +1,56 @@
-/* Design tokens: direction B revised, Field Manual (docs/ui/design-system.md).
- * The first pass (Night Ops) was a cold flat green-black HUD; the owner asked for the game's own art language:
- * warm gunmetal plates with heavy mottled wear, brass bevels, engraved grooves, dark inset recesses and cream/gold
- * type (sampled from Interface.slf: panels #4A4231/#523931, grooves #211008, bevel golds ~#8B7547).
+/* Design tokens: the look of the original game, redrawn (docs/ui/classic-look.md, docs/ui/design-system.md): dark
+ * reddish wood, bronze mouldings, olive stone, khaki canvas, near-black wells, cream names and orange-brown captions.
+ * The colours are chosen to go with our own rendered materials; none is sampled from a game file.
  * RCSS has no custom properties, so this file is not a style sheet: every .rcss the UI loads is run through a
  * preprocessor that replaces var(--name) with the value below (src/spike/RmlCommon.cc, ExpandTokens). Tokens may
  * refer to other tokens. Units are dp: 1dp = 1px at 1920x1080 and 100% UI scale.
  * Change a value here and every component follows; never hard-code a colour or size in components.rcss. */
 
 /* ---------------------------------------------------------------- colour: surfaces (darkest to lightest)
- * Warm gunmetal, mottled at render time by the gen-mottle / gen-leather / gen-wood textures. */
---c-void:        #0A0704;   /* screen background, behind everything */
---c-bg:          #150F08;   /* page background */
---c-panel:       #241A0E;   /* elevation 1: panels, cards */
---c-panel-2:     #322515;   /* elevation 2: raised controls, table header, popovers */
---c-panel-3:     #3E2F1B;   /* elevation 3: menus, modals, tooltips */
---c-line:        #4E3B21;   /* hairlines, dividers, control borders */
---c-line-2:      #7A6136;   /* stronger borders, hover borders */
+ * The panel colours are what shows through the kit-wood wear layer: --c-panel is the wood as rendered. */
+--c-void:        #090605;   /* screen background, behind everything */
+--c-bg:          #1A110D;   /* page background */
+--c-panel:       #432E25;   /* elevation 1: panels, cards */
+--c-panel-2:     #55392D;   /* elevation 2: raised controls, table header, popovers */
+--c-panel-3:     #3A2720;   /* elevation 3: menus, modals, tooltips */
+--c-line:        #6B4C3C;   /* hairlines, dividers, control borders */
+--c-line-2:      #8E6B56;   /* stronger borders, hover borders */
 --c-scrim:       #06040299; /* behind modals */
 
 /* carved seam and plate edges: the JA2 chrome is bevelled metal, lit from the top left */
---c-bevel-hi:    #9A7E4C;   /* plate: top and left edge (light) */
---c-bevel-lo:    #0D0906;   /* plate: bottom and right edge (shade) */
---c-inset:       #100A05;   /* recessed wells: portraits, item slots, clocks */
---c-inset-line:  #6B5530;   /* the gold hairline around a recess */
---c-well:        #0C0906;   /* a recess cut into the plate, under the gen-granite speckle */
+--c-bevel-hi:    #A98672;   /* plate: top and left edge (light) */
+--c-bevel-lo:    #120B08;   /* plate: bottom and right edge (shade) */
+--c-inset:       #0D0907;   /* recessed wells: portraits, item slots, clocks */
+--c-inset-line:  #7D5B49;   /* the gold hairline around a recess */
+--c-well:        #0C0908;   /* a recess cut into the plate, under the gen-granite speckle */
+--c-stone:       #524E40;   /* buttons: olive stone (kit-stone) */
+--c-stone-2:     #676250;   /* hover */
+--c-stone-3:     #35332A;   /* pressed, disabled */
+--c-picto:       #B9B49E;   /* pictograms cut into the stone */
+--c-slate: #292723;
+--c-canvas:      #645B49;   /* item slots: khaki canvas (kit-canvas) */
+--c-canvas-2:    #7C725C;   /* hover */
+--c-canvas-3:    #3B362C;   /* not usable */
+--c-lcd:         #35D048;   /* lit figures on black: clock, sector, money */
 --c-blood:       #7E1A12;   /* Arulco red (the flag, the "2" of the logo): enemy chrome and danger plates, never status */
 --c-blood-2:     #B0281A;
+--c-blood-dark:  #4A1712;   /* under the wood wear: enemy cards, a hard warning that is on */
 
 /* ---------------------------------------------------------------- colour: text (typed dossier: cream on dark) */
---c-text-strong: #F5EDDA;   /* headings, values, selected */
---c-text:        #DCCFB2;   /* body */
---c-text-dim:    #A8916B;   /* labels, secondary */
---c-text-faint:  #6E5C3E;   /* hints, disabled, captions (large text only) */
+--c-text-strong: #F2EBDD;   /* headings, values, selected */
+--c-text:        #D9CDB8;   /* body */
+--c-text-dim:    #D0AC86;   /* labels, secondary */
+--c-text-faint:  #B0947A;   /* hints, disabled, captions (large text only) */
 --c-on-accent:   #1B1206;   /* text on accent / status fills */
 
 /* ---------------------------------------------------------------- colour: brand and interaction
  * Brass hardware on gunmetal: the gold outlines and gold button faces of the original panels. */
---c-accent:      #D8B25E;   /* brass: primary action, active tab, on */
---c-accent-2:    #EAC97F;   /* primary hover */
---c-accent-3:    #B8913F;   /* primary pressed */
---c-accent-soft: #D8B25E22; /* hover wash, selected row */
---c-select:      #F2C230;   /* amber gold: the selected merc / sector / item (the game's yellow) */
---c-select-soft: #F2C23026;
+--c-accent:      #E0B045;   /* brass: primary action, active tab, on */
+--c-accent-2:    #F2CC6E;   /* primary hover */
+--c-accent-3:    #B98A2C;   /* primary pressed */
+--c-accent-soft: #E0B04526; /* hover wash, selected row */
+--c-select:      #F5C832;   /* amber gold: the selected merc / sector / item (the game's yellow) */
+--c-select-soft: #F5C83226;
 --c-focus:       #5BB8E8;   /* keyboard focus ring (never used for state) */
 
 /* ---------------------------------------------------------------- colour: status (colour-blind safe)
@@ -57,19 +66,19 @@
 --c-danger-soft: #FF6B3D2E;
 
 /* ---------------------------------------------------------------- colour: game stats (bars) */
---c-stat-hp:     #FF6B3D;   /* health: the game's red, vermilion for colour-blind safety */
---c-stat-hp-lost:#FF6B3D40; /* max health lost (bandaged / to heal) */
---c-stat-breath: #56B4E9;
---c-stat-morale: #DCCFB2;
+--c-stat-hp:     #D8301F;   /* health: the game's red, vermilion for colour-blind safety */
+--c-stat-hp-lost:#D8301F40; /* max health lost (bandaged / to heal) */
+--c-stat-breath: #3E78E0;
+--c-stat-morale: #35B04A;
 --c-stat-xp:     #F2C230;
---c-stat-track:  #100A05;
+--c-stat-track:  #0D0907;
 
 /* ---------------------------------------------------------------- type */
 --font-display:  "Barlow Condensed";  /* titles, labels, buttons; uppercase */
 --font-body:     Barlow;              /* prose, lists, values */
 --font-mono:     "Share Tech Mono";   /* numbers, codes, keys, time, money */
 /* fallbacks (any family): Fira Sans (Latin Extended, Cyrillic, Greek), Noto Sans SC (Chinese) */
-/* Field Kit voices (the original's lettering: stencilled crates, embossed plate labels, typed dossiers) */
+/* Lettering (stencilled crates, embossed plate labels, typed dossiers) */
 --font-stencil:  "Black Ops One";     /* screen titles, the main menu, hero words: stencilled on a crate */
 --font-plate:    "Chakra Petch";      /* buttons, tabs, section plates: squared lettering stamped in metal */
 --font-type:     "Special Elite";     /* dossier flavour: kickers, bios, tips, mail (never data) */

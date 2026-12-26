@@ -649,7 +649,6 @@ public:
 
 	void Refresh() override
 	{
-		auto const before = Signature();
 		ReadTop();
 		ReadTeam();
 		ReadMerc();
@@ -660,8 +659,11 @@ public:
 		ReadUpdate();
 		ReadInventory();
 		ReadOverlays();
-		if (Signature() != before) Changed();
+		// against what the page last showed, not against the fields a moment ago: a command (the menu button) changes its
+		// field before it asks for the refresh
+		if (std::string now = Signature(); now != shown) { shown = std::move(now); Changed(); }
 	}
+	std::string shown;
 
 	// ---- legacy popup boxes as menus: where a line is on the legacy screen
 	std::vector<std::vector<PopUpBoxLine>> boxLines; // per menu index

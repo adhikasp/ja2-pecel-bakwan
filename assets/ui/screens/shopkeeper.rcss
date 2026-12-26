@@ -14,7 +14,7 @@ body.sk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	display: flex; flex-direction: column;
 	width: 98%; height: 96%; margin: auto;
 	padding: 28dp; box-sizing: border-box;
-	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-mottle repeat);
+	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 
 /* ---------------------------------------------------------------- the trade screen */
@@ -40,7 +40,7 @@ body.sk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .sk-pagebar .icon-btn { width: 28dp; height: 28dp; }
 
 .sk-totals { display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--sp-2); margin-top: var(--sp-3); min-height: 0; }
-.sk-box { display: flex; flex-direction: column; padding: 10dp 12dp; background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 6dp), image(gen-granite repeat); }
+.sk-box { display: flex; flex-direction: column; padding: 10dp 12dp; background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); }
 .sk-box .k { display: block; font-family: var(--font-plate); font-weight: 700; letter-spacing: 1dp; font-size: var(--fs-2xs); text-transform: uppercase; color: var(--c-accent); font-effect: var(--fx-emboss); }
 .sk-box .v { display: block; font-family: var(--font-mono); font-size: var(--fs-lg); color: var(--c-accent); }
 
@@ -66,12 +66,12 @@ body.sk { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .sk-cell {
 	display: flex; flex-direction: column; position: relative;
 	padding: var(--sp-1); box-sizing: border-box;
-	background-color: #4A3F2A; decorator: ninepatch(fk-well-o, fk-well-i, 6dp), image(gen-mottle repeat);
+	background-color: var(--c-canvas-3); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-wood repeat);
 	border: var(--border) #00000000; border-radius: var(--r-0);
 	cursor: pointer; transition: border-color var(--t-fast) var(--ease);
 }
 .sk-cell:hover { border-color: var(--c-select); background-color: var(--c-panel-3); }
-.sk-cell.selected { decorator: ninepatch(fk-br-o, fk-br-i, 10dp), ninepatch(fk-well-o, fk-well-i, 6dp), image(gen-mottle repeat); }
+.sk-cell.selected { decorator: ninepatch(fk-gold-o, fk-gold-i, 10dp), image(kit-wood repeat); }
 .sk-cell.repaired { border-color: var(--c-ok); }
 .sk-cell.is-empty { border-color: var(--c-line); background-color: var(--c-bg); cursor: default; }
 .sk-art { display: flex; align-items: center; justify-content: center; height: 30dp; margin-bottom: 1dp; }

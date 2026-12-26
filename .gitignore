@@ -32,3 +32,5 @@ docs-generated/
 __pycache__/
 # uv-managed Python environment (`uv sync`); uv.lock is committed
 /.venv/
+# The rendered art kit is copied in from its own repository (docs/ui/classic-look.md)
+/assets/ui/kit/

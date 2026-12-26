@@ -222,7 +222,7 @@ TEST(UiSpike, TokensExpand)
 	if (!SDL_GetPathInfo((spike::StyleDir() + "/tokens.rcss").c_str(), nullptr)) GTEST_SKIP();
 	spike::ResetRmlWarnings();
 	std::string const css = spike::ExpandTokens(".x { color: var(--c-accent); border: var(--border) var(--e2-line); }");
-	EXPECT_EQ(css, ".x { color: #D8B25E; border: 1dp #7A6136; }");
+	EXPECT_EQ(css, ".x { color: #E0B045; border: 1dp #8E6B56; }");
 	EXPECT_EQ(spike::RmlWarnings(), 0);
 	spike::ExpandTokens("var(--no-such-token)");
 	EXPECT_EQ(spike::RmlWarnings(), 1);
@@ -242,6 +242,36 @@ TEST(UiSpike, ProceduralTextures)
 	int w = 0, h = 0;
 	bool repeat = false;
 	EXPECT_TRUE(spike::GenerateProcedural("nope", w, h, repeat).empty());
+}
+
+TEST(UiSpike, KitStandsInWithoutTheArt)
+{
+	// No kit directory: every piece still loads, at the size the sprite rectangles in components.rcss count on.
+	std::string const dir = spike::StyleDir();
+	spike::SetStyleDir("no-such-directory");
+	struct { char const* name; int w, h; } const pieces[] = { { "frame", 256, 256 }, { "plate", 192, 192 }, { "gold", 192, 192 },
+		{ "well", 192, 192 }, { "slot", 256, 256 }, { "button", 128, 128 }, { "button-on", 128, 128 },
+		{ "doll", 480, 880 }, { "doll-big", 480, 880 }, { "doll-female", 480, 880 } };
+	int w = 0, h = 0;
+	bool repeat = false;
+	for (auto const& p : pieces)
+	{
+		auto const px = nui::LoadKit(p.name, w, h, repeat);
+		EXPECT_EQ(w, p.w) << p.name;
+		EXPECT_EQ(h, p.h) << p.name;
+		EXPECT_FALSE(repeat) << p.name;
+		EXPECT_EQ(px.size(), size_t(w) * h * 4) << p.name;
+	}
+	for (char const* name : { "wood", "canvas", "stone", "slate" })
+	{
+		EXPECT_FALSE(nui::LoadKit(name, w, h, repeat).empty()) << name;
+		EXPECT_TRUE(repeat) << name;
+	}
+	EXPECT_TRUE(nui::LoadKit("nope", w, h, repeat).empty());
+	EXPECT_EQ(nui::LayoutSize("ui/kit-wood", { 1024, 1024 }, true).x, 512);
+	EXPECT_EQ(nui::LayoutSize("ui/kit-frame", { 256, 256 }, false).x, 256);
+	EXPECT_EQ(nui::LayoutSize("ui/gen-mottle", { 128, 128 }, true).x, 128);
+	spike::SetStyleDir(dir);
 }
 
 using namespace spike::world;

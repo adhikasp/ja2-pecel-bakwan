@@ -105,6 +105,9 @@ ja2.key("alt+z")
 ja2.waitIdle()
 ja2.expect(vm().stealth == stealth, "and back")
 
+-- the cursor only has a mode over the world, and the squad bar takes the whole bottom edge
+ja2.move(640, 300)
+ja2.waitIdle()
 local mode = ja2.cursor().mode
 ja2.key("u")
 ja2.waitIdle()

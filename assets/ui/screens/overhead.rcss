@@ -43,7 +43,7 @@ body.ovh { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-
 .ovh-side .legend .lg .sw.item { background-color: var(--c-info); border-radius: 0; }
 .ovh-side .legend .lg .a { display: block; flex: 1 1 0; font-size: var(--fs-sm); color: var(--c-text); }
 .ovh-side .legend .lg .n { display: block; width: 32dp; text-align: right; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--c-text-strong); margin-right: var(--sp-3); }
-.ovh-side .who { display: flex; align-items: center; height: 64dp; margin: 0 var(--sp-3) 6dp; padding: 0 var(--sp-2); background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 8dp), image(gen-granite repeat); }
+.ovh-side .who { display: flex; align-items: center; height: 64dp; margin: 0 var(--sp-3) 6dp; padding: 0 var(--sp-2); background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); }
 .ovh-side .who.sel { border: 2dp var(--c-select); }
 .ovh-side .who.card:hover { border: 2dp var(--c-accent-2); }
 .ovh-side .who .face { display: flex; align-items: center; justify-content: center; width: 56dp; height: 52dp; margin-right: var(--sp-2); overflow: hidden; }

@@ -5,7 +5,7 @@
 .ar-root {
 	display: flex; align-items: center; justify-content: center;
 	position: absolute; left: 0; top: 0; right: 0; bottom: 0;
-	background-color: var(--c-void); decorator: image(gen-vignette), image(gen-topo-dark repeat);
+	background-color: var(--c-void); decorator: image(kit-slate repeat);
 }
 body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--c-void); }
 
@@ -14,7 +14,7 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	position: relative;
 	width: 94%; height: 90%;
 	padding: 36dp; box-sizing: border-box;
-	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-mottle repeat);
+	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 
 .grow { display: block; flex: 1 1 0; }
@@ -29,7 +29,7 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	font-family: var(--font-stencil); font-size: var(--fs-xl); font-effect: var(--fx-deep);
 	border: 2dp var(--c-line-2); border-radius: var(--r-0);
 }
-.ar-forces.danger { background-color: var(--c-blood); border-color: var(--c-blood-2) #2A0A06 #2A0A06 var(--c-blood-2); color: #FFD9C8; decorator: image(gen-leather repeat); }
+.ar-forces.danger { background-color: var(--c-blood); border-color: var(--c-blood-2) #2A0A06 #2A0A06 var(--c-blood-2); color: #FFD9C8; decorator: image(kit-wood repeat); }
 .ar-forces.warn   { background-color: var(--c-warn-soft);   border-color: var(--c-warn);   color: var(--c-warn); }
 .ar-forces.ok     { background-color: var(--c-ok-soft);     border-color: var(--c-ok);     color: var(--c-ok); }
 
@@ -38,7 +38,7 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 /* each side is a well cut into the plate; the enemy's is stained Arulco red */
 .ar-col {
 	display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; padding: 20dp; margin-right: var(--sp-3);
-	background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 8dp), image(gen-granite repeat);
+	background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat);
 }
 .ar-col.theirs { margin-right: 0; margin-left: var(--sp-3); background-color: #1E0805; }
 .ar-colhead { display: flex; align-items: center; flex: 0 0 auto; padding-bottom: var(--sp-2); decorator: image(gen-groove repeat-x left bottom); }
@@ -56,11 +56,11 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ar-cellwrap {
 	display: block; flex: 0 1 232dp; min-width: 0;
 	padding: 10dp; box-sizing: border-box;
-	background-color: var(--c-panel-2); decorator: ninepatch(fk-plate-o, fk-plate-i, 8dp), image(gen-mottle repeat);
+	background-color: var(--c-panel-2); decorator: ninepatch(fk-plate-o, fk-plate-i, 10dp), image(kit-wood repeat);
 	border: var(--border) #00000000; border-radius: var(--r-0);
 	transition: border-color var(--t-fast) var(--ease);
 }
-.theirs .ar-cellwrap { background-color: #3A1A10; }
+.theirs .ar-cellwrap { background-color: var(--c-blood-dark); }
 .ar-cellwrap.is-disabled { border-color: var(--c-line); }
 .ar-cellwrap.clickable { cursor: pointer; }
 .ar-cellwrap.clickable:hover { border-color: var(--c-select); background-color: var(--c-panel-3); }
@@ -108,7 +108,7 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ar-result-badge {
 	display: inline-block; padding: var(--sp-2) var(--sp-6);
 	font-family: var(--font-stencil); font-size: var(--fs-2xl); text-transform: uppercase; font-effect: var(--fx-deep);
-	background-color: var(--c-panel-3); border: 2dp var(--c-line-2); border-radius: var(--r-0); decorator: image(gen-leather repeat);
+	background-color: var(--c-panel-3); border: 2dp var(--c-line-2); border-radius: var(--r-0); decorator: image(kit-wood repeat);
 }
 .ar-result-badge.ok { color: var(--c-ok); border-color: var(--c-ok); }
 .ar-result-badge.warn { color: var(--c-warn); border-color: var(--c-warn); }
@@ -119,7 +119,7 @@ body.ar { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ar-surrender { display: flex; position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: var(--c-scrim); }
 .ar-surrender-box {
 	display: flex; flex-direction: column; width: 560dp; padding: var(--sp-5); box-sizing: border-box;
-	padding: 32dp; background-color: var(--e3-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-leather repeat);
+	padding: 32dp; background-color: var(--e3-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 .ar-surrender-text { display: block; font-size: var(--fs-lg); line-height: var(--lh-body); color: var(--c-text-strong); }
 .ar-surrender-acts { display: flex; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-5); }

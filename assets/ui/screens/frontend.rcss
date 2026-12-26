@@ -2,14 +2,15 @@
  * chrome and each screen's parts. Built only from the design-system tokens and components. The wireframes in
  * mocks/phase3/ use the same sheet. */
 body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--c-void); }
-.p3-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--c-bg); decorator: image(gen-mottle repeat); }
-.p3-bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; decorator: image(gen-vignette), image(gen-topo repeat); opacity: 0.55; }
+.p3-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--c-bg); decorator: image(kit-wood repeat); }
+/* speckled stone set in the wood */
+.p3-bg { position: absolute; left: 14dp; top: 14dp; right: 14dp; bottom: 14dp; background-color: var(--c-slate); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-slate repeat); }
 
 /* page header: kicker + title left, actions right (same as credits) */
 .p3-head {
 	position: absolute; left: 0; top: 0; right: 0; height: 104dp; padding: 0 var(--sp-7);
 	display: flex; align-items: center; background-color: var(--c-panel-2);
-	decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-brushed repeat), image(gen-mottle repeat);
+	decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 .p3-heading { display: block; flex: 1 1 0; }
 .p3-kicker { display: block; font-family: var(--font-type); font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-accent); letter-spacing: 2dp; font-effect: var(--fx-emboss); }
@@ -22,7 +23,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .p3-foot {
 	position: absolute; left: 0; right: 0; bottom: 0; height: 72dp; padding: 0 var(--sp-7);
 	display: flex; align-items: center; background-color: var(--c-panel-2);
-	decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-brushed repeat), image(gen-mottle repeat);
+	decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 .p3-foot .btn { margin-left: var(--sp-3); }
 .p3-hints { display: flex; align-items: center; flex: 1 1 0; font-size: var(--fs-sm); color: var(--c-text-dim); }
@@ -35,7 +36,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	font-family: var(--font-plate); font-weight: 700; font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-accent); letter-spacing: 2dp;
 	font-effect: var(--fx-emboss); decorator: image(gen-groove repeat-x left bottom);
 }
-.panel { display: block; padding: 22dp; background-color: var(--c-panel); decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-mottle repeat); }
+.panel { display: block; padding: 22dp; background-color: var(--c-panel); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat); }
 .pad { padding: 24dp 28dp; }
 .wm-note {
 	position: absolute; right: var(--sp-4); bottom: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-2xs);
@@ -58,7 +59,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 /* the menu sits on its own panel so that it reads over any part of the art */
 .mm-menu {
 	display: block; flex: 0 0 640dp; margin-right: var(--sp-6); padding: 26dp 24dp; box-sizing: border-box;
-	background-color: #1A1209F2; decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-leather repeat);
+	background-color: var(--c-panel); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 .mm-item {
 	display: flex; align-items: center; height: 68dp; padding: 0 var(--sp-5); border-left: 3dp #00000000;
@@ -72,7 +73,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	font-family: var(--font-type); font-size: var(--fs-sm); color: var(--c-text-dim);
 }
 .mm-item .kbd { flex: 0 0 auto; margin-left: var(--sp-3); color: var(--c-text); }
-.mm-item:hover, .mm-item:focus-visible { background-color: var(--c-accent-soft); border-left-color: var(--c-accent); decorator: ninepatch(fk-br-o, fk-br-i, 10dp); }
+.mm-item:hover, .mm-item:focus-visible { background-color: var(--c-accent-soft); border-left-color: var(--c-accent); decorator: ninepatch(fk-gold-o, fk-gold-i, 10dp); }
 .mm-item:hover .label, .mm-item:hover .idx, .mm-item:hover .meta { color: var(--c-accent); }
 .mm-item:focus-visible { border-left-color: var(--c-focus); }
 .mm-item.primary .label, .mm-item.primary .idx { color: var(--c-select); }
@@ -82,7 +83,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .mm-spacer { display: block; flex: 1 1 0; }
 .mm-card {
 	display: block; flex: 0 1 520dp; min-width: 0; padding: var(--sp-5); box-sizing: border-box;
-	padding: 26dp; background-color: #241A0EF0; decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-mottle repeat);
+	padding: 26dp; background-color: var(--c-panel); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 .mm-card-head { display: flex; align-items: center; margin-bottom: var(--sp-3); }
 .mm-card-head .t { display: block; flex: 1 1 0; font-family: var(--font-stencil); font-size: var(--fs-xl); text-transform: uppercase; color: var(--c-text-strong); font-effect: var(--fx-deep); }
@@ -115,7 +116,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 }
 .op-tab .icon { margin-right: var(--sp-3); image-color: var(--c-text-dim); }
 .op-tab .kbd { margin-left: auto; }
-.op-tab.active { background-color: var(--c-panel-3); color: var(--c-accent-2); border-left-color: #00000000; decorator: ninepatch(fk-br-o, fk-br-i, 10dp), ninepatch(fk-plate-o, fk-plate-i, 8dp), image(gen-mottle repeat); }
+.op-tab.active { background-color: var(--c-panel-3); color: var(--c-accent-2); border-left-color: #00000000; decorator: ninepatch(fk-gold-o, fk-gold-i, 10dp), image(kit-wood repeat); }
 .op-tab.active .icon { image-color: var(--c-accent); }
 .op-tab.is-hover { color: var(--c-text-strong); background-color: var(--c-panel-2); }
 .op-content { display: flex; flex: 1 1 0; }
@@ -149,11 +150,11 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 	display: block; height: 32dp; line-height: 32dp; padding: 0 10dp; margin-left: 0;
 	font-family: var(--font-plate); font-weight: 600; font-size: 13dp; text-transform: uppercase; color: var(--c-text-dim);
 	background-color: var(--c-panel-2); border: var(--border) var(--c-line-2); font-effect: var(--fx-emboss);
-	border-color: var(--c-bevel-hi) var(--c-bevel-lo) var(--c-bevel-lo) var(--c-bevel-hi); decorator: image(gen-mottle repeat);
+	border-color: var(--c-bevel-hi) var(--c-bevel-lo) var(--c-bevel-lo) var(--c-bevel-hi); decorator: image(kit-wood repeat);
 }
 .seg-b.on {
 	background-color: var(--c-accent); color: var(--c-on-accent); font-effect: var(--fx-engrave);
-	border-color: var(--c-bevel-lo) var(--c-accent-2) var(--c-accent-2) var(--c-bevel-lo); decorator: image(gen-mottle repeat), vertical-gradient(var(--c-accent-3) var(--c-accent-2));
+	border-color: var(--c-bevel-lo) var(--c-accent-2) var(--c-accent-2) var(--c-bevel-lo); decorator: image(kit-wood repeat), vertical-gradient(var(--c-accent-3) var(--c-accent-2));
 }
 .op-help { display: block; flex: 0 0 400dp; }
 .op-help .panel { padding: 28dp; }
@@ -180,7 +181,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .keyrow .kbd.bind.changed { color: var(--c-select); border-color: var(--c-select); }
 .keyrow .kbd.bind.none { color: var(--c-text-faint); }
 .keyrow .icon-btn { width: 26dp; height: 26dp; margin-left: var(--sp-2); background-color: #00000000; border-color: #00000000; decorator: none; }
-.keyrow .icon-btn:hover { background-color: var(--c-panel-2); border-color: var(--c-line-2); decorator: image(gen-mottle repeat); }
+.keyrow .icon-btn:hover { background-color: var(--c-panel-2); border-color: var(--c-line-2); decorator: image(kit-wood repeat); }
 .keyrow .icon-btn .icon { width: 15dp; height: 15dp; image-color: var(--c-text-faint); }
 .keyrow .icon-btn:hover .icon { image-color: var(--c-text); }
 .keyrow.is-error { border-left: 3dp var(--c-danger); }
@@ -202,7 +203,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .sl-tools { display: flex; align-items: center; margin-bottom: var(--sp-3); }
 .sl-tools .field-input { width: 360dp; margin-right: var(--sp-3); }
 .sl-tools .count { display: block; margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--c-text-dim); }
-.sl-table { display: block; flex: 1 1 0; padding: 6dp; background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 8dp), image(gen-granite repeat); overflow: hidden; }
+.sl-table { display: block; flex: 1 1 0; padding: 6dp; background-color: var(--c-well); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); overflow: hidden; }
 .sl-table .tr { height: 58dp; }
 .sl-table .c-name { width: 34%; }
 .sl-table .c-when { width: 14%; text-align: left; }
@@ -241,7 +242,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .sl-detail { display: flex; flex-direction: column; flex: 0 0 520dp; }
 .sl-thumb {
 	display: block; position: relative; height: 292dp; background-color: var(--c-well); border: 6dp #00000000;
-	decorator: ninepatch(fk-well-o, fk-well-i, 8dp), image(gen-granite repeat); overflow: hidden;
+	decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); overflow: hidden;
 }
 .sl-thumb .cap {
 	position: absolute; left: 0; right: 0; bottom: 0; height: 32dp; padding: 0 var(--sp-3); display: flex; align-items: center;
@@ -260,7 +261,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ng-cards { display: flex; }
 .ng-card {
 	display: block; flex: 1 1 0; margin-right: var(--sp-4); padding: var(--sp-4) var(--sp-5); min-height: 120dp;
-	background-color: var(--c-panel); decorator: ninepatch(fk-plate-o, fk-plate-i, 8dp), image(gen-mottle repeat); focus: auto; tab-index: auto;
+	background-color: var(--c-panel); decorator: ninepatch(fk-plate-o, fk-plate-i, 10dp), image(kit-wood repeat); focus: auto; tab-index: auto;
 }
 .ng-card:last-child { margin-right: 0; }
 .ng-card .top { display: flex; align-items: center; }
@@ -271,12 +272,12 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ng-card .t { display: block; flex: 1 1 0; font-family: var(--font-stencil); font-size: 24dp; text-transform: uppercase; color: var(--c-text); font-effect: var(--fx-deep); }
 .ng-card .d { display: block; margin-top: var(--sp-2); font-family: var(--font-type); font-size: var(--fs-sm); line-height: 21dp; color: var(--c-text-dim); }
 .ng-card .icon { image-color: var(--c-text-dim); }
-.ng-card.on { background-color: #3E2D14; decorator: ninepatch(fk-br-o, fk-br-i, 14dp), ninepatch(fk-plate-o, fk-plate-i, 8dp), image(gen-mottle repeat); }
+.ng-card.on { background-color: var(--c-panel-2); decorator: ninepatch(fk-gold-o, fk-gold-i, 10dp), image(kit-wood repeat); }
 .ng-card.on .radio { border-color: var(--c-accent-3) var(--c-accent-2) var(--c-accent-2) var(--c-accent-3); background-color: var(--c-select); }
 .ng-card.on .t { color: var(--c-select); }
 .ng-card.on .d { color: var(--c-text); }
 .ng-card.on .icon { image-color: var(--c-accent); }
-.ng-card.warn.on { background-color: #3A1A10; }
+.ng-card.warn.on { background-color: var(--c-blood-dark); }
 .ng-card.warn.on .t { color: var(--c-danger); }
 .ng-card.warn.on .radio { border-color: var(--c-danger); background-color: var(--c-danger); }
 .ng-card.warn.on .icon { image-color: var(--c-danger); }
@@ -331,7 +332,7 @@ body.p3 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .ld-where .t { display: block; font-family: var(--font-stencil); font-size: 64dp; line-height: 72dp; color: var(--c-text-strong); text-transform: uppercase; font-effect: shadow(2dp 3dp #000000E0); }
 .ld-where .s { display: block; font-size: var(--fs-lg); color: var(--c-text-dim); }
 .ld-tip {
-	display: block; width: 560dp; padding: var(--sp-4) var(--sp-5); background-color: #241A0EE6; border: var(--border) var(--c-line);
+	display: block; width: 560dp; padding: var(--sp-4) var(--sp-5); background-color: var(--c-panel-3); border: var(--border) var(--c-line);
 	border-left: 3dp var(--c-select); border-radius: var(--r-2);
 }
 .ld-tip .h { display: flex; align-items: center; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-select); }

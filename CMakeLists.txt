@@ -134,6 +134,7 @@ else()
     option(WITH_NATIVE_UI "Build the native UI runtime (RmlUi); without it every screen uses its legacy UI" ON)
     option(WITH_NATIVE_SPIKES "Build the native-UI / render spikes (ja2-spike, ja2.debug(\"uispike_*\"))" ON)
 endif()
+set(JA2_GFX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../pecel-bakwan-gfx" CACHE PATH "Checkout of the art repository (docs/ui/classic-look.md)")
 if(WITH_NATIVE_SPIKES AND NOT WITH_NATIVE_UI)
     message(FATAL_ERROR "WITH_NATIVE_SPIKES needs WITH_NATIVE_UI")
 endif()
@@ -328,6 +329,14 @@ if(WITH_NATIVE_UI)
     # RML/RCSS/SVG edits reach the build dir
     add_custom_target(ja2-ui-assets ALL
         COMMAND ${CMAKE_COMMAND} ${JA2_COPY_ASSETS_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui" "${CMAKE_CURRENT_BINARY_DIR}/ui")
+    # The rendered art kit (docs/ui/classic-look.md) lives in its own repository, so no picture enters this one's
+    # history. Without it the UI draws code-made stand-ins.
+    if(EXISTS "${JA2_GFX_DIR}/kit")
+        add_custom_command(TARGET ja2-ui-assets POST_BUILD
+            COMMAND ${CMAKE_COMMAND} ${JA2_COPY_ASSETS_COMMAND} "${JA2_GFX_DIR}/kit" "${CMAKE_CURRENT_BINARY_DIR}/ui/kit")
+    else()
+        message(STATUS "No art kit at ${JA2_GFX_DIR}/kit: the native UI uses its code-made stand-ins")
+    endif()
     add_dependencies(${JA2_BINARY} ja2-ui-assets)
 endif()
 

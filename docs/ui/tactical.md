@@ -43,7 +43,7 @@
 | I12 | Above-guy: name, HP/energy bars, "(assignment)", "Squad n", reload/catch/pass prompts, GIVE, damage numbers | `DrawSelectedUIAboveGuy` | bitmap text over the merc | native labels anchored with `WorldToUi`; floating damage numbers |
 | I13 | Message lines | `ScreenMsg` queue | ≤6 lines top-left, fading | same lines top-left (type marked by a left rule); full log on demand (new, see §8) |
 | I14 | Turn / interrupt / enemy progress | `AddTopMessage`, `UpdateEnemyUIBar` | bar at the top with text | top-centre banner: Your turn (round, mercs with AP), Enemy/Militia/Creatures/Civilians turn with progress, Interrupt (amber) |
-| I15 | Sector, time, radar | `Radar_Screen.cc`, clock | bottom-right radar + sector + time | top-right minimap card: sector, town, day/time, map with view box and dots, legend |
+| I15 | Sector, time, radar | `Radar_Screen.cc`, clock | bottom-right radar + sector + time | minimap at the right end of the bar: sector, town, day/time, map with view box and dots, legend |
 | I16 | Paused, time compression | `gfGamePaused` | "Game paused" box | toast/banner (unchanged behaviour) |
 | I17 | Range to target, chance to hit, AP cost of the cursor action | `DisplayRangeToTarget`, cursor AP text | cursor text | target chip next to the cursor/target (hit %, AP) |
 | I18 | Overhead map: whole sector, mercs, enemies seen, items, names on hover | `Overhead_Map.cc` | 640×320 picture | full-screen map (integer scale), legend with counts, squad list (new) |
@@ -116,7 +116,7 @@ locator, cursor AP text, sounds on buttons and drops. All stay; face animation m
 | Prev/next merc buttons | dropped as buttons; Space / ←→ in the detail panel | cards are clickable |
 | Stance up/down arrows | three direct stance buttons (S/C/P) | one click instead of two |
 | Mute button | moved to the detail panel header | rarely used |
-| Radar in the bottom bar | top-right minimap card with sector, time and legend | bar height; GPU minimap |
+| Radar in the bottom bar | at the right end of the bar again, with sector, day and time ([classic look](classic-look.md), #445) | GPU minimap |
 | Action menu 3×3 icon grid | text menu with icons, keys and AP costs, grouped Move / Act | readable, shows keys |
 | Door menu icons | menu with AP costs and the *reason* a choice is disabled | discoverability |
 | Message log | the 6 fading lines stay; **new** full log panel with filters (key to confirm, proposed L — L is Look today) | history was only on the map screen |

@@ -9,44 +9,34 @@
 <body class="p4">
 <div class="p4-root" id="map" data-model="mapscreen">
 
-	<!-- ============================================================== top bar -->
-	<div class="p4-top">
-		<div class="timectl" id="map.time" data-class-paused="paused" data-class-is-disabled="!can_compress" data-attr-title="l_time_help">
-			<div class="clock" id="map.clock"><span class="day">{{day}}</span>{{clock}}</div>
-			<div class="tc-btn" id="map.time.pause" data-class-active="paused" data-event-click="act('time.toggle')" data-attr-title="'Start/Stop Time (' + k_time + ')'"><img class="icon" src="icon-pause"/></div>
-			<div class="tc-btn" id="map.time.slower" data-event-click="act('time.less')" data-attr-title="'Time Compress (' + k_time_less + ')'"><img class="icon" src="icon-chevron-left"/></div>
-			<div class="tc-btn tc-rate" id="map.time.rate" data-class-active="!paused"><span>{{rate}}</span></div>
-			<div class="tc-btn" id="map.time.faster" data-event-click="act('time.more')" data-attr-title="'Time Compress (' + k_time_more + ')'"><img class="icon" src="icon-chevron-right"/></div>
-		</div>
-		<div class="filters" id="map.filters">
-			<div class="flt first" id="map.filter.towns" data-class-on="f_towns" data-event-click="act('view.towns')" data-attr-title="'Show Towns (' + k_towns + ')'"><img class="icon" src="icon-town"/><span>{{l_towns}}</span><span class="kbd">{{k_towns}}</span></div>
-			<div class="flt" id="map.filter.mines" data-class-on="f_mines" data-event-click="act('view.mines')" data-attr-title="'Show Mines (' + k_mines + ')'"><img class="icon" src="icon-mine"/><span>{{l_mines}}</span><span class="kbd">{{k_mines}}</span></div>
-			<div class="flt" id="map.filter.teams" data-class-on="f_teams" data-event-click="act('view.teams')" data-attr-title="'Show Teams &amp; Enemies (' + k_teams + ')'"><img class="icon" src="icon-player-group"/><span>{{l_teams}}</span><span class="kbd">{{k_teams}}</span></div>
-			<div class="flt" id="map.filter.militia" data-class-on="f_militia" data-event-click="act('view.militia')" data-attr-title="'Show Militia &amp; Enemies (' + k_militia + ')'"><img class="icon" src="icon-militia"/><span>{{l_militia}}</span><span class="kbd">{{k_militia}}</span></div>
-			<div class="flt" id="map.filter.airspace" data-class-on="f_airspace" data-event-click="act('view.airspace')" data-attr-title="'Show Airspace (' + k_airspace + ')'"><img class="icon" src="icon-helicopter"/><span>{{l_airspace}}</span><span class="kbd">{{k_airspace}}</span></div>
-			<div class="flt" id="map.filter.items" data-class-on="f_items" data-event-click="act('view.items')" data-attr-title="'Show Items (' + k_items + ')'"><img class="icon" src="icon-sector-inventory"/><span>{{l_items}}</span><span class="kbd">{{k_items}}</span></div>
-		</div>
-		<div class="grow"></div>
-		<div class="money" id="map.balance" data-attr-title="l_balance"><span class="k">{{l_balance}}</span><span class="v">{{money}} <span class="inc">{{income}}</span></span></div>
-		<button class="btn" id="map.laptop" data-label="Laptop" data-event-click="act('nav.laptop')"><img class="icon" src="icon-laptop"/><span class="label">{{l_laptop}}</span><span class="badge info" data-if="new_mail">!</span><span class="kbd">{{k_laptop}}</span></button>
-		<button class="btn" id="map.tactical" data-label="Tactical" data-class-is-disabled="!can_tactical" data-event-click="exit('tactical')"><img class="icon" src="icon-exit-sector"/><span class="label">{{l_tactical}}</span><span class="kbd">{{k_back}}</span></button>
-		<button class="icon-btn" id="map.ballistics" data-label="Ballistics" title="Range &amp; ballistics" data-event-click="ballistics"><img class="icon" src="icon-chart"/></button>
-		<button class="icon-btn" id="map.options" data-label="Options" data-attr-title="'Options (' + k_options + ')'" data-event-click="act('nav.options')"><img class="icon" src="icon-options"/></button>
-		<button class="icon-btn" id="map.menu" data-label="Menu" title="Save, load, help, game settings" data-class-on="menu_open" data-event-click="menu"><img class="icon" src="icon-menu"/></button>
-	</div>
-	<div class="ctx-drop audit-over" id="map.menu.list" data-if="menu_open">
-		<div class="menu">
-			<div class="menu-item" id="map.menu.save" data-event-click="act('nav.save')"><img class="icon" src="icon-save"/><span class="label">{{l_save}}</span><span class="kbd">{{k_save}}</span></div>
-			<div class="menu-item" id="map.menu.load" data-event-click="act('nav.load')"><img class="icon" src="icon-load"/><span class="label">{{l_load}}</span><span class="kbd">{{k_load}}</span></div>
-			<div class="menu-sep"></div>
-			<div class="menu-item" id="map.menu.help" data-event-click="act('act.help')"><img class="icon" src="icon-info"/><span class="label">{{l_help}}</span><span class="kbd">{{k_help}}</span></div>
-			<div class="menu-item" id="map.menu.settings" data-event-click="act('act.settings')"><img class="icon" src="icon-options"/><span class="label">{{l_settings}}</span><span class="kbd">{{k_settings}}</span></div>
-		</div>
-	</div>
-
 	<div class="p4-main">
 		<!-- ============================================================ team dock -->
 		<div class="dock dock-l" id="map.teamdock">
+			<div class="merc" id="map.merc" data-if="has_merc">
+				<div class="merc-top">
+					<div class="merc-face" id="map.merc.face" data-attr-title="'Enter Inventory (' + k_inventory + ')'" data-event-click="act('panel.merc_inventory')"><img data-if="m_face != ''" data-attr-src="m_face"/><img class="icon lg" src="icon-vehicle" data-if="m_face == ''"/></div>
+					<div class="merc-id">
+						<span class="nick">{{m_nick}}</span><span class="full">{{m_full}}</span>
+						<div class="asg"><img class="icon" data-attr-src="'icon-' + m_assign_icon"/><span>{{m_assign}}</span></div>
+						<div class="asg dim"><span>{{m_assign2}}</span></div>
+						<div class="stat hp"><span class="k">{{l_hp}}</span><span class="bar hp"><span class="fill" data-style-width="m_hp + '%'"></span></span><span class="v">{{m_hp_text}}</span></div>
+						<div class="stat"><span class="k">{{l_en}}</span><span class="bar breath"><span class="fill" data-style-width="m_en + '%'"></span></span><span class="v">{{m_en_text}}</span></div>
+						<div class="stat"><span class="k">{{l_mor}}</span><span class="bar morale"><span class="fill" data-style-width="m_mor + '%'"></span></span><span class="v">{{m_mor_text}}</span></div>
+					</div>
+				</div>
+				<div class="attrs" data-if="!m_mech"><div class="attr" data-for="a : attrs"><span class="k">{{a.k}}</span><span class="v" data-class-up="a.up">{{a.v}}</span></div></div>
+				<div class="kvs" data-if="!m_mech">
+					<div class="kv2"><span class="k">{{l_contract}}</span><span class="v" data-class-warn-t="m_contract_warn"><span>{{m_contract}}</span></span></div>
+					<div class="kv2"><span class="k">{{l_daily}}</span><span class="v"><span>{{m_salary}}</span></span></div>
+					<div class="kv2"><span class="k">{{l_deposit}}</span><span class="v"><span>{{m_deposit}}</span></span></div>
+					<div class="kv2"><span class="k">{{l_insured}}</span><span class="v"><span>{{m_insured}}</span></span></div>
+				</div>
+				<div class="merc-acts">
+					<button class="btn" id="map.merc.inventory" data-label="Enter Inventory" data-event-click="act('panel.merc_inventory')"><img class="icon" src="icon-inventory"/><span class="label">{{l_gear}}</span><span class="kbd">{{k_inventory}}</span></button>
+					<button class="btn" id="map.merc.assign" data-label="Assign" data-event-click="act('act.assign')"><img class="icon" src="icon-squad"/><span class="label">{{l_assign}}</span><span class="kbd">{{k_assign}}</span></button>
+					<button class="btn last" id="map.merc.contract" data-label="Contract" data-class-is-disabled="m_mech" data-event-click="act('act.contract')"><img class="icon" src="icon-contract"/><span class="label">{{l_contract}}</span><span class="kbd">{{k_contract}}</span></button>
+				</div>
+			</div>
 			<div class="dock-head"><span class="t">{{l_team}}</span><span class="m">{{team_count}}</span>
 				<button class="icon-btn" id="map.team.group" title="Group by squad" data-class-on="grouped" data-event-click="group"><img class="icon" src="icon-squad"/></button>
 			</div>
@@ -76,35 +66,11 @@
 				</div>
 			</div>
 			<div class="team-foot"><span class="kbd">{{k_squad_first}}</span><span>-</span><span class="kbd">{{k_squad_last}}</span><span>{{l_hint_squad}}</span><span class="kbd">Ctrl</span><span>{{l_hint_add}}</span><span class="kbd">{{k_team_prev}}</span><span class="kbd">{{k_team_next}}</span><span>{{l_hint_next}}</span></div>
-			<div class="merc" id="map.merc" data-if="has_merc">
-				<div class="merc-top">
-					<div class="merc-face" id="map.merc.face" data-attr-title="'Enter Inventory (' + k_inventory + ')'" data-event-click="act('panel.merc_inventory')"><img data-if="m_face != ''" data-attr-src="m_face"/><img class="icon lg" src="icon-vehicle" data-if="m_face == ''"/></div>
-					<div class="merc-id">
-						<span class="nick">{{m_nick}}</span><span class="full">{{m_full}}</span>
-						<div class="asg"><img class="icon" data-attr-src="'icon-' + m_assign_icon"/><span>{{m_assign}}</span></div>
-						<div class="asg dim"><span>{{m_assign2}}</span></div>
-						<div class="stat hp"><span class="k">{{l_hp}}</span><span class="bar hp"><span class="fill" data-style-width="m_hp + '%'"></span></span><span class="v">{{m_hp_text}}</span></div>
-						<div class="stat"><span class="k">{{l_en}}</span><span class="bar breath"><span class="fill" data-style-width="m_en + '%'"></span></span><span class="v">{{m_en_text}}</span></div>
-						<div class="stat"><span class="k">{{l_mor}}</span><span class="bar morale"><span class="fill" data-style-width="m_mor + '%'"></span></span><span class="v">{{m_mor_text}}</span></div>
-					</div>
-				</div>
-				<div class="attrs" data-if="!m_mech"><div class="attr" data-for="a : attrs"><span class="k">{{a.k}}</span><span class="v" data-class-up="a.up">{{a.v}}</span></div></div>
-				<div class="kvs" data-if="!m_mech">
-					<div class="kv2"><span class="k">{{l_contract}}</span><span class="v" data-class-warn-t="m_contract_warn"><span>{{m_contract}}</span></span></div>
-					<div class="kv2"><span class="k">{{l_daily}}</span><span class="v"><span>{{m_salary}}</span></span></div>
-					<div class="kv2"><span class="k">{{l_deposit}}</span><span class="v"><span>{{m_deposit}}</span></span></div>
-					<div class="kv2"><span class="k">{{l_insured}}</span><span class="v"><span>{{m_insured}}</span></span></div>
-				</div>
-				<div class="merc-acts">
-					<button class="btn" id="map.merc.inventory" data-label="Enter Inventory" data-event-click="act('panel.merc_inventory')"><img class="icon" src="icon-inventory"/><span class="label">{{l_gear}}</span><span class="kbd">{{k_inventory}}</span></button>
-					<button class="btn" id="map.merc.assign" data-label="Assign" data-event-click="act('act.assign')"><img class="icon" src="icon-squad"/><span class="label">{{l_assign}}</span><span class="kbd">{{k_assign}}</span></button>
-					<button class="btn last" id="map.merc.contract" data-label="Contract" data-class-is-disabled="m_mech" data-event-click="act('act.contract')"><img class="icon" src="icon-contract"/><span class="label">{{l_contract}}</span><span class="kbd">{{k_contract}}</span></button>
-				</div>
-			</div>
 		</div>
 
 		<!-- ============================================================ the map -->
-		<div class="mapview" id="map.view" data-if="!pool_open">
+		<div class="mapwin" data-if="!pool_open">
+		<div class="mapview" id="map.view">
 			<div class="mapview-bg audit-skip"></div>
 			<div class="map-frame live audit-pan" id="map.frame">
 				<div class="map-cols audit-skip"><span data-for="c : cols" data-class-hl="c.hl" data-style-left="c.pos">{{c.label}}</span></div>
@@ -143,6 +109,8 @@
 				<button class="btn" id="map.plot.cancel" data-label="Cancel" data-event-click="act('nav.back')"><span class="label">{{l_cancel}}</span><span class="kbd">{{k_back}}</span></button>
 			</div>
 			<div class="map-msg audit-over" id="map.uimsg" data-if="ui_message != ''" data-event-click="dismiss"><span>{{ui_message}}</span></div>
+		</div>
+		<div class="rail rail-t audit-skip"></div><div class="rail rail-b audit-skip"></div><div class="rail rail-l audit-skip"></div><div class="rail rail-r audit-skip"></div><div class="rail rail-tl audit-skip"></div><div class="rail rail-tr audit-skip"></div><div class="rail rail-bl audit-skip"></div><div class="rail rail-br audit-skip"></div>
 		</div>
 
 		<!-- ============================================================ sector inventory -->
@@ -214,12 +182,55 @@
 		</div>
 	</div>
 
-	<!-- ============================================================== bottom bar and log -->
-	<div class="p4-bottom" id="map.log.bar">
-		<button class="icon-btn" id="map.log.expand" data-attr-title="'Message log (' + k_msg_page_up + ')'" data-event-click="log"><img class="icon" data-attr-src="log_open ? 'icon-chevron-down' : 'icon-chevron-up'"/></button>
-		<span class="msg" id="map.log.last" data-attr-title="last_message">{{last_message}}</span>
-		<span class="hint">{{l_map_hint}}</span>
+	<!-- ============================================================== the deck: messages, map controls, money -->
+	<div class="deck" id="map.deck">
+		<div class="deck-msg" id="map.log.bar">
+			<button class="icon-btn" id="map.log.expand" data-attr-title="'Message log (' + k_msg_page_up + ')'" data-event-click="log"><img class="icon" data-attr-src="log_open ? 'icon-chevron-down' : 'icon-chevron-up'"/></button>
+			<span class="msg" id="map.log.last" data-attr-title="last_message">{{last_message}}</span>
+			<span class="hint">{{l_map_hint}}</span>
+		</div>
+		<div class="deck-mid">
+			<div class="deck-row">
+				<div class="filters" id="map.filters">
+					<div class="flt first" id="map.filter.towns" data-class-on="f_towns" data-event-click="act('view.towns')" data-attr-title="'Show Towns (' + k_towns + ')'"><img class="icon" src="icon-town"/><span>{{l_towns}}</span><span class="kbd">{{k_towns}}</span></div>
+					<div class="flt" id="map.filter.mines" data-class-on="f_mines" data-event-click="act('view.mines')" data-attr-title="'Show Mines (' + k_mines + ')'"><img class="icon" src="icon-mine"/><span>{{l_mines}}</span><span class="kbd">{{k_mines}}</span></div>
+					<div class="flt" id="map.filter.teams" data-class-on="f_teams" data-event-click="act('view.teams')" data-attr-title="'Show Teams &amp; Enemies (' + k_teams + ')'"><img class="icon" src="icon-player-group"/><span>{{l_teams}}</span><span class="kbd">{{k_teams}}</span></div>
+					<div class="flt" id="map.filter.militia" data-class-on="f_militia" data-event-click="act('view.militia')" data-attr-title="'Show Militia &amp; Enemies (' + k_militia + ')'"><img class="icon" src="icon-militia"/><span>{{l_militia}}</span><span class="kbd">{{k_militia}}</span></div>
+					<div class="flt" id="map.filter.airspace" data-class-on="f_airspace" data-event-click="act('view.airspace')" data-attr-title="'Show Airspace (' + k_airspace + ')'"><img class="icon" src="icon-helicopter"/><span>{{l_airspace}}</span><span class="kbd">{{k_airspace}}</span></div>
+					<div class="flt" id="map.filter.items" data-class-on="f_items" data-event-click="act('view.items')" data-attr-title="'Show Items (' + k_items + ')'"><img class="icon" src="icon-sector-inventory"/><span>{{l_items}}</span><span class="kbd">{{k_items}}</span></div>
+				</div>
+			</div>
+			<div class="deck-row">
+				<div class="timectl" id="map.time" data-class-paused="paused" data-class-is-disabled="!can_compress" data-attr-title="l_time_help">
+					<div class="clock" id="map.clock"><span class="day">{{day}}</span>{{clock}}</div>
+					<div class="tc-btn" id="map.time.pause" data-class-active="paused" data-event-click="act('time.toggle')" data-attr-title="'Start/Stop Time (' + k_time + ')'"><img class="icon" src="icon-pause"/></div>
+					<div class="tc-btn" id="map.time.slower" data-event-click="act('time.less')" data-attr-title="'Time Compress (' + k_time_less + ')'"><img class="icon" src="icon-chevron-left"/></div>
+					<div class="tc-btn tc-rate" id="map.time.rate" data-class-active="!paused"><span>{{rate}}</span></div>
+					<div class="tc-btn" id="map.time.faster" data-event-click="act('time.more')" data-attr-title="'Time Compress (' + k_time_more + ')'"><img class="icon" src="icon-chevron-right"/></div>
+				</div>
+				<button class="btn" id="map.laptop" data-label="Laptop" data-event-click="act('nav.laptop')"><img class="icon" src="icon-laptop"/><span class="label">{{l_laptop}}</span><span class="badge info" data-if="new_mail">!</span><span class="kbd">{{k_laptop}}</span></button>
+				<button class="btn" id="map.tactical" data-label="Tactical" data-class-is-disabled="!can_tactical" data-event-click="exit('tactical')"><img class="icon" src="icon-exit-sector"/><span class="label">{{l_tactical}}</span><span class="kbd">{{k_back}}</span></button>
+			</div>
+		</div>
+		<div class="deck-end">
+			<div class="money" id="map.balance" data-attr-title="l_balance"><span class="k">{{l_balance}}</span><span class="v">{{money}} <span class="inc">{{income}}</span></span></div>
+			<div class="deck-row">
+				<button class="icon-btn" id="map.ballistics" data-label="Ballistics" title="Range &amp; ballistics" data-event-click="ballistics"><img class="icon" src="icon-chart"/></button>
+				<button class="icon-btn" id="map.options" data-label="Options" data-attr-title="'Options (' + k_options + ')'" data-event-click="act('nav.options')"><img class="icon" src="icon-options"/></button>
+				<button class="icon-btn" id="map.menu" data-label="Menu" title="Save, load, help, game settings" data-class-on="menu_open" data-event-click="menu"><img class="icon" src="icon-menu"/></button>
+			</div>
+		</div>
 	</div>
+	<div class="ctx-drop audit-over" id="map.menu.list" data-if="menu_open">
+		<div class="menu">
+			<div class="menu-item" id="map.menu.save" data-event-click="act('nav.save')"><img class="icon" src="icon-save"/><span class="label">{{l_save}}</span><span class="kbd">{{k_save}}</span></div>
+			<div class="menu-item" id="map.menu.load" data-event-click="act('nav.load')"><img class="icon" src="icon-load"/><span class="label">{{l_load}}</span><span class="kbd">{{k_load}}</span></div>
+			<div class="menu-sep"></div>
+			<div class="menu-item" id="map.menu.help" data-event-click="act('act.help')"><img class="icon" src="icon-info"/><span class="label">{{l_help}}</span><span class="kbd">{{k_help}}</span></div>
+			<div class="menu-item" id="map.menu.settings" data-event-click="act('act.settings')"><img class="icon" src="icon-options"/><span class="label">{{l_settings}}</span><span class="kbd">{{k_settings}}</span></div>
+		</div>
+	</div>
+
 	<div class="log audit-over" id="map.log" data-if="log_open">
 		<div class="log-head"><span class="t">{{l_messages}}</span>
 			<div class="tabs">

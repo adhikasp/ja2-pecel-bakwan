@@ -9,7 +9,7 @@ body.ep { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 /* auto margins, not justify-content: center: a centred flex child that does not fit is unreachable above the
    scroll origin, which would hide the buttons at 150%+ UI scale (docs/ui/epilogue.md §7). */
 .ep-col { display: block; width: 1360dp; max-width: 100%; margin: auto 0; }
-.ep-bg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; decorator: image(gen-mottle repeat); opacity: 0.25; }
+.ep-bg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; decorator: image(kit-wood repeat); opacity: 0.25; }
 
 .ep-head { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-5); }
 .ep-kicker {
