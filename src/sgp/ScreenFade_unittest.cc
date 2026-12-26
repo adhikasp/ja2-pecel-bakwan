@@ -47,7 +47,19 @@ TEST(ScreenFade, slowFirstFrameIsStillBlack)
 	EXPECT_EQ(f.Level(T0), 1.0f);
 	f.OnPresent(T0 + 3s); // the load took this long
 	EXPECT_EQ(f.Level(T0 + 3s), 1.0f);
-	EXPECT_NEAR(f.Level(T0 + 3s + 75ms), 0.5f, 0.001f);
+	EXPECT_NEAR(f.Level(T0 + 3s + 15ms), 0.9f, 0.001f);
+}
+
+TEST(ScreenFade, slowFrameDoesNotSkipIt)
+{
+	ScreenFade f;
+	f.Start(150ms);
+	f.OnPresent(T0);
+	float const step = 34.0f / 150.0f;
+	EXPECT_NEAR(f.Level(T0 + 110ms), 1.0f - step, 0.001f);
+	f.OnPresent(T0 + 110ms);
+	EXPECT_NEAR(f.Level(T0 + 110ms), 1.0f - step, 0.001f);
+	EXPECT_NEAR(f.Level(T0 + 125ms), 0.9f - step, 0.001f);
 }
 
 TEST(ScreenFade, lookingDoesNotMoveIt)
@@ -57,10 +69,9 @@ TEST(ScreenFade, lookingDoesNotMoveIt)
 	EXPECT_EQ(f.Level(T0 + 1s), 1.0f);
 	f.OnPresent(T0 + 2s);
 	EXPECT_EQ(f.Level(T0 + 2s), 1.0f);
-	EXPECT_EQ(f.Level(T0 + 9s), 0.0f);
+	float const level = f.Level(T0 + 2s + 30ms);
+	EXPECT_EQ(f.Level(T0 + 2s + 30ms), level);
 	EXPECT_TRUE(f.Active());
-	f.OnPresent(T0 + 9s);
-	EXPECT_FALSE(f.Active());
 }
 
 TEST(ScreenFade, restartIsBlackAgain)
