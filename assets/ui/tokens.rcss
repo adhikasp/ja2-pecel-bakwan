@@ -146,19 +146,51 @@
 /* ---------------------------------------------------------------- laptop site identities (Phase 6, docs/ui/laptop.md)
  * Each web site in the laptop browser keeps its own brand inside the Night Ops shell: a brand colour, a page
  * background and a band colour. Status, focus and selection colours stay the shared ones on every site. */
---site-aim:        #D4AF5A;  /* A.I.M.: brass on navy, the respectable agency */
---site-aim-bg:     #0E1524;
---site-aim-band:   #17223A;
+--site-aim:        #D4AF5A;  /* A.I.M.: brass on dark steel, the respectable agency */
+--site-aim-bg:     #2B3036;
+--site-aim-band:   #3C434B;
 --site-merc:       #FF5A3D;  /* M.E.R.C.: Speck's loud red, cut-price */
---site-merc-bg:    #170F0D;
---site-merc-band:  #2A1714;
+--site-merc-bg:    #2E1812;
+--site-merc-band:  #42211A;
 --site-imp:        #5FD3E0;  /* I.M.P.: clinical cyan, a lab test */
---site-imp-bg:     #0B171A;
---site-imp-band:   #122428;
---site-bobby:      #F59A2E;  /* Bobby Ray's: gun-shop orange on khaki-dark */
---site-bobby-bg:   #16130D;
---site-bobby-band: #241F14;
+--site-imp-bg:     #18262E;
+--site-imp-band:   #233743;
+--site-bobby:      #F59A2E;  /* Bobby Ray's: gun-shop orange on planks */
+--site-bobby-bg:   #3B2A1A;
+--site-bobby-band: #4A3522;
 --site-florist:    #E98DB6;
 --site-insurance:  #CDB98E;
 --site-funeral:    #A88CD6;
 --site-on-brand:   #0B0F0D;
+--site-aim-line:   #59626C;  --site-aim-text:   #E4E6E8;  --site-aim-name: #F4F5F6;  --site-aim-dim: #B4BCC4;  --site-aim-pit: #14171A;
+--site-merc-line:  #7A4630;  --site-merc-text:  #F2E4DE;  --site-merc-dim: #CDB0A4;  --site-merc-pit: #140A07;  --site-merc-on: #5C2E22;
+--site-imp-line:   #40606F;  --site-imp-text:   #E2F0F3;  --site-imp-dim: #A4C2C9;  --site-imp-mid: #3C8C96;  --site-imp-on: #1D4A56;
+--site-bobby-line: #7A5C3C;  --site-bobby-text: #F4E9D4;  --site-bobby-dim: #CBBB9E;  --site-bobby-pit: #1A130B;  --site-bobby-on: #5E431F;
+--site-florist-bg: #3B2029;  --site-florist-band: #512C39;  --site-florist-line: #7A4658;  --site-florist-text: #F6E4EC;  --site-florist-dim: #DBC1CD;
+--site-insurance-bg: #232A21; --site-insurance-band: #333D2E; --site-insurance-text: #ECE6D8;
+--site-funeral-bg: #38363C;  --site-funeral-band: #29272D;  --site-funeral-text: #E2DDEA;
+--site-raise:      #FFFFFF38 #00000088 #00000088 #FFFFFF38;  /* a card or button standing out of a page, whatever its colour */
+--site-sink:       #00000088 #FFFFFF2E #FFFFFF2E #00000088;  /* a picture let into it */
+
+/* ---------------------------------------------------------------- the laptop's casing and its windows
+ * Moulded plastic round a screen that runs a grey 1990s desktop. --lt-plastic is the kit-plastic tile's mean colour. */
+--lt-plastic:    #5E584E;
+--lt-plastic-hi: #948C7C;
+--lt-plastic-lo: #211E19;
+--lt-desk:       #22343B;   /* the desktop behind the icons */
+--lt-face:       #3B4046;   /* windows, toolbars, buttons */
+--lt-face-2:     #4A5057;   /* hover, raised rows */
+--lt-face-3:     #2E3236;   /* pressed, disabled, tags */
+--lt-list:       #1C1F22;   /* lists and fields let into a window */
+--lt-line:       #50575E;
+--lt-line-2:     #7C858E;
+--lt-hi:         #89929B;   /* bevel, light side */
+--lt-lo:         #121416;   /* bevel, shaded side */
+--lt-title:      #1D3F63;   /* title bar, left end */
+--lt-title-2:    #3E5468;   /* title bar, right end */
+--lt-dim:        #B9C0C7;   /* captions */
+--lt-faint:      #939BA3;
+--lt-raise:      #89929B #121416 #121416 #89929B;
+--lt-sink:       #121416 #89929B #89929B #121416;
+--lt-led:        #5BE36B;
+--lt-led-off:    #1E3A22;
