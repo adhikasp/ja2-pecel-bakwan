@@ -333,7 +333,9 @@ if(WITH_NATIVE_UI)
     # history. Without it the UI draws code-made stand-ins.
     if(EXISTS "${JA2_GFX_DIR}/kit")
         add_custom_command(TARGET ja2-ui-assets POST_BUILD
-            COMMAND ${CMAKE_COMMAND} ${JA2_COPY_ASSETS_COMMAND} "${JA2_GFX_DIR}/kit" "${CMAKE_CURRENT_BINARY_DIR}/ui/kit")
+            COMMAND ${CMAKE_COMMAND} ${JA2_COPY_ASSETS_COMMAND} "${JA2_GFX_DIR}/kit" "${CMAKE_CURRENT_BINARY_DIR}/ui/kit"
+            # The art has its own licence (CC BY-SA 4.0), which has to travel with it into the packages
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${JA2_GFX_DIR}/LICENSE" "${CMAKE_CURRENT_BINARY_DIR}/ui/kit/LICENSE")
     else()
         message(STATUS "No art kit at ${JA2_GFX_DIR}/kit: the native UI uses its code-made stand-ins")
     endif()
