@@ -1,12 +1,12 @@
-# Design system: Field Manual
+# Design system
 
-> **Status: Phase 1 output, for the owner to approve** (see *Done when* in
-> [native-modern-game.md](../plan/native-modern-game.md)). Direction B was chosen in
-> [style-directions.md](style-directions.md) and shipped as *Night Ops* (cold flat green-black, no texture).
-> After review the art direction was corrected to the game's own chrome language — *Field Manual*: warm gunmetal
-> plates, mottled wear, brass bevels, engraved seams, inset recesses, cream and gold type, sampled from the original
-> `Interface.slf` art (see *Art direction* below). This page is the reference for every native screen: use these
-> tokens and components. If a screen needs something new, add it here and to the gallery. Do not build one-off styles.
+> **The look is the original game's, redrawn in high definition.** What each surface is made of, how the art is made
+> and the clean-room rules are in [classic-look.md](classic-look.md). This page is the reference for tokens and
+> components: every native screen uses them. If a screen needs something new, add it here and to the gallery. Do not
+> build one-off styles.
+>
+> Earlier art directions (*Night Ops*, *Field Manual*, *Field Kit*) are in git history;
+> [style-directions.md](style-directions.md) records the first choice.
 
 Everything lives in [`assets/ui/`](../../assets/ui/). It is copied next to the binary on every build and read at
 runtime, so RML, RCSS and SVG edits need no recompile. Set `JA2_UI_DIR` to the source folder to skip the copy.
@@ -19,47 +19,6 @@ runtime, so RML, RCSS and SVG edits need no recompile. Set `JA2_UI_DIR` to the s
 | `fonts/` | Barlow, Barlow Condensed, Share Tech Mono, Fira Sans (fallback). Noto Sans SC is downloaded at configure time |
 | `gallery.rml`, `gallery.rcss` | The gallery screen |
 | `mocks/` | The style-direction mocks from the Phase 1 step (literal values, kept for reference) |
-
-## Art direction: Field Manual
-
-The first pass looked like a modern flat dashboard; the game's own UI art does not. Extracting the original chrome
-(`Interface.slf`, `Data.slf`, `Laptop.slf`) gives a very specific material language, and every surface in this design
-system reproduces it procedurally (no game art in the repository):
-
-| Original art (sampled) | In the design system |
-|---|---|
-| Mottled olive-brown plates (`PANELTEX` #332B18, panel faces #4A4231/#523931) | flat surface colours under the `gen-mottle` texture: fine grime, worn light patches, pits and flecks |
-| Brass/gold bevels lit from the top left (~#8B7547, the gold outlines of every JA2 frame) | `--c-bevel-hi` on top/left, `--c-bevel-lo` on bottom/right; **pressed states invert the bevel** (buttons, key caps, wells) |
-| Carved seams (dark line with a lit lip, everywhere on the bottom bar) | `gen-groove` on separators and panel heads |
-| Dark inset recesses with a gold hairline (portrait wells, item slots, the clock) | `--c-inset` + `--c-inset-line` on portraits, slots, inputs, the time clock |
-| Leather popup faces (`TACTPOPUPBACKGROUNDMAIN`) and brushed steel | `gen-leather` on modals, menus, tooltips; `gen-brushed` on bars and table heads |
-| Varnished board (map desk, laptop) | `gen-wood` (for the laptop and map desk screens) |
-| Cream/white body text, gold headings and gold numbers | `--c-text*` cream scale, brass `--c-accent`, amber `--c-select` for selection |
-
-Status colours stay Okabe-Ito and colour-blind safe (the chrome may be nostalgic; accessibility is not).
-
-### Field Kit: thickness, lettering and objects
-
-Field Manual had the right colours but read flat: every edge was a 1dp line, every heading the same condensed sans,
-and nothing on screen was an *object*. The original's charm is that its UI is made of things — screwed-down plates,
-stone wells, stencilled crates, typed dossiers. Field Kit adds those, still procedurally and with no game art:
-
-| Element | The original | Field Kit |
-|---|---|---|
-| **Moulded frame** | 8–10 px frames at 640x480: outline, lit bevel, worn face with a carved seam, a screw in each corner | `fk-frame` nine-patch (`gen-frame`, drawn at 16–20dp): panels, modals, page bars, the squad bar |
-| **Plate** | the thinner moulding of buttons and cards | `fk-plate` nine-patch (`gen-frame-plain`, 8dp): cards, menus, tooltips, dropdowns, map boxes |
-| **Well** | the black speckled stone in the options and load-screen recesses | `fk-well` nine-patch (`gen-well`) over `gen-granite`: lists, attribute and force wells, empty squad slots |
-| **Selection** | the gold corner brackets around the selected merc | `fk-br` targeting brackets (`gen-brackets`) on the selected card, option, tab or slot |
-| **Lettering** | the stencilled logo and crates, embossed plate labels, typed AIM files | `--font-stencil` Black Ops One (titles, names, sector codes), `--font-plate` Chakra Petch (buttons, tabs, section plates), `--font-type` Special Elite (kickers, bios, descriptions, tips — never data) |
-| **Depth on type** | letters cast onto metal | `font-effect` tokens: `--fx-emboss`, `--fx-deep`, `--fx-engrave` (drawn into the glyphs, so every render path has them) |
-| **Wear** | scratched, scuffed panels | `gen-mottle` now has finer blotches and tapered scratches; the big blotchy "camouflage" pattern is gone |
-| **Arulco red** | the flag, the blood-red "2" | `--c-blood`/`--c-blood-2`: enemy-side chrome and the main-menu subtitle. Chrome only — status still uses `--c-danger` |
-| **Paper doll** | the merc figure behind the inventory slots, one per build | `gen-doll`, `gen-doll-big`, `gen-doll-female`: a merc in fatigues behind the worn-gear slots, picked from the body type (big and stocky men share the big build) |
-
-Rules: a surface that holds content is a plate or a frame; a surface that *contains* things (a list, a slot, a
-portrait) is a well. Screws only on frames that bound a screen region, never on small cards. Stencil type only for
-names and titles, at 20dp or more; data stays in Share Tech Mono.
-
 
 ## Seeing it
 
@@ -95,10 +54,12 @@ unknown token logs an RmlUi warning, which fails the tests. **Never hard-code a 
 
 | Group | Tokens |
 |---|---|
-| Surfaces (dark → light) | `--c-void #0A0704` screen · `--c-bg #150F08` page · `--c-panel #241A0E` · `--c-panel-2 #322515` · `--c-panel-3 #3E2F1B` · `--c-line #4E3B21` · `--c-line-2 #7A6136` · `--c-scrim #06040299` — all under `gen-mottle` wear |
-| Plate edges | `--c-bevel-hi #9A7E4C` (top/left light) · `--c-bevel-lo #0D0906` (bottom/right shade) · `--c-inset #100A05` (recessed wells) · `--c-inset-line #6B5530` (the gold hairline around a recess) |
-| Text | `--c-text-strong #F5EDDA` · `--c-text #DCCFB2` · `--c-text-dim #A8916B` · `--c-text-faint #6E5C3E` (hints, disabled; large text only) · `--c-on-accent #1B1206` |
-| Interaction | `--c-accent #D8B25E` (brass: primary, on, active tab) · `--c-accent-2/-3` hover/pressed · `--c-accent-soft` wash · `--c-select #F2C230` (amber gold: *the selected thing* — merc, sector, item) · `--c-focus #5BB8E8` (keyboard focus only) |
+| Surfaces | `--c-void #090605` screen · `--c-bg #1A110D` page · `--c-panel #432E25` wood · `--c-panel-2 #55392D` raised · `--c-panel-3 #3A2720` menus, modals · `--c-line #6B4C3C` · `--c-line-2 #8E6B56` · `--c-scrim #06040299` |
+| Materials | `--c-stone #524E40` buttons, `-2` hover, `-3` pressed/disabled · `--c-canvas #645B49` item slots, `-2` hover, `-3` not usable · `--c-slate #292723` speckled stone in a recess · `--c-picto #B9B49E` pictograms. Each is the mean colour under a `kit-` wear layer |
+| Plate edges | `--c-bevel-hi #A98672` (top/left light) · `--c-bevel-lo #120B08` (bottom/right shade) · `--c-inset #0D0907` and `--c-well #0C0908` (recesses) · `--c-inset-line #7D5B49` (the hairline around a recess) |
+| Text | `--c-text-strong #F2EBDD` · `--c-text #D9CDB8` · `--c-text-dim #D0AC86` (orange-brown captions) · `--c-text-faint #B0947A` (hints, disabled) · `--c-on-accent #1B1206` · `--c-lcd #35D048` (lit figures on black: sector, clock, money) |
+| Interaction | `--c-accent #E0B045` (brass: primary, on, active tab) · `--c-accent-2/-3` hover/pressed · `--c-accent-soft` wash · `--c-select #F5C832` (*the selected thing*: merc, sector, item) · `--c-focus #5BB8E8` (keyboard focus only) |
+| Enemy | `--c-blood #7E1A12` · `--c-blood-2 #B0281A` · `--c-blood-dark #4A1712` under wood. Chrome only; status uses `--c-danger` |
 | Status | `--c-ok #2BD4A0` · `--c-info #56B4E9` · `--c-warn #F0E442` · `--c-danger #FF6B3D`, each with a `-soft` wash |
 | Game stats | `--c-stat-hp` (= danger) · `--c-stat-hp-lost` · `--c-stat-breath` (= info) · `--c-stat-morale` · `--c-stat-xp` (= select) · `--c-stat-track` |
 
@@ -110,7 +71,7 @@ they also differ in lightness. The rules:
 - *Critical* also adds a pattern: the hatched bar fill (`.bar.critical`, a procedural `gen-hatch` texture).
 - Focus (blue ring) and selection (amber) are separate from status, so "selected" never reads as "warning".
 
-The brand green (`--c-accent`) is never used for status. OK is `--c-ok`, a different hue.
+Brass (`--c-accent`) is never used for status. OK is `--c-ok`, a different hue.
 
 ### Type
 
@@ -204,15 +165,16 @@ RmlUi does not lay out bare text inside a flex container, so **every label in a 
 
 ## Rendering notes
 
-- UI images are generated. Icons are rasterized SVG, textures are procedural (`gen-mottle`, `gen-leather`,
+- UI images are generated. Icons are rasterized SVG, the material art is rendered (`kit-`, below), other textures are procedural (`gen-mottle`, `gen-leather`,
   `gen-brushed`, `gen-wood`, `gen-groove`, `gen-hatch`, `gen-grain`, `gen-topo`, …, see `GenerateProcedural` in
   `src/nativeui/UiCore.cc`), and merc faces are decoded from the player's game data at runtime (`face-<n>`). No game
   art is in the repository. The texture recipes are our own work informed by the original art, not copies of it.
-- **Surface language.** Plates: `background-color` of a surface token + `decorator: image(gen-mottle repeat)` + a
-  four-side `border-color: var(--c-bevel-hi) var(--c-bevel-lo) var(--c-bevel-lo) var(--c-bevel-hi)`. Pressed states
-  swap the bevel and drop the decorator. Recesses (portraits, item slots, inputs) invert it and use
-  `--c-inset`/`--c-inset-line`. Heads and bars use `gen-brushed`; modals, menus and tooltips use `gen-leather`;
-  separators use `gen-groove`.
+- **Rendered art.** `kit-<name>` is a picture from the art repository (`kit/<name>.png`), drawn at 2 px per dp. When it
+  is missing, `LoadKit` in `src/nativeui/UiCore.cc` gives a procedural stand-in of the same size, so the UI works and
+  tests pass without it.
+- **Surface language.** Plates: a material colour + `decorator: image(kit-wood repeat)` (or `kit-stone`, `kit-canvas`) and
+  a nine-patch frame, or a four-side bevel `border-color: var(--c-bevel-hi) var(--c-bevel-lo) var(--c-bevel-lo)
+  var(--c-bevel-hi)` for small ones. Pressed states swap the bevel. A recess is `--c-well` under `kit-slate`.
 - On SDL's software renderer (headless screenshots, the game's frame buffer), the render interface rasterizes
   RmlUi geometry itself, because SDL's software `RenderGeometry` is not watertight. GPU renderers use
   `SDL_RenderGeometry`.

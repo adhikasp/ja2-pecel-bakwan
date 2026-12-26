@@ -158,22 +158,26 @@ namespace
 	struct CardRow
 	{
 		int slot = 0;
-		std::string name, face, sub, hand, ammo, handName, title;
-		int fw = 0, fh = 0, hw = 0, hh = 0;
+		std::string name, face, sub, hand, ammo, handName, hand2, ammo2, hand2Name, title;
+		int fw = 0, fh = 0, hw = 0, hh = 0, hw2 = 0, hh2 = 0;
 		int hp = 0, hpw = 0, lostw = 0, en = 0, mo = 0, ap = 0;
-		bool empty = true, sel = false, done = false, crit = false, talking = false, low = false, enemy = false, dying = false, skull = false;
+		bool empty = true, sel = false, done = false, crit = false, talking = false, low = false, low2 = false,
+			 enemy = false, dying = false, skull = false;
 		bool bleeding = false, asleep = false, stealth = false, drunk = false, dead = false, vehicle = false;
 		std::string drop; // while something is held: "ok" when it can be handed to this merc, "no" when not
 		static void Describe(RowFields<CardRow>& f)
 		{
-			f("slot", &CardRow::slot)("name", &CardRow::name)("face", &CardRow::face)("sub", &CardRow::sub)
-			 ("hand", &CardRow::hand)("ammo", &CardRow::ammo)("hand_name", &CardRow::handName)
-			 ("fw", &CardRow::fw)("fh", &CardRow::fh)("hw", &CardRow::hw)("hh", &CardRow::hh)
-			 ("hp", &CardRow::hp)("hpw", &CardRow::hpw)("lostw", &CardRow::lostw)("en", &CardRow::en)("mo", &CardRow::mo)
-			 ("ap", &CardRow::ap)("empty", &CardRow::empty)("sel", &CardRow::sel)("done", &CardRow::done)
-			 ("crit", &CardRow::crit)("talking", &CardRow::talking)("low", &CardRow::low)("bleeding", &CardRow::bleeding)
-			 ("asleep", &CardRow::asleep)("stealth", &CardRow::stealth)("drunk", &CardRow::drunk)("dead", &CardRow::dead)
-			 ("vehicle", &CardRow::vehicle)("drop", &CardRow::drop)("enemy", &CardRow::enemy)("dying", &CardRow::dying)("skull", &CardRow::skull)("title", &CardRow::title);
+			f("slot", &CardRow::slot)("name", &CardRow::name)("face", &CardRow::face)("sub", &CardRow::sub)(
+				"hand", &CardRow::hand)("ammo", &CardRow::ammo)("hand_name", &CardRow::handName)(
+				"hand2", &CardRow::hand2)("ammo2", &CardRow::ammo2)("hand2_name", &CardRow::hand2Name)(
+				"hw2", &CardRow::hw2)("hh2", &CardRow::hh2)("low2", &CardRow::low2)("fw", &CardRow::fw)(
+				"fh", &CardRow::fh)("hw", &CardRow::hw)("hh", &CardRow::hh)("hp", &CardRow::hp)("hpw", &CardRow::hpw)(
+				"lostw", &CardRow::lostw)("en", &CardRow::en)("mo", &CardRow::mo)("ap", &CardRow::ap)(
+				"empty", &CardRow::empty)("sel", &CardRow::sel)("done", &CardRow::done)("crit", &CardRow::crit)(
+				"talking", &CardRow::talking)("low", &CardRow::low)("bleeding", &CardRow::bleeding)(
+				"asleep", &CardRow::asleep)("stealth", &CardRow::stealth)("drunk", &CardRow::drunk)(
+				"dead", &CardRow::dead)("vehicle", &CardRow::vehicle)("drop", &CardRow::drop)("enemy", &CardRow::enemy)(
+				"dying", &CardRow::dying)("skull", &CardRow::skull)("title", &CardRow::title);
 		}
 	};
 
@@ -237,14 +241,11 @@ namespace
 		static void Describe(RowFields<StatRow>& f) { f("k", &StatRow::k)("v", &StatRow::v)("icon", &StatRow::icon)("w", &StatRow::w)("low", &StatRow::low); }
 	};
 
-	/** One attribute in the detail panel: its value, a bar width (percent of the attribute's range) and whether it
-	 * opens a group (physical, mental, skills). */
+	/** One attribute in the detail panel: its short name and its value. */
 	struct AttrRow
 	{
 		std::string k, v;
-		int w = 0;
-		bool lead = false;
-		static void Describe(RowFields<AttrRow>& f) { f("k", &AttrRow::k)("v", &AttrRow::v)("w", &AttrRow::w)("lead", &AttrRow::lead); }
+		static void Describe(RowFields<AttrRow>& f) { f("k", &AttrRow::k)("v", &AttrRow::v); }
 	};
 
 	/** One row of the action or door menu (Interface.h: NativeMenuView): item, group heading or separator. */
@@ -352,7 +353,7 @@ namespace
 		// detail panel
 		bool detail = false;
 		bool dMute = false;
-		std::string dDoll = "gen-doll", dName, dFull, dFace, dVitHp, dEn, dMo, dMoney, dKeys, dWeight, dCamo, dArmour;
+		std::string dDoll = "kit-doll", dName, dFull, dFace, dVitHp, dEn, dMo, dMoney, dKeys, dWeight, dCamo, dArmour;
 		int dFw = 0, dFh = 0, dHpw = 0, dLostw = 0, dEnw = 0, dMow = 0, dWeightw = 0, dCamow = 0, dArmourw = 0;
 		bool dHeavy = false;
 		std::vector<AttrRow> attrs;
@@ -409,7 +410,8 @@ namespace
 		std::string exSingleTip, exAllTip, exLoadTip, exSingleWhy, exAllWhy, exLoadWhy, exTrip;
 		// labels
 		std::string lTake, lTakeAll, lKeyRing, lUse, lGive, lNoKeys, lClose, lTalkWho, lTravel, lCancel, lGo, lPutKey, lExitNone;
-		std::string lEndTurn, lTurnBased, lMap, lDone, lUnload, lPros, lCons, lAttachments, lAmmo, lWeapon, lLog, lLoadout;
+		std::string lEndTurn, lTurnBased, lMap, lOptions, lDone, lUnload, lPros, lCons, lAttachments, lAmmo, lWeapon,
+			lLog, lLoadout;
 
 		// the command table's state (TacticalCommands.h): enabled, and the tooltip: label, key and the reason when off
 		std::array<bool, TacticalCommands::COUNT> cmdOn{};
@@ -539,6 +541,7 @@ namespace
 			lEndTurn = Str("tac.end_turn");
 			lTurnBased = Str("tac.turn_based");
 			lMap = Str("tac.map");
+			lOptions = Str("tac.options");
 			lDone = Str("tac.done");
 			lUnload = Str("tac.unload");
 			lPros = S(gzProsLabel);
@@ -639,7 +642,11 @@ namespace
 			f.Field("l_take", lTake); f.Field("l_take_all", lTakeAll); f.Field("l_key_ring", lKeyRing); f.Field("l_use", lUse);
 			f.Field("l_give", lGive); f.Field("l_no_keys", lNoKeys); f.Field("l_close", lClose); f.Field("l_talk_who", lTalkWho);
 			f.Field("l_travel", lTravel); f.Field("l_cancel", lCancel); f.Field("l_go", lGo); f.Field("l_put_key", lPutKey); f.Field("l_exit_none", lExitNone);
-			f.Field("l_end_turn", lEndTurn); f.Field("l_turn_based", lTurnBased); f.Field("l_map", lMap); f.Field("l_done", lDone);
+			f.Field("l_end_turn", lEndTurn);
+			f.Field("l_turn_based", lTurnBased);
+			f.Field("l_map", lMap);
+			f.Field("l_options", lOptions);
+			f.Field("l_done", lDone);
 			f.Field("l_unload", lUnload); f.Field("l_pros", lPros); f.Field("l_cons", lCons); f.Field("l_attachments", lAttachments);
 			f.Field("l_ammo", lAmmo); f.Field("l_weapon", lWeapon); f.Field("l_log", lLog); f.Field("l_loadout", lLoadout);
 		}
@@ -680,6 +687,29 @@ namespace
 				if (!a.enabled && a.why != TacticalCommands::Why::None)
 					t += " — " + Str(std::string("tac.cmd.why.") + TacticalCommands::WhyName(a.why));
 				cmdTitle[i] = std::move(t);
+			}
+		}
+
+		/** One of the two hand slots of a merc's card: the item's picture, its name and what is left in it. */
+		static void ReadHand(OBJECTTYPE const& o, std::string& src, int& w, int& h, std::string& name,
+							 std::string& ammo, bool& low)
+		{
+			if (o.usItem == NOTHING) return;
+			Pic const p = FitPic("nitem-" + std::to_string(o.usItem), 1, 104, 32);
+			src = p.src;
+			w = p.w;
+			h = p.h;
+			ItemModel const* const it = GCM->getItem(o.usItem);
+			name = S(it->getShortName());
+			if (it->isGun())
+			{
+				int const mag = GCM->getWeapon(o.usItem)->ubMagSize;
+				ammo = ST::format("{}/{}", o.ubGunShotsLeft, mag).to_std_string();
+				low = o.ubGunShotsLeft * 4 < mag;
+			}
+			else if (o.ubNumberOfObjects > 1)
+			{
+				ammo = ST::format("×{}", o.ubNumberOfObjects).to_std_string();
 			}
 		}
 
@@ -737,24 +767,8 @@ namespace
 					r.sub = S(pTacticalPopupButtonStrings[Stance(*s) == "prone" ? 3 : Stance(*s) == "crouch" ? 1 : 0]);
 					r.sub.erase(std::remove(r.sub.begin(), r.sub.end(), '|'), r.sub.end());
 					if (r.sub.find('/') != std::string::npos) r.sub = r.sub.substr(0, r.sub.find('/'));
-					OBJECTTYPE const& hand = s->inv[HANDPOS];
-					if (hand.usItem != NOTHING)
-					{
-						Pic const h = FitPic("nitem-" + std::to_string(hand.usItem), 1, 140, 26);
-						r.hand = h.src; r.hw = h.w; r.hh = h.h;
-						r.handName = S(GCM->getItem(hand.usItem)->getShortName());
-						ItemModel const* const it = GCM->getItem(hand.usItem);
-						if (it->isGun())
-						{
-							int const mag = GCM->getWeapon(hand.usItem)->ubMagSize;
-							r.ammo = ST::format("{}/{}", hand.ubGunShotsLeft, mag).to_std_string();
-							r.low = hand.ubGunShotsLeft * 4 < mag;
-						}
-						else if (hand.ubNumberOfObjects > 1)
-						{
-							r.ammo = ST::format("×{}", hand.ubNumberOfObjects).to_std_string();
-						}
-					}
+					ReadHand(s->inv[HANDPOS], r.hand, r.hw, r.hh, r.handName, r.ammo, r.low);
+					ReadHand(s->inv[SECONDHANDPOS], r.hand2, r.hw2, r.hh2, r.hand2Name, r.ammo2, r.low2);
 				}
 				cards.push_back(r);
 			}
@@ -937,8 +951,8 @@ namespace
 			if (o.usItem != NOTHING)
 			{
 				r.empty = false;
-				// long guns in a big slot (136 x 64 dp) and the rest in a small one (64 x 64 dp): never clipped, never stretched
-				Pic const p = FitPic("nitem-" + std::to_string(o.usItem), 2, big ? 128.f : 56.f, 48.f);
+				// long guns in a big slot (124 x 46 dp) and the rest in a small one (60 x 46 dp): never clipped, never stretched
+				Pic const p = FitPic("nitem-" + std::to_string(o.usItem), 2, big ? 116.f : 52.f, 40.f);
 				r.src = p.src; r.w = p.w; r.h = p.h;
 				ItemModel const* const it = GCM->getItem(o.usItem);
 				r.title = S(it->getName());
@@ -976,9 +990,7 @@ namespace
 			if (!detail) return;
 			SOLDIERTYPE const& s = *gpSMCurrentMerc;
 			dName = S(s.name);
-			// the paper doll's build, as the original's three inventory figures: big and stocky men share the large one
-			dDoll = s.ubBodyType == REGFEMALE ? "gen-doll-female"
-				: s.ubBodyType == BIGMALE || s.ubBodyType == STOCKYMALE ? "gen-doll-big" : "gen-doll";
+			dDoll = DollArt(s.ubBodyType);
 			dMute = (s.uiStatusFlags & SOLDIER_MUTE) != 0;
 			std::string full = s.ubProfile != NO_PROFILE ? S(GetProfile(s.ubProfile).zName) : dName;
 			dFull = full;
@@ -1007,9 +1019,7 @@ namespace
 				s.bExpLevel, s.bMarksmanship, s.bExplosive, s.bMechanical, s.bMedical };
 			for (int i = 0; i < 10; ++i)
 			{
-				// physical (agility, dexterity, strength), mental (leadership, wisdom, level), skills; level runs 1-10
-				int const scale = i == 5 ? 10 : 1;
-				attrs.push_back({ S(pShortAttributeStrings[i]), std::to_string(values[i]), std::clamp(values[i] * scale, 0, 100), i == 3 || i == 6 });
+				attrs.push_back({ S(pShortAttributeStrings[i]), std::to_string(values[i]) });
 			}
 			body.push_back(MakeSlot(s, HEAD1POS, false, "face-gear", Str("tac.slot.face1")));
 			body.push_back(MakeSlot(s, HEAD2POS, false, "face-gear", Str("tac.slot.face2")));
@@ -1021,7 +1031,7 @@ namespace
 			lbe.push_back(MakeSlot(s, LBE_VESTPOS, false, "inventory", Str("tac.slot.lbe_vest")));
 			lbe.push_back(MakeSlot(s, LBE_BELTPOS, false, "inventory", Str("tac.slot.lbe_belt")));
 			lbe.push_back(MakeSlot(s, LBE_PACKPOS, false, "inventory", Str("tac.slot.lbe_pack")));
-			for (int p = POCK1POS; p <= POCK4POS; ++p) bigPockets.push_back(MakeSlot(s, p, false, "inventory", ""));
+			for (int p = POCK1POS; p <= POCK4POS; ++p) bigPockets.push_back(MakeSlot(s, p, true, "inventory", ""));
 			for (int p = POCK5POS; p <= POCK12POS; ++p) smallPockets.push_back(MakeSlot(s, p, false, "inventory", ""));
 			// the panel shows the pockets by the LBE item that carries them: vest POCK1-4, belt POCK5-8, pack POCK9-12
 			beltPockets.assign(smallPockets.begin(), smallPockets.begin() + LBE_WINDOW_SIZE);
@@ -1686,10 +1696,10 @@ namespace
 	};
 	Hud g_hud;
 
-	/** The squad bar is 156 dp tall; the world fills the whole output under it. */
+	/** The squad bar is 240 dp tall; the world fills the whole output under it. */
 	float BarHeightPx()
 	{
-		return std::round(156 * DpScale());
+		return std::round(240 * DpScale());
 	}
 
 	std::string Signature(TacticalViewModel& vm)
@@ -1777,7 +1787,7 @@ void TacticalHudUpdate()
 	// an item held by the mouse rides on the native pointer, at the integer scale of the inventory slots
 	if (InventoryHand().item != NOTHING)
 	{
-		Pic const p = FitPic("nitem-" + std::to_string(InventoryHand().item), 2, 128, 48);
+		Pic const p = FitPic("nitem-" + std::to_string(InventoryHand().item), 2, 116, 40);
 		SetCursorItem(p.src, p.w, p.h);
 	}
 	else
@@ -1804,27 +1814,36 @@ void TacticalHudUpdate()
 	{
 		float const want = BarHeightPx();
 		bar->SetProperty(Rml::PropertyId::Height, Rml::Property(want, Rml::Unit::PX));
-		// only as many cards as fit whole (a card is at least 236 dp wide); the rest wait for a wider view
+		// only as many cards as fit whole (a card is at least 168 dp wide, plus its gap); the rest wait for a wider view
 		if (Rml::Element* cards = g_hud.doc->GetElementById("tac.squad"))
 		{
-			int const fit = std::max(1, int(std::floor(cards->GetClientWidth() / (236.f * DpScale()))));
+			int const fit = std::max(1, int(std::floor(cards->GetClientWidth() / (174.f * DpScale()))));
 			for (int i = 0; i < cards->GetNumChildren(); ++i)
+			{
+				// the row's template stays in the list as a hidden element: showing it would draw a card with no merc
+				if (cards->GetChild(i)->HasAttribute("data-for")) continue;
 				cards->GetChild(i)->SetProperty(Rml::PropertyId::Display, Rml::Property(i < fit ? Rml::Style::Display::Flex : Rml::Style::Display::None));
+			}
 		}
-		// detail panel and description side by side need 1580 dp; on a narrower view the description takes its place
-		bool const narrow = float(Context()->GetDimensions().x) < 1580.f * DpScale();
+		float const wide = float(Context()->GetDimensions().x) / DpScale();
+		// a big UI scale leaves the bar 1280 dp: its columns close up, so that four cards still fit
+		bar->SetClass("narrow", wide < 1580.f);
+		// detail panel and description side by side need 1852 dp; on a narrower view the description takes its place
+		bool const narrow = wide < 1852.f;
 		if (Rml::Element* d = g_hud.doc->GetElementById("tac.detail"))
 		{
 			bool const hide = narrow && g_hud.vm && g_hud.vm->desc;
 			d->SetProperty(Rml::PropertyId::Visibility, Rml::Property(hide ? Rml::Style::Visibility::Hidden : Rml::Style::Visibility::Visible));
 		}
 		if (Rml::Element* d = g_hud.doc->GetElementById("tac.desc"))
-			d->SetProperty(Rml::PropertyId::Left, Rml::Property(narrow ? std::round(12 * DpScale()) : std::round(968 * DpScale()), Rml::Unit::PX));
+			d->SetProperty(
+				Rml::PropertyId::Left,
+				Rml::Property(narrow ? std::round(12 * DpScale()) : std::round(1240 * DpScale()), Rml::Unit::PX));
 		// the panels above the bar sit on it, whatever its height
 		for (char const* id : { "tac.detail", "tac.desc" })
 		{
 			if (Rml::Element* e = g_hud.doc->GetElementById(id))
-				e->SetProperty(Rml::PropertyId::Bottom, Rml::Property(want + std::round(8 * DpScale()), Rml::Unit::PX));
+				e->SetProperty(Rml::PropertyId::Bottom, Rml::Property(want, Rml::Unit::PX));
 		}
 	}
 	// the pointer over a card: the path the merc would continue on is plotted while it is there

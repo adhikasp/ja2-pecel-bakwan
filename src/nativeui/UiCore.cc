@@ -320,8 +320,93 @@ static std::string IconPixels(std::string const& icon, int size)
 	return cache[key] = out;
 }
 
+/** Copies a surface to tightly packed straight-alpha RGBA32 and frees it. */
+static bool TakeSurface(SDL_Surface* const s, std::vector<unsigned char>& rgba, int& w, int& h)
+{
+	if (!s) return false;
+	SDL_Surface* const converted = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
+	SDL_DestroySurface(s);
+	if (!converted) return false;
+	w = converted->w;
+	h = converted->h;
+	rgba.resize(size_t(w) * h * 4);
+	for (int y = 0; y < h; ++y)
+		std::copy_n(static_cast<unsigned char const*>(converted->pixels) + size_t(y) * converted->pitch, size_t(w) * 4,
+					&rgba[size_t(y) * w * 4]);
+	SDL_DestroySurface(converted);
+	return true;
+}
+
+namespace
+{
+/** A piece of the rendered art kit (docs/ui/classic-look.md): the code-made texture that stands in when the art is
+ * not installed, and the size the style sheets' sprite rectangles count on (0: a tile, any size). */
+struct KitPiece
+{
+	char const* name;
+	char const* standIn;
+	int w, h;
+};
+constexpr KitPiece kKit[] = {
+	{ "wood", "leather", 0, 0 },
+	{ "canvas", "mottle", 0, 0 },
+	{ "stone", "granite", 0, 0 },
+	{ "slate", "granite", 0, 0 },
+	{ "rail-h", "leather", 0, 0 },
+	{ "rail-v", "leather", 0, 0 },
+	{ "rail-c", "leather", 0, 0 },
+	{ "frame", "frame", 256, 256 },
+	{ "plate", "frame-plain", 192, 192 },
+	{ "gold", "frame-plain", 192, 192 },
+	{ "well", "well", 192, 192 },
+	{ "slot", "well", 256, 256 },
+	{ "button", "frame-plain", 128, 128 },
+	{ "button-on", "well", 128, 128 },
+	{ "doll", "doll", 480, 880 },
+	{ "doll-big", "doll-big", 480, 880 },
+	{ "doll-female", "doll-female", 480, 880 },
+};
+}
+
+std::vector<unsigned char> LoadKit(std::string const& name, int& w, int& h, bool& repeat)
+{
+	auto const piece =
+		std::find_if(std::begin(kKit), std::end(kKit), [&](KitPiece const& k) { return name == k.name; });
+	if (piece == std::end(kKit)) return {};
+	std::vector<unsigned char> rgba;
+	bool const tile = piece->w == 0;
+	if (TakeSurface(SDL_LoadPNG((StyleDir() + "/kit/" + name + ".png").c_str()), rgba, w, h) &&
+		(tile || (w == piece->w && h == piece->h)))
+	{
+		repeat = tile;
+		return rgba;
+	}
+	int sw = 0, sh = 0;
+	std::vector<unsigned char> const small = GenerateProcedural(piece->standIn, sw, sh, repeat);
+	repeat = tile;
+	if (tile || small.empty())
+	{
+		w = sw;
+		h = sh;
+		return small;
+	}
+	w = piece->w;
+	h = piece->h;
+	rgba.resize(size_t(w) * h * 4);
+	for (int y = 0; y < h; ++y)
+		for (int x = 0; x < w; ++x)
+			std::copy_n(&small[(size_t(y * sh / h) * sw + x * sw / w) * 4], 4, &rgba[(size_t(y) * w + x) * 4]);
+	return rgba;
+}
+
+Rml::Vector2i LayoutSize(Rml::String const& source, Rml::Vector2i const pixels, bool const repeat)
+{
+	bool const kit = source.compare(source.find_last_of("/\\") + 1, 4, "kit-") == 0;
+	return kit && repeat ? Rml::Vector2i{ pixels.x / 2, pixels.y / 2 } : pixels;
+}
+
 /** Resolves a texture source name (the last path component of the URL) to straight-alpha RGBA32: the design
- * system's procedural textures ("gen-...") and SVG icons ("icon-...@<px>"), or a host image (merc faces and
+ * system's procedural textures ("gen-..."), rendered art ("kit-...") and SVG icons ("icon-...@<px>"), or a host image (merc faces and
  * other art from the player's game data). Returns false when the source is unknown or missing. */
 bool ResolveTextureSource(Rml::String const& source, std::vector<unsigned char>& rgba, Rml::Vector2i& dimensions, bool& repeat)
 {
@@ -331,6 +416,13 @@ bool ResolveTextureSource(Rml::String const& source, std::vector<unsigned char>&
 	{
 		int w = 0, h = 0;
 		rgba = GenerateProcedural(name.substr(4), w, h, repeat);
+		dimensions = { w, h };
+		return !rgba.empty();
+	}
+	if (name.rfind("kit-", 0) == 0)
+	{
+		int w = 0, h = 0;
+		rgba = LoadKit(name.substr(4), w, h, repeat);
 		dimensions = { w, h };
 		return !rgba.empty();
 	}
@@ -348,18 +440,10 @@ bool ResolveTextureSource(Rml::String const& source, std::vector<unsigned char>&
 		return true;
 	}
 	// host images: merc faces and other art from the player's game data
-	SDL_Surface* s = ProvideImage(name);
-	if (!s) return false;
-	SDL_Surface* converted = SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGBA32);
-	SDL_DestroySurface(s);
-	if (!converted) return false;
-	rgba.resize(size_t(converted->w) * converted->h * 4);
-	for (int y = 0; y < converted->h; ++y)
-		std::copy_n(static_cast<unsigned char const*>(converted->pixels) + size_t(y) * converted->pitch,
-			size_t(converted->w) * 4, &rgba[size_t(y) * converted->w * 4]);
-	dimensions = { converted->w, converted->h };
+	int w = 0, h = 0;
+	if (!TakeSurface(ProvideImage(name), rgba, w, h)) return false;
+	dimensions = { w, h };
 	repeat = false;
-	SDL_DestroySurface(converted);
 	return true;
 }
 
@@ -368,7 +452,9 @@ Rml::TextureHandle SdlRenderInterface::LoadTexture(Rml::Vector2i& dimensions, co
 	std::vector<unsigned char> pixels;
 	bool repeat = false;
 	if (!ResolveTextureSource(source, pixels, dimensions, repeat)) return {};
-	return reinterpret_cast<Rml::TextureHandle>(MakeTexture(pixels.data(), dimensions.x, dimensions.y, repeat));
+	Rml::Vector2i const size = dimensions;
+	dimensions = LayoutSize(source, size, repeat);
+	return reinterpret_cast<Rml::TextureHandle>(MakeTexture(pixels.data(), size.x, size.y, repeat));
 }
 
 Rml::TextureHandle SdlRenderInterface::GenerateTexture(Rml::Span<const Rml::byte> src, Rml::Vector2i dim)
@@ -571,24 +657,24 @@ void LoadUiFonts()
 	using W = Rml::Style::FontWeight;
 	struct F { char const* file; char const* family; W weight; bool fallback; bool required; };
 	static F const fonts[] = {
-		{ "barlow/Barlow-Regular.ttf",                    "Barlow",           W::Normal, false, true },
-		{ "barlow/Barlow-Medium.ttf",                     "Barlow",           W(500),    false, true },
-		{ "barlow/Barlow-SemiBold.ttf",                   "Barlow",           W(600),    false, true },
-		{ "barlow/Barlow-Bold.ttf",                       "Barlow",           W::Bold,   false, true },
-		{ "barlowcondensed/BarlowCondensed-Medium.ttf",   "Barlow Condensed", W(500),    false, true },
-		{ "barlowcondensed/BarlowCondensed-SemiBold.ttf", "Barlow Condensed", W(600),    false, true },
-		{ "barlowcondensed/BarlowCondensed-Bold.ttf",     "Barlow Condensed", W::Bold,   false, true },
-		{ "sharetechmono/ShareTechMono-Regular.ttf",      "Share Tech Mono",  W::Normal, false, true },
-		// Field Kit voices: stencilled crate lettering, embossed plate lettering, typed dossier
-		{ "blackopsone/BlackOpsOne-Regular.ttf",          "Black Ops One",    W::Normal, false, true },
-		{ "chakrapetch/ChakraPetch-SemiBold.ttf",         "Chakra Petch",     W(600),    false, true },
-		{ "chakrapetch/ChakraPetch-Bold.ttf",             "Chakra Petch",     W::Bold,   false, true },
-		{ "specialelite/SpecialElite-Regular.ttf",        "Special Elite",    W::Normal, false, true },
+		{ "barlow/Barlow-Regular.ttf", "Barlow", W::Normal, false, true },
+		{ "barlow/Barlow-Medium.ttf", "Barlow", W(500), false, true },
+		{ "barlow/Barlow-SemiBold.ttf", "Barlow", W(600), false, true },
+		{ "barlow/Barlow-Bold.ttf", "Barlow", W::Bold, false, true },
+		{ "barlowcondensed/BarlowCondensed-Medium.ttf", "Barlow Condensed", W(500), false, true },
+		{ "barlowcondensed/BarlowCondensed-SemiBold.ttf", "Barlow Condensed", W(600), false, true },
+		{ "barlowcondensed/BarlowCondensed-Bold.ttf", "Barlow Condensed", W::Bold, false, true },
+		{ "sharetechmono/ShareTechMono-Regular.ttf", "Share Tech Mono", W::Normal, false, true },
+		// stencilled crate lettering, embossed plate lettering, typed dossier
+		{ "blackopsone/BlackOpsOne-Regular.ttf", "Black Ops One", W::Normal, false, true },
+		{ "chakrapetch/ChakraPetch-SemiBold.ttf", "Chakra Petch", W(600), false, true },
+		{ "chakrapetch/ChakraPetch-Bold.ttf", "Chakra Petch", W::Bold, false, true },
+		{ "specialelite/SpecialElite-Regular.ttf", "Special Elite", W::Normal, false, true },
 		// fallbacks, in order: glyphs the faces above lack (Polish, Russian, ...) and Chinese
-		{ "firasans/FiraSans-Regular.ttf",                "Fira Sans",        W::Normal, true,  true },
-		{ "firasans/FiraSans-SemiBold.ttf",               "Fira Sans",        W(600),    false, true },
-		{ "firasans/FiraSans-Bold.ttf",                   "Fira Sans",        W::Bold,   false, true },
-		{ "notosanssc/NotoSansSC[wght].ttf",              "Noto Sans SC",     W::Normal, true,  false },
+		{ "firasans/FiraSans-Regular.ttf", "Fira Sans", W::Normal, true, true },
+		{ "firasans/FiraSans-SemiBold.ttf", "Fira Sans", W(600), false, true },
+		{ "firasans/FiraSans-Bold.ttf", "Fira Sans", W::Bold, false, true },
+		{ "notosanssc/NotoSansSC[wght].ttf", "Noto Sans SC", W::Normal, true, false },
 	};
 	std::string const dir = StyleDir() + "/fonts/";
 	for (F const& f : fonts)
@@ -728,7 +814,7 @@ std::vector<unsigned char> GenerateProcedural(std::string const& name, int& w, i
 	{
 		// weathered gunmetal grunge (JA2's PANELTEX and panel faces): fine blotchy olive-brown wear with pits and
 		// flecks, drawn over a flat surface colour so every panel picks up the wear
-		// Field Kit: finer blotches than a camouflage pattern, plus the scratches and scuffs of a field-worn panel
+		// Finer blotches than a camouflage pattern, plus the scratches and scuffs of a field-worn panel
 		size(256, 256, true);
 		for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
 		{

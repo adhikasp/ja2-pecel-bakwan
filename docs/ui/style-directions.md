@@ -1,7 +1,7 @@
 # Style directions (Phase 1, step 1)
 
-> **Status: decided. The owner chose B · Night Ops** (after PR #15). The design system is built on it: see
-> [design-system.md](design-system.md). A and C are kept below as a record of the choice. Their style sheets and
+> **Status: superseded.** The owner chose B · Night Ops after PR #15, and later asked for the look of the original
+> game: see [classic-look.md](classic-look.md). A and C are kept below as a record of the choice. Their style sheets and
 > fonts were removed from the repository; their screenshots stay in PR #15 and in git history.
 
 All three keep JA2's identity: military, 1999, Arulco's tropics, and the typewriter/dossier look of AIM files and

@@ -14,7 +14,7 @@ body.lo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 	display: flex; flex-direction: column;
 	width: 97%; max-width: 1720dp; height: 94%;
 	padding: 30dp; box-sizing: border-box;
-	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 20dp), image(gen-mottle repeat);
+	background-color: var(--e1-bg); decorator: ninepatch(fk-frame-o, fk-frame-i, 24dp), image(kit-wood repeat);
 }
 
 /* ---------------------------------------------------------------- header */
@@ -76,7 +76,7 @@ body.lo { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .lbe-win {
 	display: flex; align-items: flex-start; flex: 0 0 auto;
 	padding: 12dp; margin-bottom: var(--sp-2);
-	background-color: var(--c-panel-2); decorator: ninepatch(fk-plate-o, fk-plate-i, 8dp), image(gen-mottle repeat);
+	background-color: var(--c-panel-2); decorator: ninepatch(fk-plate-o, fk-plate-i, 10dp), image(kit-wood repeat);
 }
 .lbe-win .worn { display: block; flex: 0 0 auto; margin-right: var(--sp-3); }
 .lbe-win .worn .cap, .lbe-win .pk .cap { margin-top: 0; }

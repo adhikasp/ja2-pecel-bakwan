@@ -23,10 +23,10 @@
 
 | # | Information | Source | Legacy | Native (wireframe) |
 |---|---|---|---|---|
-| I1 | Game time, day | `GetWorldTotalMin`, `gsTimeStrings` | bottom right clock | top bar clock |
+| I1 | Game time, day | `GetWorldTotalMin`, `gsTimeStrings` | bottom right clock | bottom deck clock |
 | I2 | Time compression level / paused | `giTimeCompressMode`, `GamePaused` | "Paused/5 min/…" text + arrows | segmented control (pause, 5m, 30m, 1h, 6h) |
-| I3 | Balance | `LaptopSaveInfo.iCurrentBalance` | bottom right | top bar |
-| I4 | Daily income | `GetProjectedTotalDailyIncome` | bottom right | top bar (`+$/d`) |
+| I3 | Balance | `LaptopSaveInfo.iCurrentBalance` | bottom right | bottom deck |
+| I4 | Daily income | `GetProjectedTotalDailyIncome` | bottom right | bottom deck (`+$/d`) |
 | I5 | Unread email | `fNewMailFlag` | laptop button blinks | badge on Laptop button |
 | I6 | Team list: name, assignment, sleep, location, destination/ETA, departure (contract left) | `gCharactersList`, `GetMapscreenMerc*String` | 6-column list, colours for state (selected, moving, in transit, dead, low contract red) | sortable table grouped by squad, status icons; health/energy/morale bars at ≥2:1 |
 | I7 | Selected merc: face, nickname, full name, assignment line 1+2 (train stat / town / repair target / ETA / location) | `DrawCharacterInfo` | top-left panel | merc detail card |
@@ -181,7 +181,7 @@ drives every group of shortcuts by key and asserts the effect on the game.
 
 | Item | Proposal | Reason |
 |---|---|---|
-| 640x480 panel layout, top-left char panel, bottom panel | top bar + left team dock + right sector dock + bottom log bar | modern layout |
+| 640x480 panel layout, top-left char panel, bottom panel | the original arrangement at any size: merc sheet over the team list on the left, map in its rail, deck along the bottom; the sector panel stays on the right | [classic look](classic-look.md) (#445); the first native version had a top bar |
 | Town/mine info popup | always-visible sector dock for the selected sector | readable, no extra click |
 | Team list | grouped by squad (toggle), sortable headers, condition bars at ≥2:1 | |
 | Contract popup | modal with prices and balance after | |

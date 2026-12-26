@@ -163,7 +163,9 @@ Rml::TextureHandle SdlGpuRenderInterface::LoadTexture(Rml::Vector2i& dimensions,
 	std::vector<unsigned char> pixels;
 	bool repeat = false;
 	if (!ResolveTextureSource(source, pixels, dimensions, repeat)) return {};
-	return reinterpret_cast<Rml::TextureHandle>(MakeTexture(pixels.data(), dimensions.x, dimensions.y, repeat, false, true));
+	Rml::Vector2i const size = dimensions;
+	dimensions = LayoutSize(source, size, repeat);
+	return reinterpret_cast<Rml::TextureHandle>(MakeTexture(pixels.data(), size.x, size.y, repeat, false, true));
 }
 
 Rml::TextureHandle SdlGpuRenderInterface::GenerateTexture(Rml::Span<const Rml::byte> src, Rml::Vector2i dim)

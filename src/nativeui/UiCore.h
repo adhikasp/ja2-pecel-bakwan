@@ -106,6 +106,11 @@ std::string ExpandTokens(std::string text);
 /** Procedural texture ("gen-<name>" in RCSS) as straight-alpha RGBA32. Unknown name -> empty result. */
 std::vector<unsigned char> GenerateProcedural(std::string const& name, int& w, int& h, bool& repeat);
 
+/** A piece of the rendered art kit ("kit-<name>" in RCSS: <StyleDir>/kit/<name>.png, docs/ui/classic-look.md) as
+ * straight-alpha RGBA32, or its code-made stand-in at the same size when the art is not installed. Unknown name ->
+ * empty result. */
+std::vector<unsigned char> LoadKit(std::string const& name, int& w, int& h, bool& repeat);
+
 /** Rasterizes an icon SVG (the subset the icon set uses) to size x size straight-alpha RGBA, white with
  * coverage in alpha. Empty on error (reason in *error). */
 std::vector<unsigned char> RasterizeSvg(std::string const& svg, int size, std::string* error = nullptr);
@@ -124,6 +129,10 @@ SDL_Surface* ProvideImage(std::string const& name);
 /** Resolves a texture source name (the last path component) to straight-alpha RGBA32 (procedural, SVG icon, or
  * host image). Returns false when unknown or missing. Used by the render interfaces. */
 bool ResolveTextureSource(Rml::String const& source, std::vector<unsigned char>& rgba, Rml::Vector2i& dimensions, bool& repeat);
+
+/** The size RmlUi lays a texture out at: kit tiles hold two pixels per dp, so they stay sharp at 4K. Everything else
+ * is laid out at its pixel size. */
+Rml::Vector2i LayoutSize(Rml::String const& source, Rml::Vector2i pixels, bool repeat);
 
 /** RmlUi warnings and errors logged since the last reset. */
 int  RmlWarnings();

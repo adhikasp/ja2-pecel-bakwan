@@ -93,6 +93,10 @@ namespace NativeUI
 	 * small windows); screens call it on entry and in Resized. */
 	void SetCompact(Rml::ElementDocument*, char const* rootId, float widthDp = 1500);
 
+	/** The kit's body figure for a merc's build: big and stocky men share the large one, as the original's three
+	 * inventory figures. */
+	char const* DollArt(unsigned char bodyType);
+
 	/** Feeds one keyboard event of the input queue to the documents (RmlUi's own navigation: Tab, arrows,
 	 * Enter/Space on the focused element). Returns true if a document used it. */
 	bool ProcessKey(InputAtom const&);
