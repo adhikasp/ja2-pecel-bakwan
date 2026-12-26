@@ -70,12 +70,15 @@ ja2.expect(move.markerAt and move.markerAt.x > 0, "the marker has a world positi
 local far
 for _, d in ipairs({ { -14, 12 }, { 14, 12 }, { -18, 6 }, { 0, 18 }, { 18, 0 }, { -12, 16 } }) do
 	local ok, x, y = pcall(ja2.gridPos, near(d[1], d[2]))
-	if ok then
+	-- gridPos answers for tiles just past the edge too; a pointer there scrolls the view, and how far
+	-- it scrolls depends on timing, so the enemy below could end up off the screen
+	if ok and x > 20 and x < sw - 20 and y > 20 and y < sh - 20 then
 		c = hover(x, y)
 		if c.mode == "move" and c.path and c.path.beyond then far = c break end
 	end
 end
 if far then
+	ja2.log("a tile beyond this turn's points was found on screen")
 	ja2.expect(far.tone == "warn" and far.why == "next_turn", "a long move is a warning that it goes on next turn")
 	ja2.expect(far.path.solid < far.path.steps, "only the first part of the path is this turn's")
 	ja2.expect(far.path.now == far.apLeft, "this turn pays what the merc has: " .. far.path.now .. " = " .. far.apLeft)
