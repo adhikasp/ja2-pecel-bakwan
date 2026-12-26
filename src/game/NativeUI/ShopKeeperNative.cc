@@ -31,15 +31,15 @@ namespace
 		int qty = 0;
 		int condition = 0;
 		bool active = false, selected = false, repaired = false, has_attachments = false;
-		std::string name, art, price, overlay, owner_face, cls, condition_class;
+		std::string name, art, art_style, price, overlay, owner_face, cls, condition_class;
 		bool operator==(SlotRow const&) const = default;
 		static void Describe(RowFields<SlotRow>& f)
 		{
-			f("i", &SlotRow::i)("qty", &SlotRow::qty)("condition", &SlotRow::condition)
-			 ("active", &SlotRow::active)("selected", &SlotRow::selected)("repaired", &SlotRow::repaired)
-			 ("has_attachments", &SlotRow::has_attachments)("name", &SlotRow::name)("art", &SlotRow::art)
-			 ("price", &SlotRow::price)("overlay", &SlotRow::overlay)("owner_face", &SlotRow::owner_face)
-			 ("cls", &SlotRow::cls)("condition_class", &SlotRow::condition_class);
+			f("i", &SlotRow::i)("qty", &SlotRow::qty)("condition", &SlotRow::condition)("active", &SlotRow::active)(
+				"selected", &SlotRow::selected)("repaired", &SlotRow::repaired)(
+				"has_attachments", &SlotRow::has_attachments)("name", &SlotRow::name)("art", &SlotRow::art)(
+				"art_style", &SlotRow::art_style)("price", &SlotRow::price)("overlay", &SlotRow::overlay)(
+				"owner_face", &SlotRow::owner_face)("cls", &SlotRow::cls)("condition_class", &SlotRow::condition_class);
 		}
 	};
 
@@ -90,12 +90,18 @@ namespace
 			f.Field("can_transact", canTransact);
 			f.Field("has_stock", hasStock); f.Field("has_dealer_offer", hasDealerOffer);
 			f.Field("has_player_offer", hasPlayerOffer); f.Field("has_inventory", hasInventory);
-			f.Field("detail_has", detailHas); f.Field("detail_name", detailName); f.Field("detail_art", detailArt);
+			f.Field("detail_has", detailHas);
+			f.Field("detail_name", detailName);
+			f.Field("detail_art", detailArt);
+			f.Field("detail_art_style", detailArtStyle);
 			f.Field("detail_help", detailHelp); f.Field("detail_price", detailPrice);
 			f.Field("detail_value", detailValue); f.Field("detail_condition", detailCondition);
 			f.Field("detail_condition_class", detailConditionClass); f.Field("detail_overlay", detailOverlay);
 			f.Rows("stock", stock); f.Rows("dealer_offer", dealerOffer);
 			f.Rows("player_offer", playerOffer); f.Rows("inventory", inventory);
+			f.List("stock_blanks", stockBlanks);
+			f.List("dealer_blanks", dealerBlanks);
+			f.List("player_blanks", playerBlanks);
 			for (auto& [k, v] : labels) f.Field(("l_" + k).c_str(), v);
 		}
 
@@ -114,13 +120,36 @@ namespace
 			hasPlayerOffer = v.has_player_offer; hasInventory = v.has_inventory;
 			stock = MakeRows(v.stock); dealerOffer = MakeRows(v.dealer_offer);
 			playerOffer = MakeRows(v.player_offer); inventory = MakeRows(v.inventory);
-			detailHas = v.detail.has; detailName = v.detail.name; detailArt = v.detail.art; detailHelp = v.detail.help;
+			detailHas = v.detail.has;
+			detailName = v.detail.name;
+			detailHelp = v.detail.help;
+			ItemArt const a = ArtOf(v.detail.art, kDetailW, kDetailH);
+			detailArt = a.art;
+			detailArtStyle = a.style;
+			stockBlanks = Blanks(15, stock.size());
+			dealerBlanks = Blanks(12, dealerOffer.size());
+			playerBlanks = Blanks(12, playerOffer.size());
 			detailPrice = v.detail.price; detailValue = v.detail.value; detailCondition = v.detail.condition;
 			detailConditionClass = BucketClass(v.detail.condition_class); detailOverlay = OverlayText(v.detail.overlay);
 			if (Snapshot().ToJson() != before) Changed();
 		}
 
 	private:
+	  // the picture box of a slot and of the detail panel, in dp (.sk-art and .sk-detail-art in shopkeeper.rcss)
+	  static constexpr float kArtW = 116, kArtH = 40, kDetailW = 132, kDetailH = 72;
+
+	  /** The bridge names a picture "item-<id>@2"; here it gets the whole-number scale that fits its box. */
+	  static ItemArt ArtOf(std::string const& name, float const w, float const h)
+	  {
+		  return name.starts_with("item-") ? MakeItemArt(std::atoi(name.c_str() + 5), w, h) : ItemArt{};
+	  }
+
+	  /** The free slots of a tray of @a slots: they are drawn, as on the original table, but do nothing. */
+	  static std::vector<std::string> Blanks(size_t const slots, size_t const used)
+	  {
+		  return std::vector<std::string>(slots > used ? slots - used : 0);
+	  }
+
 		static std::string BucketClass(int const bucket)
 		{
 			return bucket == 2 ? "danger" : bucket == 1 ? "warn" : "ok";
@@ -143,7 +172,13 @@ namespace
 				r.i = s.index; r.qty = s.qty; r.condition = s.condition;
 				r.active = s.active; r.selected = s.selected; r.repaired = s.repaired;
 				r.has_attachments = s.has_attachments;
-				r.name = s.name; r.art = s.art; r.price = s.price; r.overlay = s.overlay; r.owner_face = s.owner_face;
+				r.name = s.name;
+				r.price = s.price;
+				r.overlay = s.overlay;
+				r.owner_face = s.owner_face;
+				ItemArt const a = ArtOf(s.art, kArtW, kArtH);
+				r.art = a.art;
+				r.art_style = a.style;
 				r.condition_class = BucketClass(ShopKeeperModel::ConditionBucket(s.condition));
 				r.cls = ShopKeeperModel::SlotClass(s.active, s.selected, s.repaired, s.overlay);
 				out.push_back(std::move(r));
@@ -158,9 +193,10 @@ namespace
 		bool canPageUp = false, canPageDown = false, canTransact = false;
 		bool hasStock = false, hasDealerOffer = false, hasPlayerOffer = false, hasInventory = false;
 		bool detailHas = false;
-		std::string detailName, detailArt, detailHelp, detailPrice, detailValue, detailCondition;
+		std::string detailName, detailArt, detailArtStyle, detailHelp, detailPrice, detailValue, detailCondition;
 		std::string detailConditionClass, detailOverlay;
 		std::vector<SlotRow> stock, dealerOffer, playerOffer, inventory;
+		std::vector<std::string> stockBlanks, dealerBlanks, playerBlanks;
 		std::map<std::string, std::string> labels;
 	};
 

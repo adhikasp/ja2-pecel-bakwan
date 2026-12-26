@@ -29,6 +29,15 @@ namespace NativeUI
 	/** The image provider of the native UI: "face-<n>" (a merc's big portrait) and the registered sources. */
 	SDL_Surface* ProvideGameImage(std::string const& name);
 
+	/** An item picture and where it goes in its box (inline style). */
+	struct ItemArt
+	{
+		std::string art, style;
+	};
+	/** Item @a id drawn at a whole-number scale, centred in a box of @a boxW x @a boxH dp; the scale steps down (never
+	 * below 1) only when the picture would not fit. Small items (ammo, grenades) stay at their natural size. */
+	ItemArt MakeItemArt(int id, float boxW, float boxH, bool big = false);
+
 	/** The Phase 5 mock pictures: "nitem-<item>", "nitembig-<item>", "sface-<face>", each at "@<k>" times (MockWorld.cc). */
 	void RegisterTacticalMockImages();
 	/** The size of one of those pictures at 1x (0 x 0 if there is none). */

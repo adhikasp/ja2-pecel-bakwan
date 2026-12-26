@@ -6,9 +6,16 @@
 #include "VObject.h"
 #include "ContentManager.h"
 #include "GameInstance.h"
+#include "Interface_Items.h"
+#include "ItemModel.h"
+#include "Item_Types.h"
+#include "ItemSystem.h"
+#include "MapScreenModel.h"
+#include "NativeUI.h"
 
 #include <string_theory/format>
 
+#include <algorithm>
 #include <cstdlib>
 #include <map>
 #include <memory>
@@ -23,6 +30,21 @@ namespace
 		static std::map<std::string, std::function<SDL_Surface*(std::string const&)>> sources;
 		return sources;
 	}
+}
+
+ItemArt MakeItemArt(int const id, float const boxW, float const boxH, bool const big)
+{
+	ItemArt a;
+	ItemModel const* const item = GCM->getItem(UINT16(id), ItemSystem::nothrow);
+	if (!item || id == NOTHING) return a;
+	CSubVObject const g = big ? GetBigInventoryGraphicForItem(item) : GetSmallInventoryGraphicForItem(item);
+	if (!g.first) return a;
+	ETRLEObject const& e = g.first->SubregionProperties(g.second);
+	MapModel::ItemFit const f = MapModel::FitItem(e.usWidth, e.usHeight, boxW, boxH, std::max(0.01f, DpScale()));
+	a.art = std::string(big ? "itembig-" : "item-") + std::to_string(id) + "@" + std::to_string(f.scale);
+	a.style = "width: " + std::to_string(f.w) + "px; height: " + std::to_string(f.h) +
+			  "px; left: " + std::to_string(f.left) + "px; top: " + std::to_string(f.top) + "px;";
+	return a;
 }
 
 SDL_Surface* LoadStiFrame(std::string const& file, int const frame)
