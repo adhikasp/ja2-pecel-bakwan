@@ -56,41 +56,41 @@
 				<div class="sk-grid sk-stockgrid" id="sk.stockgrid">
 					<div class="sk-cell" data-for="s : stock" data-attr-id="'sk.stock[' + s.i + ']'" data-attr-class="'sk-cell ' + s.cls"
 						 data-attr-data-label="s.name" data-event-click="buy(s.i)" title="Click to buy">
-						<div class="sk-art"><img data-if="s.art != ''" data-attr-src="s.art"/></div>
+						<div class="sk-art"><img data-if="s.art != ''" data-attr-src="s.art" data-attr-style="s.art_style"/></div>
 						<span class="sk-name">{{s.name}}</span>
-						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + s.condition_class" data-style-width="s.condition + '%'"></div></div>
+						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + s.condition_class" data-style-height="s.condition + '%'"></div></div>
 						<span class="sk-price mono" data-if="s.price != ''">{{s.price}}</span>
 						<span class="sk-qty mono" data-if="s.qty > 1">x{{s.qty}}</span>
 						<span class="sk-ov" data-if="s.overlay != ''">{{s.overlay}}</span>
 					</div>
+					<div class="sk-cell is-blank audit-skip" data-for="b : stock_blanks"></div>
 				</div>
-				<div class="sk-empty" data-if="!has_stock">{{l_no_items}}</div>
 
 				<header class="sk-title" id="sk.dealertitle"><span class="t">{{l_dealer_offer}}</span><span class="tot mono">{{l_total_cost}} <b id="sk.dealercost">{{total_cost}}</b></span></header>
 				<div class="sk-grid sk-offergrid" id="sk.dealergrid">
 					<div class="sk-cell trade" data-for="d : dealer_offer" data-attr-id="'sk.dealer[' + d.i + ']'" data-attr-class="'sk-cell trade ' + d.cls"
 						 data-attr-data-label="d.name" data-event-click="unbuy(d.i)" title="Click to take it back">
-						<div class="sk-art"><img data-if="d.art != ''" data-attr-src="d.art"/></div>
+						<div class="sk-art"><img data-if="d.art != ''" data-attr-src="d.art" data-attr-style="d.art_style"/></div>
 						<span class="sk-name">{{d.name}}</span>
-						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + d.condition_class" data-style-width="d.condition + '%'"></div></div>
+						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + d.condition_class" data-style-height="d.condition + '%'"></div></div>
 						<span class="sk-price mono" data-if="d.price != ''">{{d.price}}</span>
 						<span class="sk-ov" data-if="d.overlay != ''">{{d.overlay}}</span>
 					</div>
+					<div class="sk-cell is-blank audit-skip" data-for="b : dealer_blanks"></div>
 				</div>
-				<div class="sk-empty" data-if="!has_dealer_offer">{{l_no_items}}</div>
 
 				<header class="sk-title" id="sk.playertitle"><span class="t">{{l_your_offer}}</span><span class="tot mono">{{l_total_value}} <b id="sk.playervalue">{{total_value}}</b></span></header>
 				<div class="sk-grid sk-offergrid" id="sk.playergrid">
 					<div class="sk-cell trade" data-for="p : player_offer" data-attr-id="'sk.player[' + p.i + ']'" data-attr-class="'sk-cell trade ' + p.cls"
 						 data-attr-data-label="p.name" data-event-click="takeback(p.i)" title="Click to take it back">
-						<div class="sk-art"><img data-if="p.art != ''" data-attr-src="p.art"/></div>
+						<div class="sk-art"><img data-if="p.art != ''" data-attr-src="p.art" data-attr-style="p.art_style"/></div>
 						<span class="sk-name">{{p.name}}</span>
-						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + p.condition_class" data-style-width="p.condition + '%'"></div></div>
+						<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + p.condition_class" data-style-height="p.condition + '%'"></div></div>
 						<span class="sk-price mono" data-if="p.price != ''">{{p.price}}</span>
 						<span class="sk-ov" data-if="p.overlay != ''">{{p.overlay}}</span>
 					</div>
+					<div class="sk-cell is-blank audit-skip" data-for="b : player_blanks"></div>
 				</div>
-				<div class="sk-empty" data-if="!has_player_offer">{{l_no_items}}</div>
 			</section>
 		</div>
 
@@ -104,9 +104,9 @@
 			<div class="sk-invgrid" id="sk.invgrid">
 				<div class="sk-cell inv" data-for="i : inventory" data-attr-id="'sk.inv[' + i.i + ']'" data-attr-class="'sk-cell inv ' + i.cls"
 					 data-attr-data-label="i.name" data-event-click="sell(i.i)" title="Click to offer it to the dealer">
-					<div class="sk-art"><img data-if="i.art != ''" data-attr-src="i.art"/></div>
+					<div class="sk-art"><img data-if="i.art != ''" data-attr-src="i.art" data-attr-style="i.art_style"/></div>
 					<span class="sk-name">{{i.name}}</span>
-					<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + i.condition_class" data-style-width="i.condition + '%'"></div></div>
+					<div class="sk-bar"><div class="fill" data-attr-class="'fill ' + i.condition_class" data-style-height="i.condition + '%'"></div></div>
 					<span class="sk-price mono" data-if="i.price != ''">{{i.price}}</span>
 				</div>
 			</div>
@@ -114,7 +114,7 @@
 
 			<!-- comparison / detail -->
 			<div class="sk-detail" data-if="detail_has" id="sk.detail">
-				<div class="sk-detail-art"><img data-attr-src="detail_art"/></div>
+				<div class="sk-detail-art"><img data-attr-src="detail_art" data-attr-style="detail_art_style"/></div>
 				<div class="sk-detail-main">
 					<div class="sk-detail-head">
 						<span class="n" id="sk.detailname">{{detail_name}}</span>

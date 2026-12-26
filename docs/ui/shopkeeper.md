@@ -121,7 +121,12 @@ legacy tactical inventory panel). Layout, 1920×1080 dp reference, built from th
 └───────────────────────────────────────────────────────┴───────────────────────────────┘
 ```
 
-- Stock cells: item picture, name, condition bar, quantity, attachment marker, unit price (or repair ETA for a
+- Every slot of the legacy table is always drawn, in three slate trays let into the wood: 15 for the stock (5 × 3)
+  and 12 for each offer (6 × 2). A free slot is a dark cell that does nothing. The trays share the free height and
+  scroll on their own when the UI scale leaves too little of it.
+- Item pictures are drawn at a whole-number scale (`MakeItemArt()`, shared with the map screen), so their pixels stay
+  even.
+- Stock cells: item picture, name, condition as an upright bar on the left edge, quantity, attachment marker, unit price (or repair ETA for a
   repairman), and the selected/repaired/jammed states.
 - Offer cells: the same, with the purchase/repair cost or the dealer's buying price.
 - The current merc's inventory is a bottom strip; a click offers the pocket (the legacy hatches it out).

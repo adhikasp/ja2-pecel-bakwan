@@ -85,24 +85,9 @@ namespace NativeUI
 namespace
 {
 	std::string S(ST::string const& s) { return s.to_std_string(); }
-	std::string Pct(double v) { return ST::format("{.4f}%", v).to_std_string(); }
-	std::string Px(int v) { return std::to_string(v) + "px"; }
-
-	struct ItemArt { std::string art, style; };
-	/** Item @a id drawn at a whole-number scale, centred in a box of @a boxW x @a boxH dp; the scale steps down (never
-	 * below 1) only when the picture would not fit. Small items (ammo, grenades) stay at their natural size. */
-	ItemArt MakeItemArt(UINT16 const id, float const boxW, float const boxH, bool const big = false)
+	std::string Pct(double v)
 	{
-		ItemArt a;
-		ItemModel const* const item = GCM->getItem(id, ItemSystem::nothrow);
-		if (!item || id == NOTHING) return a;
-		CSubVObject const g = big ? GetBigInventoryGraphicForItem(item) : GetSmallInventoryGraphicForItem(item);
-		if (!g.first) return a;
-		ETRLEObject const& e = g.first->SubregionProperties(g.second);
-		MapModel::ItemFit const f = MapModel::FitItem(e.usWidth, e.usHeight, boxW, boxH, std::max(0.01f, DpScale()));
-		a.art = std::string(big ? "itembig-" : "item-") + std::to_string(id) + "@" + std::to_string(f.scale);
-		a.style = "width: " + Px(f.w) + "; height: " + Px(f.h) + "; left: " + Px(f.left) + "; top: " + Px(f.top) + ";";
-		return a;
+		return ST::format("{.4f}%", v).to_std_string();
 	}
 
 	char const* AssignmentIcon(SOLDIERTYPE const& s)
