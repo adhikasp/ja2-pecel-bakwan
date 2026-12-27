@@ -37,6 +37,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <chrono>
 #include <filesystem>
 #include <map>
 
@@ -382,20 +383,45 @@ void Wait(unsigned const ms)
 	while (ElapsedMs() < until) Step();
 }
 
+namespace
+{
+[[noreturn]] void ThrowTimeout(unsigned const timeoutMs, std::string const& what, bool const wallClock = false)
+{
+	std::string msg = ST::format("timed out {} {} ms waiting for {} (screen: {})",
+								 wallClock ? "on the wall clock, before" : "after", timeoutMs, what, ScreenName())
+						  .to_std_string();
+	// The usual reason for being stuck is a message box nobody answered.
+	std::string const box = MessageBoxText();
+	if (!box.empty()) msg += "; a message box is open: \"" + box + "\"";
+	throw TimeoutError(msg);
+}
+
+Element FromNative(NativeUI::ElementInfo const& n, int const id)
+{
+	Element e;
+	e.id = id;
+	e.kind = "native";
+	e.nativeId = n.id;
+	e.rect = { n.x, n.y, n.w, n.h };
+	e.label = n.label;
+	e.text = n.text;
+	e.help = n.help;
+	e.name = n.role;
+	e.enabled = n.enabled;
+	e.clickable = n.clickable;
+	e.focused = n.focused;
+	e.coveredBy = n.coveredBy;
+	e.priority = 1000;
+	return e;
+}
+}
+
 void WaitUntil(std::function<bool()> const& predicate, unsigned const timeoutMs, std::string const& what)
 {
 	uint64_t const deadline = ElapsedMs() + timeoutMs;
 	while (!predicate())
 	{
-		if (ElapsedMs() >= deadline)
-		{
-			std::string msg = ST::format("timed out after {} ms waiting for {} (screen: {})",
-				timeoutMs, what, ScreenName()).to_std_string();
-			// The usual reason for being stuck is a message box nobody answered.
-			std::string const box = MessageBoxText();
-			if (!box.empty()) msg += "; a message box is open: \"" + box + "\"";
-			throw TimeoutError(msg);
-		}
+		if (ElapsedMs() >= deadline) ThrowTimeout(timeoutMs, what);
 		Step();
 	}
 }
@@ -585,23 +611,7 @@ std::vector<Element> Elements()
 	std::vector<Element> out;
 	int id = 0;
 	// Native elements first: they are drawn over the legacy screen
-	for (NativeUI::ElementInfo const& n : NativeUI::Elements())
-	{
-		Element e;
-		e.id        = id++;
-		e.kind      = "native";
-		e.nativeId  = n.id;
-		e.rect      = { n.x, n.y, n.w, n.h };
-		e.label     = n.label;
-		e.text      = n.text;
-		e.help      = n.help;
-		e.name      = n.role;
-		e.enabled   = n.enabled;
-		e.clickable = n.clickable;
-		e.focused   = n.focused;
-		e.priority  = 1000;
-		out.push_back(std::move(e));
-	}
+	for (NativeUI::ElementInfo const& n : NativeUI::Elements()) out.push_back(FromNative(n, id++));
 	bool const nativeOnTop = NativeUI::CapturesMouse();
 	MSYS_ForEachRegion([&](MOUSE_REGION const& r) {
 		Element e;
@@ -691,10 +701,11 @@ std::optional<Target> Find(Locator const& loc)
 	if (loc.point) return Target{ *loc.point, loc.Describe(), std::nullopt };
 	if (!loc.id.empty())
 	{
-		// by id: native elements, exact
-		for (Element const& e : Elements())
+		// by id: native elements, exact. This is asked on every frame of a wait, so it neither composes the frame nor
+		// describes the whole screen, as Elements() does (issue #466: a missing button held the map up for minutes).
+		for (NativeUI::ElementInfo const& n : NativeUI::ElementsWithId(loc.id))
 		{
-			if (e.kind != "native" || e.nativeId != loc.id) continue;
+			Element const e = FromNative(n, 0);
 			if (loc.within && !Contains(*loc.within, e.Center())) continue;
 			std::string const desc = ST::format("native #{} \"{}\" at ({}, {}, {}x{})",
 				e.nativeId, e.label, e.rect.x, e.rect.y, e.rect.w, e.rect.h).to_std_string();
@@ -797,12 +808,35 @@ std::vector<std::string> LayoutProblems()
 
 Target Resolve(Locator const& loc, unsigned const timeoutMs)
 {
-	std::optional<Target> t;
-	WaitUntil([&] {
-		t = Find(loc);
-		return t && (!t->element || t->element->enabled);
-	}, timeoutMs, loc.Describe());
-	return *t;
+	// The timeout counts virtual time, so that a run gives the same result on a slow machine. A frame can cost far
+	// more than it stands for, though, and the caller waits on the wall clock: give up there too, well past any
+	// honest wait.
+	auto const wallLimit = std::max(std::chrono::milliseconds(timeoutMs) * 3, std::chrono::milliseconds(30'000));
+	auto const start = std::chrono::steady_clock::now();
+	uint64_t const deadline = ElapsedMs() + timeoutMs;
+	// A search by text reads the whole composed frame. Look on every frame while an answer is likely, then less often.
+	constexpr unsigned EAGER_FRAMES = 30;
+	constexpr unsigned LAZY_INTERVAL = 8;
+	for (unsigned frame = 0;; ++frame)
+	{
+		bool const late = ElapsedMs() >= deadline;
+		bool const tooSlow = std::chrono::steady_clock::now() - start >= wallLimit;
+		if (late || tooSlow || !loc.id.empty() || frame < EAGER_FRAMES || frame % LAZY_INTERVAL == 0)
+		{
+			std::optional<Target> t = Find(loc);
+			if (t && (!t->element || (t->element->enabled && t->element->coveredBy.empty()))) return *t;
+			if (late || tooSlow)
+			{
+				std::string what = loc.Describe();
+				if (t && !t->element->enabled)
+					what += ", which is there but disabled";
+				else if (t)
+					what += ", which is covered by " + t->element->coveredBy;
+				ThrowTimeout(timeoutMs, what, tooSlow && !late);
+			}
+		}
+		Step();
+	}
 }
 
 

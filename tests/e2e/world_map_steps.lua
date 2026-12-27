@@ -77,6 +77,18 @@ ja2.expect(worldmap.vm().pb_open, "the native pre-battle panel is up")
 ja2.expect(worldmap.vm().pb_sector:find("B9") ~= nil, "the panel names B9 (" .. worldmap.vm().pb_sector .. ")")
 shots.take("world_map_encounter.png")
 
+-- The panel covers the map: a click on what lies under it is refused, within its timeout and with the reason (issue
+-- #466), and travelling stops with the panel as its reason instead of clicking the map.
+local function refused(locator, reason)
+	local ok, err = pcall(ja2.click, locator, { timeout = 500 })
+	ja2.expect(not ok and tostring(err):find(reason, 1, true), "the click is refused as \"" .. reason .. "\" (" .. tostring(err) .. ")")
+end
+refused(id("map.sector[B9]"), "which is covered by")
+refused(id("map.tactical"), "which is there but disabled")
+refused(id("map.no_such_button"), 'waiting for id "map.no_such_button"')
+local report = worldmap.travel("Barry", "A10")
+ja2.expect(report.reason == "battle", "travelling stops at the pre-battle panel (" .. tostring(report.reason) .. ")")
+
 -- 4. Avoid it: retreat; the squad leaves B9 for friendly ground and no battle starts.
 -- The retreat picks the first passable neighbouring sector (not necessarily the one it
 -- came from), so the assertion is that it left B9 and landed somewhere ours.
