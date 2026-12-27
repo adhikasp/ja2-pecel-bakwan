@@ -571,7 +571,7 @@ namespace
 		void ReadAvailability(SOLDIERTYPE const& s)
 		{
 			int const host = HostPos(s);
-			canMag = host >= 0 && FindAmmoToReload(&s, INT8(host), NO_SLOT) != NO_SLOT;
+			canMag = host >= 0 && FindAmmoToReload(&s, INT8(host), NO_SLOT, ReloadAim::Swap) != NO_SLOT;
 
 			canAmmo = false;
 			if (host >= 0)
@@ -811,7 +811,11 @@ namespace
 			if (!s) return;
 			if (what == "mag")
 			{
-				if (AutoReload(s)) { hint = Str("lo.quick.mag_done"); hintCls = "ok"; }
+				if (AutoReload(s, ReloadAim::Swap))
+				{
+					hint = Str("lo.quick.mag_done");
+					hintCls = "ok";
+				}
 				else { hint = Str("lo.quick.no_mag"); hintCls = "warn"; }
 			}
 			else if (what == "ammo")
