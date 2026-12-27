@@ -8,8 +8,11 @@
 #include "InventoryAdapter.h"
 #include "ItemModel.h"
 #include "Items.h"
+#include "JAScreens.h"
+#include "MapScreen.h"
 #include "Overhead.h"
 #include "ScenarioItems.h"
+#include "ScreenIDs.h"
 #include "Soldier_Control.h"
 #include "Squads.h"
 
@@ -45,6 +48,16 @@ void ShowPanelFor(SOLDIERTYPE* const s)
 {
 	if (gsCurInterfacePanel != SM_PANEL) SetCurrentInterfacePanel(SM_PANEL);
 	if (gpSMCurrentMerc != s) SetSMPanelCurrentMerc(s);
+}
+
+/** The pockets are the tactical panel's (a shop shows the same ones). On another screen a click there is nothing a
+ *  player could do, and what it picked up would be left in the hand. */
+void NeedPockets(std::string const& op)
+{
+	if (!fInMapMode && (guiCurrentScreen == GAME_SCREEN || guiCurrentScreen == SHOPKEEPER_SCREEN)) return;
+	throw std::runtime_error("ja2.inventoryOp(\"" + op +
+							 "\"): the pockets are not on this screen; "
+							 "go to the tactical screen or a shop (on the strategic map, click map.inv.slot[N])");
 }
 
 std::string MercName(int const id)
@@ -152,6 +165,7 @@ sol::table InventoryOp(sol::state& L, std::string const& op, sol::optional<sol::
 
 	if (op == "click")
 	{
+		NeedPockets(op);
 		SOLDIERTYPE* const s = FindMerc(text("merc"));
 		// the pockets are the single-merc panel's: it shows the merc a click lands on, as a player's would
 		ShowPanelFor(s);
@@ -183,6 +197,7 @@ sol::table InventoryOp(sol::state& L, std::string const& op, sol::optional<sol::
 	}
 	if (op == "move")
 	{
+		NeedPockets(op);
 		SOLDIERTYPE* const s = FindMerc(text("merc"));
 		int const from = num("from", -1), to = num("to", -1);
 		if (from < 0 || from >= NUM_INV_SLOTS || to < 0 || to >= NUM_INV_SLOTS)
@@ -212,6 +227,7 @@ sol::table InventoryOp(sol::state& L, std::string const& op, sol::optional<sol::
 	if (op == "plan_slot")
 	{
 		// what putting the hand down in a pocket would do, without doing it: { ok, kind, why, apFrom, apTo }
+		NeedPockets(op);
 		SOLDIERTYPE* const s = FindMerc(text("merc"));
 		ShowPanelFor(s);
 		SlotDrop const d = InventorySlotDrop(s, num("slot", -1));

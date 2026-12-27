@@ -667,6 +667,7 @@ if (WITH_UNITTESTS)
             "ground_text=tactical,mapscreen,automation"
             "intro_parity=nativeui"
             "inventory_core=equipment,tactical"
+            "inventory_screens=equipment,tactical,mapscreen,automation"
             "laptop_parity=laptop"
             "laptop_tour=laptop"
             "legacy_script=automation"

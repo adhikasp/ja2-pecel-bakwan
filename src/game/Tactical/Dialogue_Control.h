@@ -205,7 +205,9 @@ void DialogueAdvanceSpeech(void);
 
 BOOLEAN DialogueQueueIsEmpty(void);
 BOOLEAN DialogueQueueIsEmptyAndNobodyIsTalking(void);
-
+// True while dialogue is still moving by itself. A paused queue (the map's update box is up) is not: it waits
+// for the player.
+bool DialogueInFlight();
 
 // set up and shutdown static external NPC faces
 void PreloadExternalNPCFaces();

@@ -1470,7 +1470,7 @@ INT8 GetAPsToReloadGunWithAmmo( OBJECTTYPE * pGun, OBJECTTYPE * pAmmo )
 INT8 GetAPsToAutoReload( SOLDIERTYPE * pSoldier )
 {
 	OBJECTTYPE *pObj;
-	INT8 bSlot, bSlot2, bExcludeSlot;
+	INT8 bSlot, bSlot2;
 	INT8 bAPCost  = 0;
 	INT8 bAPCost2 = 0;
 
@@ -1480,41 +1480,22 @@ INT8 GetAPsToAutoReload( SOLDIERTYPE * pSoldier )
 	if (GCM->getItem(pObj->usItem)->getItemClass() == IC_GUN || GCM->getItem(pObj->usItem)->getItemClass() == IC_LAUNCHER)
 	{
 		bSlot = FindAmmoToReload( pSoldier, HANDPOS, NO_SLOT );
-		if (bSlot == NO_SLOT)
+		if (bSlot != NO_SLOT)
 		{
-			// we would not reload
-			return( 0 );
+			// we would reload using this ammo!
+			bAPCost += GetAPsToReloadGunWithAmmo(pObj, &(pSoldier->inv[bSlot]));
 		}
 
-		// we would reload using this ammo!
-		bAPCost += GetAPsToReloadGunWithAmmo( pObj, &(pSoldier->inv[bSlot] ) );
 		// if we are valid for two-pistol shooting (reloading) and we have enough APs still
 		// then we would do a reload of both guns!
 		if ( IsValidSecondHandShotForReloadingPurposes( pSoldier ) )
 		{
 			pObj = &(pSoldier->inv[SECONDHANDPOS]);
-			bExcludeSlot = NO_SLOT;
-			bSlot2 = NO_SLOT;
 
-			// if the ammo for the first gun is the same we have to do special checks
-			if ( ValidAmmoType( pObj->usItem, pSoldier->inv[ bSlot ].usItem ) )
-			{
-				if ( pSoldier->inv[ bSlot ].ubNumberOfObjects == 1 )
-				{
-					// we must not consider this slot for reloading!
-					bExcludeSlot = bSlot;
-				}
-				else
-				{
-					// we can reload the 2nd gun from the same pocket!
-					bSlot2 = bSlot;
-				}
-			}
-
-			if (bSlot2 == NO_SLOT)
-			{
-				bSlot2 = FindAmmoToReload( pSoldier, SECONDHANDPOS, bExcludeSlot );
-			}
+			// the first gun may already have taken the only magazine of its pocket
+			INT8 const bExcludeSlot =
+				bSlot != NO_SLOT && pSoldier->inv[bSlot].ubNumberOfObjects == 1 ? bSlot : INT8(NO_SLOT);
+			bSlot2 = FindAmmoToReload(pSoldier, SECONDHANDPOS, bExcludeSlot);
 
 			if (bSlot2 != NO_SLOT)
 			{
