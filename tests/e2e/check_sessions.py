@@ -142,6 +142,18 @@ def main() -> int:
             assert not (root_a / "ghost" / "session.json").exists(), "stop --all reaps sessions of dead pids"
             assert screen(root_b, name_b) == "MAINMENU_SCREEN", "stop --all stays inside its worktree root"
 
+            # --- a restart keeps the session's saved games, unless told not to ---
+            save = root_a / "alpha" / "home" / "SavedGames" / "Kept.sav"
+            save.parent.mkdir(parents=True, exist_ok=True)
+            save.write_bytes(b"a saved game")
+            assert "kept 1 saved game" in ja2ctl(root_a, "alpha", "start"), "start says what it keeps"
+            assert save.read_bytes() == b"a saved game", "a restart keeps the saved games"
+            ja2ctl(root_a, "alpha", "stop")
+            ja2ctl(root_a, "alpha", "start", "--fresh")
+            assert not save.exists(), "--fresh starts with an empty home"
+            ja2ctl(root_a, "alpha", "eval", f'ja2.log("{marker_a}")')
+            ja2ctl(root_a, "alpha", "stop")
+
             stale_session(root_b, "zombie2")
             ja2ctl(root_b, None, "stop", "--all")
             assert not (root_b / "zombie2" / "session.json").exists(), "stop --all reaps sessions of dead pids"

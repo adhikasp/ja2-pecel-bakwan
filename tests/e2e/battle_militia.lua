@@ -167,7 +167,7 @@ while battle.tactical().inCombat and #battle.enemies() > 0 and rounds < 12 do
 	local enemy_grids_before = grids_of(enemy_before)
 
 	if battle.tactical().ourTurn then
-		battle.endTurn()
+		battle.endTurn{ answer = true }
 	else
 		battle.settle()
 	end

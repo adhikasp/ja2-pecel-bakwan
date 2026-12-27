@@ -16,6 +16,9 @@ enum
 extern BOOLEAN									gfContractRenewalSquenceOn;
 extern BOOLEAN									gfInContractMenuFromRenewSequence;
 
+/** The contract box is up because the game offers a renewal, with the clock locked until it is answered: only a line of
+ * the box may close it (anything else would leave the clock locked with nothing left to answer, issue #451). */
+bool ContractOfferNeedsAnswer();
 
 /*
 

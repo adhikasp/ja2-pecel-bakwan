@@ -143,6 +143,18 @@ void ApplyStats(SOLDIERTYPE& s, sol::table const& t)
 		s.bLife    = INT8(health);
 		s.bBleeding = 0;
 	}
+	// A merc staged wounded: { life = 60 } leaves the lost life bandaged, { bleeding = 15 } of it still open
+	// (what ja2.state() reads back as "bleeding" and "bandaged").
+	int life;
+	sol::object const lifeObj = t["life"];
+	if (AsInt(lifeObj, life))
+	{
+		s.bLife = INT8(std::clamp<int>(life, 1, s.bLifeMax));
+		s.bBleeding = 0;
+	}
+	int bleeding;
+	sol::object const bleedingObj = t["bleeding"];
+	if (AsInt(bleedingObj, bleeding)) s.bBleeding = INT8(std::clamp<int>(bleeding, 0, s.bLifeMax - s.bLife));
 	s.bBreathMax = 100;
 	s.bBreath    = 100;
 }

@@ -54,6 +54,11 @@ end
 -- Close the first-visit help overlay (ticking "don't show again") if it is up.
 function campaign.dismissHelp()
 	ja2.waitIdle()
+	if ja2.exists{id = "map.help.close"} then -- the native map's own box
+		ja2.click{id = "map.help.close"}
+		ja2.waitIdle()
+		return true
+	end
 	if not ja2.exists{text = "Close help", exact = true} then return false end
 	if ja2.exists("Don't show me this type of help anymore") then
 		ja2.click("Don't show me this type of help anymore")

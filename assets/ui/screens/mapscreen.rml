@@ -261,7 +261,7 @@
 			<span class="lead">{{modal_lead}}</span>
 			<div data-for="r : modal_rows" data-attr-class="r.cls" data-attr-id="'map.contract.line[' + r.line + ']'" data-event-click="menu_pick(r.box, r.line)" data-event-mouseover="menu_hover(r.box, r.line)"><img class="icon" data-attr-src="r.kind == 'dismiss' ? 'icon-exit-sector' : 'icon-contract'"/><div class="l"><span class="a">{{r.label}}</span><span class="b" data-if="r.sub != ''">{{r.sub}}</span></div><span class="p" data-if="r.price != ''">{{r.price}}</span></div>
 		</div>
-		<div class="modal-foot"><button class="btn btn-ghost" id="map.contract.cancel" data-label="Cancel" data-event-click="menu_pick(modal_box, modal_cancel)"><span class="label">{{l_cancel}}</span><span class="kbd">Esc</span></button></div>
+		<div class="modal-foot"><button class="btn btn-ghost" id="map.contract.cancel" data-label="Cancel" data-event-click="menu_pick(modal_box, modal_cancel)"><span class="label">{{l_cancel}}</span><span class="kbd" data-if="modal_esc">Esc</span></button></div>
 	</div>
 	<div class="modal audit-over" id="map.move" data-if="modal == 'move'" style="left: 50%; top: 50%; width: 480dp; margin-left: -240dp; margin-top: -270dp;">
 		<div class="modal-head"><img class="icon status" src="icon-merc-moving"/><span class="title">{{modal_title}}</span></div>

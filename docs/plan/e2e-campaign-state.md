@@ -111,9 +111,10 @@ Semantics:
 - Staging also **rebases the strategic event queue on the staged clock**: a new game starts
   on day 1, and every event scheduled before the staged "now" would otherwise fire at once
   when the clock next runs — replaying days of missed hourly updates, each of which
-  fatigues every merc to the floor. Periodic and daily events keep their cadence from the
-  staged now; one-shot events that were missed are dropped. The spec states where the
-  campaign is, it does not replay how it got there.
+  fatigues every merc to the floor. Daily events move by whole days and keep their hour,
+  periodic ones keep their cadence from the staged now; one-shot events that were missed
+  are dropped. A staged merc's contract ends `contract_days_left` days after the staged
+  clock. The spec states where the campaign is, it does not replay how it got there.
 
 ### Reading it back
 
@@ -151,14 +152,16 @@ The map screen itself is driven through its element ids by `tests/e2e/lib/worldm
 take input without the landing flow), `plot(name, sector)` plots and confirms a route,
 `waitLanded` runs the clock until the squad arrives, `assign(name, ...)` walks the
 assignment menus, `resume` keeps the clock at full compression (the map starts paused and
-events stop time), and `runHours(h)` runs the clock for h game hours, dismissing the boxes
-that pop up on the way.
+events stop time), and `runHours(h)` runs the clock for h game hours. `runHours` and
+`travel` stop when something happens and return the reason and what changed;
+`runHours(h, {stop = false})` dismisses the boxes that pop up on the way instead
+([automation.md](../automation.md#passing-time-on-the-map)).
 
 `ja2.state()` grew the readings those steps assert on:
 
 - `mercs[]`: `betweenSectors` (a strategic move is in progress), `path` (the plotted route
-  as sector codes), `energy` / `energyMax` (rest and fatigue) and `vehicle` (the vehicle a
-  merc is aboard).
+  as sector codes), `energy` / `energyMax` (rest and fatigue), `bleeding` / `bandaged` /
+  `medkits` (wounds and first aid) and `vehicle` (the vehicle a merc is aboard).
 - `vehicles[]`: `name`, `sector`, `destination`, `betweenSectors`, `passengers`,
   `helicopter` and `airborne` — the helicopter's flight as data.
 - `preBattle`: `active`, `sector`, `enemyCount`, `canEnter`, `canRetreat`, `canAuto` — the

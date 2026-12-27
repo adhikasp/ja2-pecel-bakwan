@@ -3,7 +3,12 @@
 -- back through the native tactical HUD (ja2.viewModel("tactical")) and ja2.state().
 -- Load with: local battle = require("lib.battle")
 
+local changes = require("lib.changes")
+
 local battle = {}
+
+-- Set by battle.usePlayerView: read the enemies from ja2.playerView() only.
+local player_view = false
 
 local WORLD_COLS = 160
 
@@ -12,6 +17,7 @@ local function tile_distance(a, b)
 	local bx, by = b % WORLD_COLS, math.floor(b / WORLD_COLS)
 	return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
 end
+battle.distance = tile_distance
 
 -- Wait the game out, answering a modal box if one comes up. In combat the enemy can
 -- offer to let the player surrender, and at the start of a turn a wounded merc with a
@@ -59,8 +65,21 @@ function battle.report()
 	return ja2.battleReport()
 end
 
--- The enemies still standing in the sector, in state order.
+-- Make every helper here see only the enemies the player sees (issue #458). A playtest turns this on
+-- first; a test that checks the game itself leaves it off and reads the full list. With it on,
+-- battle.enemies(), byGrid, inSight and nearest hold the enemies in sight now, as ja2.playerView()
+-- gives them: `health` is the word the HUD shows, and there is no `life`, `ap` or `los`.
+-- battle.remembered() has the places where enemies were last seen or heard.
+function battle.usePlayerView(on)
+	player_view = on ~= false
+end
+
+-- Where the player remembers an enemy he does not see now: { gridNo, level, how, turnsAgo, ... }.
+function battle.remembered() return ja2.playerView().remembered end
+
+-- The enemies still standing in the sector, in state order (in player view: those in sight).
 function battle.enemies()
+	if player_view then return ja2.playerView().inSight end
 	local out = {}
 	for _, e in ipairs(ja2.state().tactical.enemies or {}) do
 		if not e.dead then out[#out + 1] = e end
@@ -95,6 +114,7 @@ end
 
 -- The living enemies the team currently has an unobstructed line of sight to.
 function battle.inSight()
+	if player_view then return battle.enemies() end
 	local out = {}
 	for _, e in ipairs(battle.enemies()) do
 		if e.los then out[#out + 1] = e end
@@ -157,11 +177,18 @@ function battle.nearest(i)
 	local fallback, fallbackD = nil, math.huge
 	for e, enemy in ipairs(battle.enemies()) do
 		local d = tile_distance(merc.gridNo, enemy.gridNo)
-		if enemy.los and d < bestD then best, bestD = e, d end
+		if (enemy.los or player_view) and d < bestD then best, bestD = e, d end
 		if d < fallbackD then fallback, fallbackD = e, d end
 	end
 	return best or fallback
 end
+
+-- How hurt an enemy is, as far as this script may know: life points, or in player view the HUD's word.
+local function condition(enemy)
+	if not enemy then return nil end
+	return player_view and enemy.health or enemy.life
+end
+battle.condition = condition
 
 -- A shot can be split across two orders: the first turns the merc to face a target that
 -- is off his facing, the second actually fires. Order it again if the first only turned.
@@ -170,24 +197,31 @@ local function fire_and_wait(grid, sel, ammo_before, before)
 		ja2.debug("fire", grid)
 		ja2.step(2) -- the order is queued as an event; step it in before waiting it out
 		battle.waitShot()
-		local after = battle.byGrid(grid)
+		local after = condition(battle.byGrid(grid))
 		local ammo_now = sel and battle.card(sel) and battle.card(sel).ammo or ""
-		if after == nil or after.life < before or ammo_now ~= ammo_before then
-			return { before = before, after = after and after.life or 0,
-				hit = after == nil or after.life < before, ordered = true }
+		if player_view then
+			-- Not on his tile any more says nothing about whether he is dead: after is nil then.
+			if after ~= before or ammo_now ~= ammo_before then
+				return { before = before, after = after, hit = after ~= nil and after ~= before,
+					inSight = after ~= nil, ordered = true }
+			end
+		elseif after == nil or after < before or ammo_now ~= ammo_before then
+			return { before = before, after = after or 0,
+				hit = after == nil or after < before, ordered = true }
 		end
 	end
 	return { before = before, after = before, hit = false, ordered = false }
 end
 
 -- Order the selected merc to shoot at enemy @a index (1-based in battle.enemies()).
--- Waits out the shot; returns { before, after, hit, ordered } for that enemy's life.
+-- Waits out the shot; returns { before, after, hit, ordered } for that enemy's life (in player view:
+-- for the HUD's word for his health, with `inSight` = false when he is not to be seen there any more).
 function battle.fireAt(index)
 	local enemy = battle.enemies()[index]
 	ja2.expect(enemy, "there is an enemy " .. index .. " to shoot at")
 	local sel = battle.selected()
 	local ammo = sel and battle.card(sel) and battle.card(sel).ammo or ""
-	return fire_and_wait(enemy.gridNo, sel, ammo, enemy.life)
+	return fire_and_wait(enemy.gridNo, sel, ammo, condition(enemy))
 end
 
 -- Order the selected merc to shoot at a tile (there may be no enemy on it). Waits the shot
@@ -196,21 +230,60 @@ function battle.fireAtGrid(grid)
 	local enemy = battle.byGrid(grid)
 	local sel = battle.selected()
 	local ammo = sel and battle.card(sel) and battle.card(sel).ammo or ""
-	return fire_and_wait(grid, sel, ammo, enemy and enemy.life or 0)
+	return fire_and_wait(grid, sel, ammo, condition(enemy) or (not player_view and 0 or nil))
 end
 
--- Click the native End Turn button and wait out the enemy turn.
-function battle.endTurn()
+-- Click the native End Turn button and play on until the player has something to do (issue #457).
+-- Returns a report { reason, changes, text }:
+--
+--     your_turn    the next player turn began
+--     interrupt    one of ours interrupts the enemy: act, then end the turn again
+--     message_box  a box waits for an answer; `text` is its question, and it is still up
+--     combat_over  the fight ended
+--     screen       the game left the tactical screen; `text` is the screen's name
+--     enemy_turn   the other side still has not finished
+--
+-- `changes` lists what happened meanwhile (lib/changes.lua). Out of combat, or when it is not our turn, it
+-- does nothing and returns false and why. A script that only wants the time to pass gives
+-- { answer = true }: boxes are then answered as battle.settle() does.
+function battle.endTurn(opts)
+	opts = opts or {}
 	local t = battle.tactical()
-	if not t.inCombat or not t.ourTurn then return false end
+	if not t.inCombat then return false, "not in combat" end
+	if not t.ourTurn then return false, "not our turn" end
+	if ja2.state().messageBox and not opts.answer then return false, "a message box is up: " .. ja2.state().messageBoxText end
+	local before = changes.snapshot()
+	local wait = opts.answer and battle.settle or ja2.waitIdle
+
 	ja2.click{ id = "tac.endturn" }
-	battle.settle(300000)
-	return true
+	wait(300000)
+	-- Between two sides' turns the game can be idle for a moment.
+	for _ = 1, 30 do
+		local s = ja2.state()
+		if s.messageBox or s.screen ~= "GAME_SCREEN" or not s.tactical.inCombat or s.tactical.ourTurn then break end
+		ja2.step(10)
+		wait(300000)
+	end
+
+	local s = ja2.state()
+	local report = { changes = changes.diff(before) }
+	if s.messageBox then
+		report.reason, report.text = "message_box", s.messageBoxText
+	elseif s.screen ~= "GAME_SCREEN" then
+		report.reason, report.text = "screen", s.screen
+	elseif not s.tactical.inCombat then
+		report.reason = "combat_over"
+	elseif not s.tactical.ourTurn then
+		report.reason = "enemy_turn"
+	else
+		report.reason = s.tactical.interrupt and "interrupt" or "your_turn"
+	end
+	return report
 end
 
 -- One player turn: each living merc shoots the nearest enemy while he has AP, then End
 -- Turn. @a cap is the most shots any one merc orders (a bound, so a shot that fails to
--- spend AP cannot loop forever). Returns how many shots were ordered.
+-- spend AP cannot loop forever). Returns how many shots were ordered, and battle.endTurn's report.
 function battle.playTurn(cap)
 	local shots = 0
 	cap = cap or 3
@@ -231,8 +304,8 @@ function battle.playTurn(cap)
 			end
 		end
 	end
-	battle.endTurn()
-	return shots
+	local report = battle.endTurn{ answer = true }
+	return shots, report or nil
 end
 
 return battle

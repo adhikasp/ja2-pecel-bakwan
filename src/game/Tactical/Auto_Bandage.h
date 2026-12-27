@@ -16,5 +16,7 @@ void HandleAutoBandagePending(void);
 
 // ste the autobandage as complete
 void SetAutoBandageComplete( void );
+// Nobody is left to treat: the panel waits for the player to close it.
+bool IsAutoBandageComplete();
 
 #endif

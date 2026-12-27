@@ -3816,6 +3816,9 @@ static void AssignmentScreenMaskBtnCallback(MOUSE_REGION* pRegion, UINT32 iReaso
 			return;
 		}
 
+		// a renewal offer stays up until one of its lines answers it
+		if (ContractOfferNeedsAnswer()) return;
+
 		// button event, stop showing menus
 		fShowAssignmentMenu = FALSE;
 
@@ -4530,6 +4533,7 @@ static void ContractMenuBtnCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason
 
 static void ContractMenuBtnCallbackSecondary(MOUSE_REGION* pRegion, UINT32 iReason)
 {
+	if (ContractOfferNeedsAnswer()) return;
 	CloseContractMenu();
 }
 

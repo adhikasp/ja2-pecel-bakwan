@@ -103,6 +103,8 @@ sol::table PopupState(sol::state& L)
 			sol::table row = L.create_table();
 			row["row"] = r.row;
 			row["item"] = r.item;
+			// The name ja2.inventory() has for it; an empty slot has none.
+			if (!r.empty) row["internal"] = Scenario::ItemName(r.item);
 			row["name"] = Str(r.name);
 			row["count"] = Str(r.count);
 			row["sel"] = r.sel;

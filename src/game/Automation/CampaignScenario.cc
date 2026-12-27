@@ -19,6 +19,7 @@
 #include "LaptopSave.h"
 #include "MapScreen.h"
 #include "Map_Screen_Interface.h"
+#include "Merc_Contract.h"
 #include "Merc_Hiring.h"
 #include "MercProfile.h"
 #include "Overhead.h"
@@ -54,6 +55,7 @@ namespace magic_enum::customize
 #include <cctype>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace Automation::Scenario
 {
@@ -353,6 +355,10 @@ namespace
 		int const days = Scenario::IntField(e, "contract_days_left", 7);
 		s->iTotalContractLength = days;
 		s->uiTimeOfLastContractUpdate = GetWorldTotalMin();
+		// The day and hour the contract ends, as at a hire. The renewal offer only comes up when that hour is one
+		// of the arrival slots, so he came with the morning flight.
+		s->uiTimeSoldierWillArrive = GetWorldDayInMinutes() + MERC_ARRIVE_TIME_SLOT_1;
+		s->iEndofContractTime = GetMidnightOfFutureDayInMinutes(days) + GetHourWhenContractDone(s) * 60;
 		gMercProfiles[pid].bMercStatus = INT8(std::clamp(days, 1, 127));
 		gMercProfiles[pid].sSector = sector;
 
@@ -517,20 +523,35 @@ void StageCampaign(sol::table const& spec)
 	// 7. rebase the strategic event queue on the staged clock. Staging jumps the clock (a new game
 	// starts on day 1), and every event scheduled before the staged "now" would otherwise fire at
 	// once when the clock next runs - replaying days of missed hourly updates (each of which
-	// fatigues every merc, so a staged squad starts exhausted). Periodic and daily events keep
-	// their cadence from the staged now; one-shot events that were missed are dropped: the spec
-	// states where the campaign is, it does not replay how it got there.
+	// fatigues every merc, so a staged squad starts exhausted). Periodic events keep their cadence
+	// from the staged now. Daily events move on by whole days: the midnight update has to stay at
+	// midnight, because it posts that day's contract warnings and renewal offers. One-shot events that
+	// were missed are dropped: the spec states where the campaign is, it does not replay how it got there.
 	{
 		UINT32 const now = GetWorldTotalSeconds();
 		for (STRATEGICEVENT* e = gpEventList; e; e = e->next)
 		{
 			if (e->uiTimeStamp >= now) continue;
-			if (e->ubEventType == PERIODIC_EVENT || e->ubEventType == EVERYDAY_EVENT || e->ubEventType == RANGED_EVENT)
+			if (e->ubEventType == EVERYDAY_EVENT)
+				e->uiTimeStamp += (now - e->uiTimeStamp + NUM_SEC_IN_DAY - 1) / NUM_SEC_IN_DAY * NUM_SEC_IN_DAY;
+			else if (e->ubEventType == PERIODIC_EVENT || e->ubEventType == RANGED_EVENT)
 				e->uiTimeStamp = now + e->uiTimeOffset;
 			else
 				e->ubFlags |= SEF_DELETION_PENDING;
 		}
 		DeletePendingStrategicEvents();
+
+		// The queue is read from the front up to the clock, so it has to be in time order again.
+		std::vector<STRATEGICEVENT*> queue;
+		for (STRATEGICEVENT* e = gpEventList; e; e = e->next) queue.push_back(e);
+		std::stable_sort(queue.begin(), queue.end(), [](STRATEGICEVENT const* a, STRATEGICEVENT const* b)
+						 { return a->uiTimeStamp < b->uiTimeStamp; });
+		gpEventList = nullptr;
+		for (auto e = queue.rbegin(); e != queue.rend(); ++e)
+		{
+			(*e)->next = gpEventList;
+			gpEventList = *e;
+		}
 	}
 
 	// 8. reconcile the roster with the profiles, then rebuild the map-screen list
