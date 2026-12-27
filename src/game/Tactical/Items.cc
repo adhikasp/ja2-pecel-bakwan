@@ -416,25 +416,6 @@ INT8 FindUsableObj( const SOLDIERTYPE * pSoldier, UINT16 usItem )
 	return( NO_SLOT );
 }
 
-
-static INT8 FindObjExcludingSlot(const SOLDIERTYPE* pSoldier, UINT16 usItem, INT8 bExcludeSlot)
-{
-	INT8 bLoop;
-
-	for (bLoop = 0; bLoop < NUM_INV_SLOTS; bLoop++)
-	{
-		if (bLoop == bExcludeSlot)
-		{
-			continue;
-		}
-		if (pSoldier->inv[bLoop].usItem == usItem)
-		{
-			return( bLoop );
-		}
-	}
-	return( NO_SLOT );
-}
-
 INT8 FindExactObj( const SOLDIERTYPE * pSoldier, OBJECTTYPE * pObj )
 {
 	INT8 bLoop;
@@ -1453,6 +1434,28 @@ INT8 FindAmmo(const SOLDIERTYPE* s, const CalibreModel * calibre, UINT8 const ma
 	return NO_SLOT;
 }
 
+// Which object of a stack of magazines holds the most rounds.
+static UINT8 FullestOfStack(OBJECTTYPE const& magazines)
+{
+	UINT8 best = 0;
+	for (UINT8 i = 1; i < magazines.ubNumberOfObjects; ++i)
+	{
+		if (magazines.ubShotsLeft[i] > magazines.ubShotsLeft[best]) best = i;
+	}
+	return best;
+}
+
+// How many rounds the gun holds once ReloadGun() has used the fullest magazine of this stack.
+static int RoundsAfterReload(OBJECTTYPE const& gun, OBJECTTYPE const& magazines)
+{
+	AmmoTypeModel const* const type = nonNull(GCM->getItem(magazines.usItem)->asAmmo())->ammoType;
+	int const capacity = GCM->getWeapon(gun.usItem)->ubMagSize;
+	bool const sameSize = nonNull(GCM->getItem(magazines.usItem)->asAmmo())->capacity == capacity;
+	bool const topsUp = gun.ubGunShotsLeft > 0 && gun.ubGunAmmoType == type->index &&
+						(!sameSize || !(gTacticalStatus.uiFlags & INCOMBAT));
+	int const rounds = magazines.ubShotsLeft[FullestOfStack(magazines)] + (topsUp ? gun.ubGunShotsLeft : 0);
+	return std::min(rounds, capacity);
+}
 
 INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot )
 {
@@ -1471,24 +1474,35 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 	auto weapon = nonNull(item->asWeapon());
 	if ( weapon->getItemClass() == IC_GUN && !weapon->shootsExplosiveCalibre() )
 	{
-		// look for same ammo as before
-		bSlot = FindObjExcludingSlot( pSoldier, pObj->usGunAmmoItem, bExcludeSlot );
-		if (bSlot != NO_SLOT)
+		// Look for the magazine that leaves the most rounds in the gun: first among the ammo loaded now, then
+		// among magazines of the gun's own size, then among all of its calibre. One that adds nothing is no use.
+		auto const fullest = [&](auto const& suits)
 		{
-			// reload using this ammo!
-			return( bSlot );
-		}
-		// look for any ammo that matches which is of the same calibre and magazine size
-		bSlot = FindAmmo( pSoldier, weapon->calibre, weapon->ubMagSize, bExcludeSlot );
-		if (bSlot != NO_SLOT)
-		{
-			return( bSlot );
-		}
-		else
-		{
-			// look for any ammo that matches which is of the same calibre (different size okay)
-			return( FindAmmo( pSoldier, weapon->calibre, ANY_MAGSIZE, bExcludeSlot ) );
-		}
+			INT8 best = NO_SLOT;
+			int bestRounds = pObj->ubGunShotsLeft;
+			for (INT8 slot = 0; slot != NUM_INV_SLOTS; ++slot)
+			{
+				if (slot == bExcludeSlot) continue;
+				OBJECTTYPE const& o = pSoldier->inv[slot];
+				ItemModel const* mag = GCM->getItem(o.usItem);
+				if (!mag->isAmmo() || !suits(o, *nonNull(mag->asAmmo()))) continue;
+				int const rounds = RoundsAfterReload(*pObj, o);
+				if (rounds <= bestRounds) continue;
+				best = slot;
+				bestRounds = rounds;
+			}
+			return best;
+		};
+
+		bSlot = fullest([&](OBJECTTYPE const& o, MagazineModel const&) { return o.usItem == pObj->usGunAmmoItem; });
+		if (bSlot != NO_SLOT) return bSlot;
+
+		bSlot = fullest([&](OBJECTTYPE const&, MagazineModel const& m)
+						{ return m.calibre->index == weapon->calibre->index && m.capacity == weapon->ubMagSize; });
+		if (bSlot != NO_SLOT) return bSlot;
+
+		return fullest([&](OBJECTTYPE const&, MagazineModel const& m)
+					   { return m.calibre->index == weapon->calibre->index; });
 	}
 	else if (weapon->shootsExplosiveCalibre())
 	{
@@ -1507,53 +1521,57 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 	return NO_SLOT;
 }
 
-BOOLEAN AutoReload( SOLDIERTYPE * pSoldier )
+// Reload the weapon in this hand with the best the pockets hold.
+static BOOLEAN ReloadHand(SOLDIERTYPE& s, INT8 const hand, INT8 const slot)
 {
-	OBJECTTYPE *pObj;
-	INT8    bSlot, bAPCost;
-	BOOLEAN fRet;
+	OBJECTTYPE& ammo = s.inv[slot];
+	// ReloadGun() uses the top of a stack.
+	if (GCM->getItem(ammo.usItem)->isAmmo()) std::swap(ammo.ubShotsLeft[0], ammo.ubShotsLeft[FullestOfStack(ammo)]);
+	return ReloadGun(&s, &s.inv[hand], &ammo);
+}
 
-	CHECKF( pSoldier );
-	pObj = &(pSoldier->inv[HANDPOS]);
+BOOLEAN AutoReload(SOLDIERTYPE* pSoldier)
+{
+	CHECKF(pSoldier);
 
-	if (GCM->getItem(pObj->usItem)->getItemClass() == IC_GUN || GCM->getItem(pObj->usItem)->getItemClass() == IC_LAUNCHER)
+	UINT32 const itemClass = GCM->getItem(pSoldier->inv[HANDPOS].usItem)->getItemClass();
+	if (itemClass != IC_GUN && itemClass != IC_LAUNCHER) return FALSE;
+
+	BOOLEAN reloaded = FALSE;
+	INT8 const firstSlot = FindAmmoToReload(pSoldier, HANDPOS, NO_SLOT);
+	if (firstSlot != NO_SLOT)
 	{
-		bSlot = FindAmmoToReload( pSoldier, HANDPOS, NO_SLOT );
-		if (bSlot != NO_SLOT)
+		reloaded = ReloadHand(*pSoldier, HANDPOS, firstSlot);
+		if (!reloaded)
 		{
-			// reload using this ammo!
-			fRet = ReloadGun( pSoldier, pObj, &(pSoldier->inv[bSlot]) );
-			// if we are valid for two-pistol shooting (reloading) and we have enough APs still
-			// then do a reload of both guns!
-			if (fRet && IsValidSecondHandShotForReloadingPurposes(pSoldier))
-			{
-				pObj = &(pSoldier->inv[SECONDHANDPOS]);
-				bSlot = FindAmmoToReload( pSoldier, SECONDHANDPOS, NO_SLOT );
-				if (bSlot != NO_SLOT)
-				{
-					// ce would reload using this ammo!
-					bAPCost = GetAPsToReloadGunWithAmmo( pObj, &(pSoldier->inv[bSlot] ) );
-					if ( EnoughPoints( pSoldier, (INT16) bAPCost, 0, FALSE ) )
-					{
-						// reload the 2nd gun too
-						fRet = ReloadGun( pSoldier, pObj, &(pSoldier->inv[bSlot]) );
-					}
-					else
-					{
-						ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(g_langRes->Message[ STR_RELOAD_ONLY_ONE_GUN ], pSoldier->name) );
-					}
-				}
-			}
-
-			DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
-			return( fRet );
+			DirtyMercPanelInterface(pSoldier, DIRTYLEVEL2);
+			return FALSE;
 		}
 	}
 
-	// couldn't reload
-	return( FALSE );
-}
+	// if we are valid for two-pistol shooting (reloading) and we have enough APs still
+	// then do a reload of both guns!
+	if (IsValidSecondHandShotForReloadingPurposes(pSoldier))
+	{
+		INT8 const secondSlot = FindAmmoToReload(pSoldier, SECONDHANDPOS, NO_SLOT);
+		if (secondSlot != NO_SLOT)
+		{
+			INT8 const apCost = GetAPsToReloadGunWithAmmo(&pSoldier->inv[SECONDHANDPOS], &pSoldier->inv[secondSlot]);
+			if (EnoughPoints(pSoldier, apCost, 0, FALSE))
+			{
+				reloaded = ReloadHand(*pSoldier, SECONDHANDPOS, secondSlot);
+			}
+			else
+			{
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+						  st_format_printf(g_langRes->Message[STR_RELOAD_ONLY_ONE_GUN], pSoldier->name));
+			}
+		}
+	}
 
+	if (reloaded) DirtyMercPanelInterface(pSoldier, DIRTYLEVEL2);
+	return reloaded;
+}
 
 static ComboMergeInfoStruct const* GetAttachmentComboMerge(OBJECTTYPE const& o)
 {
