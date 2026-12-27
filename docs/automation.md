@@ -161,7 +161,10 @@ python tools/ja2ctl.py eval 'return require("lib.campaign").startWithMerc("Barry
 ## The Lua API
 
 Scripts get a global `ja2` table. Waits and input advance game time; anything
-that can wait takes an optional timeout in milliseconds of game time.
+that can wait takes an optional timeout in milliseconds of game time. A wait for
+a locator also gives up on the wall clock, after three times its timeout and at
+least 30 seconds: game time crawls on a slow renderer, and a wrong id should not
+hold a script for minutes.
 
 **Time**
 
@@ -171,7 +174,7 @@ that can wait takes an optional timeout in milliseconds of game time.
 | `ja2.wait(ms)` | Advance ms of game time. |
 | `ja2.waitIdle([timeout])` | Until the game is idle (see above). |
 | `ja2.waitScreen(name, [timeout])` | Until `ja2.screen() == name` and idle. |
-| `ja2.waitFor(locator, [timeout])` | Until the locator resolves to something enabled; returns it. |
+| `ja2.waitFor(locator, [timeout])` | Until the locator resolves to something enabled that nothing covers; returns it. The error says when it is there but disabled, or covered, and by what. |
 | `ja2.waitGone(locator, [timeout])` | Until it no longer resolves. |
 | `ja2.waitUntil(fn, [timeout], [what])` | Until `fn()` returns true. |
 | `ja2.waitPixel(x, y, "#rrggbb", [tol], [timeout])`, `ja2.waitStable(x, y, [timeout])` | Pixel-based waits. |
@@ -184,7 +187,7 @@ release).
 
 | | |
 |---|---|
-| `ja2.click(locator \| x, y, [{button="right", count=2, timeout=ms}])` | Waits for the target, then clicks its centre. Returns what was clicked. |
+| `ja2.click(locator \| x, y, [{button="right", count=2, timeout=ms}])` | Waits for the target as `ja2.waitFor` does, then clicks its centre. Returns what was clicked. |
 | `ja2.rclick`, `ja2.dblclick`, `ja2.hover` | Same arguments. |
 | `ja2.move(x, y)`, `ja2.mousedown([btn])`, `ja2.mouseup([btn])`, `ja2.drag(x0, y0, x1, y1)`, `ja2.wheel(dy, [x, y])`, `ja2.mouse()` | `btn` is `"left"` (default), `"right"` or `"middle"`; `mousedown`/`mouseup` hold a button across frames (a scrollbar drag, RmlUi's middle-button autoscroll). |
 | `ja2.key(combo, [times])`, `ja2.keydown(key)`, `ja2.keyup(key)` | `"ESC"`, `"enter"`, `"f1"`, `"a"`, `"alt+c"`, `"shift+tab"`, ... |
@@ -212,7 +215,7 @@ on any other screen. A screenshot is for how something looks.
 |---|---|
 | `ja2.screen()` | `"MAINMENU_SCREEN"`, `"LAPTOP_SCREEN"`, `"MAP_SCREEN"`, `"GAME_SCREEN"` (tactical), `"MSG_BOX_SCREEN"`, ... |
 | `ja2.idle()` | |
-| `ja2.ui([{all=true}])` | Clickable elements: `{kind, label, text, name, help, x, y, w, h, enabled, clickable}`. Native ones come first with `kind = "native"`, `id` (their element id), `role` and `focused`. |
+| `ja2.ui([{all=true}])` | Clickable elements: `{kind, label, text, name, help, x, y, w, h, enabled, clickable}`. Native ones come first with `kind = "native"`, `id` (their element id), `role`, `focused` and, when another element would take the click, `coveredBy` (the id of that one). |
 | `ja2.texts()` | Visible text: `{text, x, y, w, h}`. |
 | `ja2.find(locator)`, `ja2.exists(locator)` | |
 | `ja2.pixel(x, y)`, `ja2.pixelIs(x, y, "#rrggbb", [tol])` | |

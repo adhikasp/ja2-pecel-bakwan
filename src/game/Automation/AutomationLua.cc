@@ -297,6 +297,7 @@ namespace
 		if (!e.help.empty()) t["help"] = e.help;
 		t["enabled"] = e.enabled;
 		t["clickable"] = e.clickable;
+		if (!e.coveredBy.empty()) t["coveredBy"] = e.coveredBy;
 		return t;
 	}
 

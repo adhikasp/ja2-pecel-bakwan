@@ -47,7 +47,7 @@ done that the game would refuse elsewhere:
 | Slot to slot (with stacking, swapping and the two-handed rules) | `CanItemFitInPosition` + `PlaceObject`, on a hold-first transaction so a refusal changes nothing |
 | An item onto a platform slot, or onto worn armour (plates on a vest, NVG on a helmet) | `CanAttachAt`/`CanAttach` first, then `AttachObject` |
 | An attachment off the weapon into a pocket | `RemoveAttachment` + `PlaceObject`; a refusal re-attaches it |
-| Swap magazine | `AutoReload` |
+| Swap magazine | `AutoReload` with `ReloadAim::Swap`: the fullest magazine, or for a full gun one of another ammo type |
 | Swap ammo type | the carried magazines of the gun's calibre, in the canonical order (ball, AP, super AP, hollow point), then `ReloadGun` |
 | Fill magazines | `SectorStock::FillMagazines()` (issue #124) when the selected sector can run it |
 

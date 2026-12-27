@@ -139,9 +139,11 @@ end
 function worldmap.resume(stop)
 	worldmap.closeStore()
 	for _ = 1, 8 do
-		if stop and (worldmap.blocker() or worldmap.vm().update_open) then return end
+		if stop and worldmap.vm().update_open then return end
 		local before = ja2.state().time.totalSeconds
 		ja2.step(2)
+		-- a battle or a box that came up meanwhile covers the clock's buttons
+		if worldmap.blocker() then return end
 		local vm = worldmap.vm()
 		if vm.update_open then
 			ja2.click{ id = "map.update.continue" }
@@ -444,7 +446,10 @@ function worldmap.travel(name, sector)
 	local merc = worldmap.merc(name)
 	if not merc then error("no merc " .. name .. " on the team", 0) end
 	local plotting = (worldmap.vm().banner or "") ~= ""
-	if merc.sector ~= sector and (merc.destination ~= sector or plotting) then worldmap.plot(name, sector) end
+	-- With a battle or a box up no route can be plotted: the run below reports it.
+	if not worldmap.blocker() and merc.sector ~= sector and (merc.destination ~= sector or plotting) then
+		worldmap.plot(name, sector)
+	end
 	local idle = 0
 	local report = run(function(s)
 		for _, m in ipairs(s.mercs) do

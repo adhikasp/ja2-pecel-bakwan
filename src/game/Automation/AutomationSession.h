@@ -41,6 +41,7 @@ namespace Automation
 		std::optional<SDL_Rect> labelFrom; // caption printed beside the control, if the label came from one
 		std::string nativeId;  // kind "native": the element's id in the native UI (NativeUI.h)
 		bool        focused = false;
+		std::string coveredBy; // kind "native": what lies over its centre, if a click there would not reach it
 
 		SDL_Point Center() const { return { rect.x + rect.w / 2, rect.y + rect.h / 2 }; }
 	};
@@ -103,7 +104,9 @@ namespace Automation
 		std::vector<std::string> LayoutProblems();
 		std::vector<TextRegistry::VisibleText> Texts();
 		std::optional<Target> Find(Locator const&);
-		/** Wait until the locator resolves (and is enabled), then return it. */
+		/** Wait until the locator resolves (enabled, and nothing over it), then return it. Throws TimeoutError after
+		 * @a timeoutMs of virtual time, or when the wall clock says it has taken far longer than that; the message
+		 * says what was found instead: nothing, a disabled element, or what covers it. */
 		Target Resolve(Locator const&, unsigned timeoutMs);
 		bool IsIdle();
 		void WaitIdle(unsigned timeoutMs);
