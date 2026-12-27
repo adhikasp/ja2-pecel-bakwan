@@ -58,7 +58,7 @@
 
 | # | Item | Legacy | Notes |
 |---|---|---|---|
-| W1 | Bookmarks | "Web" opens a drop-down list of the bookmarks set so far (`LaptopSaveInfo.iBookMarkList`), plus Cancel; tooltips per site | Native: an always-visible bookmark bar. Sites appear only when their bookmark is set (by mails and events: A.I.M. from the start, Bobby Ray's, M.E.R.C., I.M.P., florist, insurance, funeral) |
+| W1 | Bookmarks | "Web" opens a drop-down list of the bookmarks set so far (`LaptopSaveInfo.iBookMarkList`), plus Cancel; tooltips per site | Native: an always-visible bookmark bar. Sites appear only when their bookmark is set (by visiting them, by mails and by events: A.I.M. from the start, Bobby Ray's, M.E.R.C., I.M.P., florist, insurance, funeral) |
 | W2 | New bookmark notice | "Click Web again for bookmarks" helper (`DisplayWebBookMarkNotify`) | `new` badge on the bookmark |
 | W3 | "World Wide Wait" | first visit to a site shows a loading bar for a few seconds (`fLoadPendingFlag`, `fFastLoadFlag` after first visit); sub-pages load too | Kept as a short accent loading line under the address bar (owner choice below) |
 | W4 | Rain delay | rain or thunderstorm: an "internet connection slow" message box before the page (`IsItRaining`, `giRainDelayInternetSite`) | keep: same message as a modal |

@@ -178,6 +178,7 @@ ja2.expect(v.alumni_name == "Wink" and v.alumni_full == "Wink Dickerson", "frame
 layout("alumni")
 click("aim.nav.links")
 ja2.expect(#vm().aim_links == 3, "the links page lists the three sites")
+ja2.expect(not ja2.exists{id = "web.bookmark.bobby"}, "Bobby Ray's is not bookmarked before the first visit")
 click("aim.link.bobby")
 ja2.expect(vm().site == "bobby", "the Bobby Ray's card opens the shop (or its closed page, before the opening mail)")
 click("web.bookmark.aim"); click("aim.nav.links")
@@ -186,6 +187,9 @@ ja2.expect(vm().site == "insurance" and vm().page == "home", "the insurance card
 click("web.bookmark.aim"); click("aim.nav.links")
 click("aim.link.funeral")
 ja2.expect(vm().site == "funeral" and vm().page == "home", "a link card opens its site")
+for _, site in ipairs{"bobby", "insurance", "funeral"} do
+	ja2.expect(ja2.exists{id = "web.bookmark." .. site}, "a site visited through a link is bookmarked: " .. site)
+end
 
 -- M.E.R.C.: the no-account gate, opening an account, hiring (nothing is charged up front), and the broken link
 click("laptop.app.web"); ja2.debug("bookmarks"); ja2.waitIdle(); click("laptop.app.email"); click("laptop.app.web")
