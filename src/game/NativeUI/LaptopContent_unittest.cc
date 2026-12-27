@@ -4,12 +4,16 @@
 // the wrong text, so they are checked here where no game data is needed.
 #include "gtest/gtest.h"
 
+#include "Laptop.h"
 #include "LaptopContent.h"
+#include "LaptopNative.h"
+#include "LaptopSave.h"
 
 #include <algorithm>
 #include <cctype>
 #include <set>
 #include <string>
+#include <vector>
 
 using namespace LaptopContent;
 
@@ -122,4 +126,29 @@ TEST(LaptopContent, alumniFaceNameAndBioShareOneIndex)
 	EXPECT_EQ(AimAlumniFace(AimAlumniCount - 1), 50);
 	EXPECT_EQ(AimAlumniBioRow(AimAlumniCount - 1), 50);
 	EXPECT_NE(AimAlumniFaceFile(), nullptr);
+}
+
+TEST(LaptopContent, visitingASiteBookmarksItAndNotesAClosedBobbyRays)
+{
+	LaptopSaveInfoStruct const before = LaptopSaveInfo;
+	std::ranges::fill(LaptopSaveInfo.iBookMarkList, -1);
+	std::ranges::fill(LaptopSaveInfo.fVisitedBookmarkAlready, 0);
+	LaptopSaveInfo.fBobbyRSiteCanBeAccessed = FALSE;
+	LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction = 0;
+
+	EXPECT_TRUE(LaptopNative::VisitSite(INSURANCE_BOOKMARK));
+	EXPECT_EQ(LaptopNative::Bookmarks(), (std::vector<int>{ INSURANCE_BOOKMARK }));
+	EXPECT_EQ(LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction, 0);
+
+	EXPECT_TRUE(LaptopNative::VisitSite(BOBBYR_BOOKMARK));
+	EXPECT_FALSE(LaptopNative::VisitSite(BOBBYR_BOOKMARK));
+	EXPECT_EQ(LaptopNative::Bookmarks(), (std::vector<int>{ INSURANCE_BOOKMARK, BOBBYR_BOOKMARK }));
+	EXPECT_EQ(LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction, BOBBYR_BEEN_TO_SITE_ONCE);
+
+	// once it has opened, a visit no longer asks for the opening mail
+	LaptopSaveInfo.fBobbyRSiteCanBeAccessed = TRUE;
+	LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction = BOBBYR_ALREADY_SENT_EMAIL;
+	LaptopNative::VisitSite(BOBBYR_BOOKMARK);
+	EXPECT_EQ(LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction, BOBBYR_ALREADY_SENT_EMAIL);
+	LaptopSaveInfo = before;
 }

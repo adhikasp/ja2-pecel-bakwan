@@ -29,7 +29,8 @@ namespace LaptopNative
 	int  Mode();
 	/** Bookmarks set so far (AIM_BOOKMARK...), in the order the legacy list shows them. */
 	std::vector<int> Bookmarks();
-	/** Marks a site visited; true if this is the first visit this session (the legacy "World Wide Wait"). */
+	/** Marks a site visited, bookmarks it and, for Bobby Ray's while closed, notes the visit so that he mails when he
+	 * opens; true if this is the first visit this session (the legacy "World Wide Wait"). */
 	bool VisitSite(int bookmark);
 	bool IsRaining();
 	bool MercSiteDown();

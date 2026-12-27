@@ -3539,6 +3539,13 @@ bool VisitSite(int const bookmark)
 {
 	bool const first = !LaptopSaveInfo.fVisitedBookmarkAlready[bookmark];
 	LaptopSaveInfo.fVisitedBookmarkAlready[bookmark] = TRUE;
+	// what the site's legacy Enter function records: a site bookmarks itself, and Bobby Ray's mails that it has
+	// opened only to a player who came by while it was closed
+	SetBookMark(bookmark);
+	if (bookmark == BOBBYR_BOOKMARK && !LaptopSaveInfo.fBobbyRSiteCanBeAccessed)
+	{
+		LaptopSaveInfo.ubHaveBeenToBobbyRaysAtLeastOnceWhileUnderConstruction = BOBBYR_BEEN_TO_SITE_ONCE;
+	}
 	return first;
 }
 
