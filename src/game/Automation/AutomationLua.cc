@@ -1252,7 +1252,8 @@ namespace
 		// (see OverlayScenario.h).
 		ja2.set_function("overlays", [] { return Guarded([&] { return OverlayState(g_lua); }); });
 		// The ground around a place as text: walls, doors, cover (GroundScenario.h).
-		ja2.set_function("ground", [](sol::optional<sol::table> spec) { return Guarded([&] { return GroundState(g_lua, spec); }); });
+		ja2.set_function("ground", [](sol::optional<sol::table> spec)
+						 { return Guarded([&] { return GroundState(g_lua, spec); }); });
 		// The overhead map and the placement as data (issue #323): ja2.overhead() reads the view, ja2.overheadOp(op,
 		// spec) makes one choice and returns { ok, why }. See OverheadScenario.h.
 		ja2.set_function("overhead", [] { return Guarded([&] { return OverheadState(g_lua); }); });

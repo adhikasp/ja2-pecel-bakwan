@@ -16,5 +16,5 @@
  */
 namespace Automation
 {
-	sol::table GroundState(sol::state& L, sol::optional<sol::table> spec);
+sol::table GroundState(sol::state& L, sol::optional<sol::table> spec);
 }

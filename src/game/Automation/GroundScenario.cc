@@ -22,32 +22,32 @@ namespace Automation
 
 namespace
 {
-	bool HiddenRoom(int const grid)
-	{
-		UINT8 room;
-		return InAHiddenRoom(static_cast<UINT16>(grid), &room);
-	}
+bool HiddenRoom(int const grid)
+{
+	UINT8 room;
+	return InAHiddenRoom(static_cast<UINT16>(grid), &room);
+}
 
-	/** The tile behind a wall or a door of this orientation, or -1. */
-	int OtherSide(int const x, int const y, Orientation const o)
-	{
-		if (o & ORIENT_LEFT)  return y + 1 < WORLD_ROWS ? (y + 1) * WORLD_COLS + x : -1;
-		if (o & ORIENT_RIGHT) return x + 1 < WORLD_COLS ? y * WORLD_COLS + x + 1 : -1;
-		return -1;
-	}
+/** The tile behind a wall or a door of this orientation, or -1. */
+int OtherSide(int const x, int const y, Orientation const o)
+{
+	if (o & ORIENT_LEFT) return y + 1 < WORLD_ROWS ? (y + 1) * WORLD_COLS + x : -1;
+	if (o & ORIENT_RIGHT) return x + 1 < WORLD_COLS ? y * WORLD_COLS + x + 1 : -1;
+	return -1;
+}
 
-	char const* SideName(Orientation const o)
-	{
-		return o & ORIENT_LEFT ? "south" : o & ORIENT_RIGHT ? "east" : nullptr;
-	}
+char const* SideName(Orientation const o)
+{
+	return o & ORIENT_LEFT ? "south" : o & ORIENT_RIGHT ? "east" : nullptr;
+}
 
-	/** Open or shut as the player last saw it: a door somebody opened out of sight still looks shut. */
-	bool LooksOpen(STRUCTURE const& s)
-	{
-		DOOR_STATUS const* const d = GetDoorStatus(s.sBaseGridNo);
-		if (d && !(d->ubFlags & DOOR_PERCEIVED_NOTSET)) return d->ubFlags & DOOR_PERCEIVED_OPEN;
-		return s.fFlags & STRUCTURE_OPEN;
-	}
+/** Open or shut as the player last saw it: a door somebody opened out of sight still looks shut. */
+bool LooksOpen(STRUCTURE const& s)
+{
+	DOOR_STATUS const* const d = GetDoorStatus(s.sBaseGridNo);
+	if (d && !(d->ubFlags & DOOR_PERCEIVED_NOTSET)) return d->ubFlags & DOOR_PERCEIVED_OPEN;
+	return s.fFlags & STRUCTURE_OPEN;
+}
 }
 
 sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
@@ -57,8 +57,8 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 	int cx, cy, radius = 12;
 	SOLDIERTYPE const* const sel = GetSelectedMan();
 	int centre = sel && sel->bInSector && sel->sGridNo != NOWHERE
-		? sel->sGridNo
-		: MAPROWCOLTOPOS(gsRenderCenterY / CELL_Y_SIZE, gsRenderCenterX / CELL_X_SIZE);
+					 ? sel->sGridNo
+					 : MAPROWCOLTOPOS(gsRenderCenterY / CELL_Y_SIZE, gsRenderCenterX / CELL_X_SIZE);
 	sol::optional<int> px, py;
 	if (spec)
 	{
@@ -88,7 +88,8 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 			GroundTile t;
 			t.offMap = !GridNoOnVisibleWorldTile(static_cast<INT16>(grid));
 			t.hidden = HiddenRoom(grid);
-			auto const thing = [&](char const* const kind, STRUCTURE const& s, bool const open) {
+			auto const thing = [&](char const* const kind, STRUCTURE const& s, bool const open)
+			{
 				sol::table e = L.create_table();
 				e["kind"] = kind;
 				e["x"] = x;
@@ -121,7 +122,8 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 						t.window = true;
 						thing("window", *s, s->fFlags & STRUCTURE_OPEN);
 					}
-					else t.wall = true;
+					else
+						t.wall = true;
 					continue;
 				}
 				if (t.hidden) continue;
@@ -130,8 +132,10 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 					t.container = true;
 					if (s->fFlags & STRUCTURE_BASE_TILE) thing("container", *s, s->fFlags & STRUCTURE_OPEN);
 				}
-				else if (s->fFlags & STRUCTURE_TREE)     t.tree = true;
-				else if (s->fFlags & STRUCTURE_ANYFENCE) t.fence = true;
+				else if (s->fFlags & STRUCTURE_TREE)
+					t.tree = true;
+				else if (s->fFlags & STRUCTURE_ANYFENCE)
+					t.fence = true;
 				if (!(s->fFlags & STRUCTURE_PASSABLE))
 				{
 					t.height = std::max<int>(t.height, StructureHeight(const_cast<STRUCTURE*>(s)));
@@ -140,11 +144,14 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 
 			switch (gpWorldLevelData[grid].ubTerrainID)
 			{
-				case LOW_WATER: case MED_WATER: case DEEP_WATER: t.water = true; break;
-				case PAVED_ROAD: case DIRT_ROAD:                 t.road  = true; break;
-				case FLAT_FLOOR:                                 t.floor = true; break;
-				case HIGH_GRASS:                                 t.grass = true; break;
-				default: break;
+			case LOW_WATER:
+			case MED_WATER:
+			case DEEP_WATER: t.water = true; break;
+			case PAVED_ROAD:
+			case DIRT_ROAD: t.road = true; break;
+			case FLAT_FLOOR: t.floor = true; break;
+			case HIGH_GRASS: t.grass = true; break;
+			default: break;
 			}
 			row += GroundChar(t);
 		}
