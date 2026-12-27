@@ -224,7 +224,7 @@
 			<button class="icon-btn" id="web.forward" title="Forward (Alt+Right)" data-class-is-disabled="!can_forward" data-event-click="forward"><img class="icon" src="icon-chevron-right"/></button>
 			<div class="br-url" id="web.address"><img class="icon" src="icon-lock"/><span class="host">{{host}}</span><span>{{path}}</span></div>
 			<div class="row grow bm-row" id="web.bookmarks">
-				<div data-for="b : bookmarks" data-attr-id="'web.bookmark.' + b.id" data-attr-data-label="b.title" data-attr-class="'bm ' + b.cls" data-class-active="b.on" data-event-click="site(b.id)" data-attr-title="b.sub"><span class="sw"></span><span>{{b.title}}</span></div>
+				<div data-for="b : bookmarks" data-attr-id="'web.bookmark.' + b.id" data-attr-data-label="b.title" data-attr-class="'bm ' + b.cls + (b.on ? ' active' : '')" data-event-click="site(b.id)" data-attr-title="b.sub"><span class="sw"></span><span>{{b.title}}</span></div>
 			</div>
 		</div>
 		<div class="br-load audit-skip" data-if="loading &gt; 0"></div>
@@ -248,7 +248,7 @@
 					<div class="chip" id="aim.show.available" data-class-on="aim_available_only" data-event-click="aim_filter('available')"><span>{{l_show_available}}</span></div>
 				</div>
 				<div class="aim-grid" id="aim.members">
-					<div class="mcard" data-for="m : aim_members" data-attr-id="'aim.member[' + m.index + ']'" data-attr-data-label="m.title" data-attr-class="'mcard ' + m.cls" data-class-selected="m.on" data-event-click="aim_member(m.index)" data-attr-title="m.title + ': ' + m.meta">
+					<div class="mcard" data-for="m : aim_members" data-attr-id="'aim.member[' + m.index + ']'" data-attr-data-label="m.title" data-attr-class="'mcard ' + m.cls + (m.on ? ' selected' : '')" data-event-click="aim_member(m.index)" data-attr-title="m.title + ': ' + m.meta">
 						<div class="ph"><img data-attr-src="m.icon"/></div><div class="st" data-if="m.value != ''"><span class="tag" data-class-ok="m.cls == 'hired'" data-class-warn="m.cls == 'away'" data-class-danger="m.cls == 'dead'">{{m.value}}</span></div>
 						<span class="nm">{{m.title}}</span><div class="meta"><span class="grow">{{m.sub}}</span><span class="fee">{{m.meta}}</span></div>
 					</div>
