@@ -3016,15 +3016,19 @@ BOOLEAN PlaceObjectInSoldierProfile( UINT8 ubProfile, OBJECTTYPE *pObject )
 		return( TRUE );
 	}
 
-	// The first free pocket whose kind actually takes the item: a profile
-	// purchase (a gift, a shop, an NPC handover) follows the same pocket rules
-	// as a drag and drop.
+	// Pockets come with the load-bearing gear a merc wears. Only our own mercs
+	// wear any, so only they follow the pocket rules here: the letter for
+	// Fatima has to reach her although she has no vest, or the scene that
+	// waits for it stops. Somebody outside the loaded sector has no soldier.
+	bool const fPocketRules = pSoldier != nullptr && pSoldier->bTeam == OUR_TEAM;
+
+	// The first free pocket that takes the item.
 	for (bLoop = POCK1POS; bLoop <= POCK12POS; bLoop++)
 	{
 		if ( gMercProfiles[ ubProfile ].bInvNumber[ bLoop ] != 0 ) continue;
 		if (pSoldier != nullptr && pSoldier->inv[bLoop].usItem != NOTHING) continue;
-		if ( GCM->getItem(usItem)->getItemClass() != IC_MONEY &&
-			!CanItemFitInPosition( pSoldier, pObject, bLoop, FALSE ) )
+		if (fPocketRules && GCM->getItem(usItem)->getItemClass() != IC_MONEY &&
+			!CanItemFitInPosition(pSoldier, pObject, bLoop, FALSE))
 		{
 			continue;
 		}
