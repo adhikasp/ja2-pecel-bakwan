@@ -102,8 +102,10 @@ void SetCustomizableTimerCallbackAndDelay(ReferenceClock::duration const delay,
 	CUSTOMIZABLE_TIMER_CALLBACK const callback, bool const replace)
 {
 	if (!replace && gpCustomizableTimerCallback)
-	{ // Replace callback but call the current callback first
-		gpCustomizableTimerCallback();
+	{ // Replace callback but call the current callback first. Clear it before the
+		// call: a callback that sets the timer again would otherwise find itself
+		// still pending here and call itself without end.
+		std::exchange(gpCustomizableTimerCallback, nullptr)();
 	}
 
 	RESETTIMECOUNTER(giTimerCustomizable, delay);
