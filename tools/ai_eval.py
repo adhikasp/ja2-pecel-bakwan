@@ -50,7 +50,7 @@ def run_matchup(name: str, spec: dict, seed, res: str, timeout: int, rounds: int
         cmd += ["--seed", str(seed)]
     with tempfile.TemporaryDirectory(prefix="ja2-ai-eval-") as out:
         cmd += ["--out", out, "--arg", arg]
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     for line in proc.stdout.splitlines():
         m = AIEVAL.match(line)
         if m:

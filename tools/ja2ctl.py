@@ -582,6 +582,19 @@ def exit_status(code: int) -> int:
     return code - 0x100000000 if code >= 0x80000000 else code
 
 
+def utf8_output():
+    """Write UTF-8 to stdout and stderr when they are not a terminal.
+
+    The game's text is UTF-8 (Chinese and Russian names, for one). Python encodes a pipe or a file
+    in the locale's code page, which is cp1252 on most Windows machines, and print() raises
+    UnicodeEncodeError on the first character that page lacks. Whoever reads the output decodes
+    UTF-8. A terminal keeps its own encoding.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
+
 def cmd_run(opts):
     args = [str(find_binary()), "-run", str(Path(opts.script).resolve())]
     home = opts.home
@@ -893,4 +906,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    utf8_output()
     sys.exit(exit_status(main()))

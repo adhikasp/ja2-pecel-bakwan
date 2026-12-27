@@ -27,7 +27,7 @@ def ja2ctl(root: Path, session, *args: str) -> str:
     if session:
         cmd += ["-s", session]
     cmd += ["--json", *args]
-    result = subprocess.run(cmd, capture_output=True, text=True,
+    result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
                             env=dict(os.environ, JA2CTL_SESSIONS=str(root)))
     if result.returncode != 0:
         raise SystemExit(f"ja2ctl {' '.join(args)} failed:\n{result.stdout}{result.stderr}")

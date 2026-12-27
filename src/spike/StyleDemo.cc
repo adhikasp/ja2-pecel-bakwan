@@ -146,8 +146,7 @@ public:
 
 	~StyleDemoScreen() override
 	{
-		Rml::RemoveContext(m_name);
-		Rml::ReleaseRenderManagers(); // before m_ri goes away
+		RemoveRmlContext(m_name); // before m_ri goes away
 	}
 
 	char const* toolkit() const override { return "style"; }

@@ -335,4 +335,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    ja2ctl.utf8_output()  # it echoes the game's text
     sys.exit(main())

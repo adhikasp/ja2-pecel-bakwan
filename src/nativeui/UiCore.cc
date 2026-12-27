@@ -643,6 +643,13 @@ void InitRml()
 	Rml::Initialise();
 }
 
+void RemoveRmlContext(std::string const& name)
+{
+	Rml::RemoveContext(name);
+	Rml::Factory::ClearStyleSheetCache();
+	Rml::ReleaseRenderManagers();
+}
+
 void LoadUiFonts()
 {
 	using S = Rml::Style::FontStyle;
