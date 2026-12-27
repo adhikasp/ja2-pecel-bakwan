@@ -253,6 +253,14 @@ BOOLEAN	DialogueQueueIsEmptyAndNobodyIsTalking()
 	return( TRUE );
 }
 
+bool DialogueInFlight()
+{
+	// Paused, nothing leaves the queue and a face that has finished stays the current one: only a line
+	// that is still being said will end by itself.
+	if (gfDialogueQueuePaused) return gpCurrentTalkingFace && gpCurrentTalkingFace->fTalking;
+	return !DialogueQueueIsEmptyAndNobodyIsTalking();
+}
+
 void DialogueAdvanceSpeech( )
 {
 	// Shut them up!
