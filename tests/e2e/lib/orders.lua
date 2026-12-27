@@ -76,7 +76,12 @@ local function take(i, name)
 	if state(name).life < 15 then return "unconscious" end
 	if ja2.viewModel("tactical").detail then ja2.key("`") ja2.step(4) end
 	local card = showSquad(name)
-	if not card then return "cannot_select" end
+	if not card then
+		-- A doctor, a patient, a trainer: he is in no squad, so he has no portrait to pick.
+		local job = tostring(state(name).assignmentName)
+		if not job:match("^Squad") then return "on_assignment", job end
+		return "cannot_select"
+	end
 	if battle.selected() ~= card then
 		ja2.click{ id = ("tac.squad[%d]"):format(card - 1) }
 		ja2.step(4)
@@ -171,7 +176,7 @@ end
 --     out_of_ap    he goes on next turn: order it again then
 --     no_path      no_ap        he did not set off
 --     interrupted  message_box  combat  stopped  timeout
--- and the reasons he takes no orders at all: not_our_turn, unconscious, menu_open, ...
+-- and the reasons he takes no orders at all: not_our_turn, unconscious, on_assignment (message: which), menu_open, ...
 function orders.move(who, grid, opts)
 	opts = options(opts, { stance = true, gait = true, timeout = true })
 	local stance, gait = opts.stance, opts.gait
@@ -549,6 +554,8 @@ function orders.loot(who, grid, opts)
 		elseif how == "still" then
 			r.why = battle.tactical().inCombat and r.at ~= grid and "out_of_ap" or r.at == grid and "nothing_there" or "stopped"
 		end
+		-- The walk can end beside a crate before he reaches into it: from there one more click does it.
+		if r.why == "stopped" and r.at ~= m.gridNo then return orders.loot(who, grid, opts) end
 		return r
 	end
 

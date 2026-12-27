@@ -77,24 +77,46 @@ function worldmap.clickMenu(text, timeout)
 	ja2.waitIdle()
 end
 
+-- Close whatever menus are open, the innermost first: an open menu holds the clock.
+function worldmap.closeMenus()
+	for _ = 1, 4 do
+		local last
+		for _, l in ipairs(worldmap.vm().mlines) do
+			if l.text == "Cancel" and (not last or l.box >= last.box) then last = l end
+		end
+		if not last then return end
+		ja2.click{ id = "map.popup[" .. math.tointeger(last.box) .. "].line[" .. math.tointeger(last.line) .. "]" }
+		ja2.waitIdle()
+	end
+end
+
 -- The assignment menu: click the cell, then one line per level
--- ("Doctor", "Train", "Practice", ...); "Squad 2" alone finds its own way through "On Duty". Returns true and the assignment the merc has now, or
--- false and the text of the box that came up instead (a refusal, or a price to agree to: both still open). A line that
--- cannot be chosen (a healthy merc as Patient) leaves the menu up, and an open menu holds the clock: it is closed again,
--- with false, "not available: Patient".
+-- ("Doctor"; "Train", "Militia"; "Repair", "Items"; ...); "Squad 2" alone finds its own way through "On Duty". Returns
+-- true and the assignment the merc has now, or false and the text of the box that came up instead (a refusal, or a price
+-- to agree to: still open). With a line that cannot be chosen (a healthy merc as Patient) or a level left out, it closes
+-- the menus and returns false with "not available: Patient" or "choose one: Items, ...".
 function worldmap.assign(name, ...)
+	worldmap.closeMenus()
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].assignment" }
 	ja2.waitIdle()
 	local path = { ... }
 	if path[1]:match("^Squad") then table.insert(path, 1, "On Duty") end
-	for _, text in ipairs(path) do worldmap.clickMenu(text) end
+	local before = {}
+	for _, text in ipairs(path) do
+		before = {}
+		for _, l in ipairs(worldmap.vm().mlines) do before[l.box] = true end
+		worldmap.clickMenu(text)
+	end
 	local st = ja2.state()
 	if st.messageBox then return false, st.messageBoxText end
-	if #worldmap.vm().mlines > 0 then
-		worldmap.clickMenu("Cancel")
-		return false, "not available: " .. table.concat(path, ", ")
+	local lines, choices = worldmap.vm().mlines, {}
+	if #lines == 0 then return true, worldmap.merc(name).assignmentName end
+	for _, l in ipairs(lines) do
+		if not before[l.box] and l.text ~= "Cancel" then choices[#choices + 1] = l.text end
 	end
-	return true, worldmap.merc(name).assignmentName
+	worldmap.closeMenus()
+	if #choices > 0 then return false, "choose one: " .. table.concat(choices, ", ") end
+	return false, "not available: " .. table.concat(path, ", ")
 end
 
 -- Dismiss the message or update box that is up, if any.
@@ -112,8 +134,10 @@ end
 -- An assignment update holds time until Continue, even if the selected rate
 -- still says "60 min". Handle that first; otherwise use actual clock movement
 -- to distinguish a running clock from interrupted time compression.
--- With @a stop, it leaves whatever holds the clock alone.
+-- With @a stop, it leaves whatever holds the clock alone. An open sector inventory is closed: the clock refuses to run
+-- beside it.
 function worldmap.resume(stop)
+	worldmap.closeStore()
 	for _ = 1, 8 do
 		if stop and (worldmap.blocker() or worldmap.vm().update_open) then return end
 		local before = ja2.state().time.totalSeconds
@@ -234,6 +258,7 @@ end
 --     battle          enemies met: the pre-battle panel is up; `sector`
 --     contract_offer  a contract runs out and its offer waits for an answer
 --     message_box     a box waits for an answer; `text` is its question
+--     menu            a menu of the map stands open, an assignment list or a contract: closeMenus() shuts it
 --     update          an assignment finished; the next call goes on from it
 --     too_tired       a merc went to sleep; `merc`
 --     merc_left, dead `merc`
@@ -311,7 +336,7 @@ end
 
 -- Have a merc take items from the sector he stands in: every pile whose internal
 -- name is in @a items ({ "M870", "CLIP12G_7" }). Returns what he has more of now,
--- { [item] = count }: less than the pile when his pockets are full.
+-- { [item] = count }: less than the pile when his pockets are full. When that is nothing, also returns why.
 function worldmap.takeItems(name, items)
 	local wanted, had = {}, {}
 	for _, item in ipairs(items) do wanted[item] = true end
@@ -328,6 +353,10 @@ function worldmap.takeItems(name, items)
 		ja2.key("return")
 		ja2.waitUntil(function() return worldmap.vm().gear_open end, 5000, name .. "'s gear")
 	end
+	-- Opening the gear can put the sector's page away behind its button.
+	ja2.wait(300)
+	if ja2.exists{ id = "map.inv.openpool" } then ja2.click{ id = "map.inv.openpool" } end
+	ja2.waitUntil(function() return ja2.exists{ id = "map.inv.take" } end, 5000, "the sector inventory beside the gear")
 	local marked = 0
 	for _, p in ipairs(ja2.stock().piles or {}) do
 		if wanted[p.internalName] and p.reachable then
@@ -345,6 +374,9 @@ function worldmap.takeItems(name, items)
 	for item, count in pairs(carried()) do
 		if count > (had[item] or 0) then got[item] = count - (had[item] or 0) end
 	end
+	-- Without a vest, belt or pack most things do not fit; the game then leaves them lying.
+	if marked == 0 then return got, "nothing of that lies within reach" end
+	if next(got) == nil then return got, "nothing of that fits " .. name end
 	return got
 end
 
