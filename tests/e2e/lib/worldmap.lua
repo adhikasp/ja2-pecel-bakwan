@@ -78,11 +78,15 @@ function worldmap.clickMenu(text, timeout)
 end
 
 -- The assignment menu: click the cell, then one line per level
--- ("Doctor", "On Duty", "Squad 2", "Train", "Practice", ...).
+-- ("Doctor", "On Duty", "Squad 2", "Train", "Practice", ...). Returns true and the assignment the merc has now, or
+-- false and the text of the box that came up instead (a refusal, or a price to agree to: both still open).
 function worldmap.assign(name, ...)
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].assignment" }
 	ja2.waitIdle()
 	for _, text in ipairs({ ... }) do worldmap.clickMenu(text) end
+	local st = ja2.state()
+	if st.messageBox then return false, st.messageBoxText end
+	return true, worldmap.merc(name).assignmentName
 end
 
 -- Dismiss the message or update box that is up, if any.
@@ -171,7 +175,7 @@ end
 -- Something in a list of changes that a player would stop the clock for.
 local STOPS = { dead = "dead", left = "merc_left", sector_lost = "sector_lost", asleep = "too_tired" }
 
--- Run the clock until @a done(state) is true or something happens. The core of runHours and travel; the
+-- Run the clock until @a done(state) is true (or gives a reason of its own and its details) or something happens. The core of runHours and travel; the
 -- reasons are listed at runHours.
 local function run(done, reached)
 	local before = changes.snapshot()
@@ -189,7 +193,8 @@ local function run(done, reached)
 	local last, still, polls = -1, 0, 0
 	while true do
 		local s = ja2.state()
-		if done(s) then return report(reached) end
+		local over, details = done(s)
+		if over then return report(type(over) == "string" and over or reached, details) end
 
 		local reason, about = worldmap.blocker()
 		if reason then return report(reason, about) end
@@ -244,6 +249,96 @@ function worldmap.runHours(h, opts)
 	return run(function(s) return s.time.totalMinutes >= finish end, "time")
 end
 
+-- The sectors where the map shows an enemy, { [sector] = "?" or the count }: what a
+-- player sees with the TEAMS filter on (it is switched on for it).
+function worldmap.enemies()
+	if not worldmap.vm().f_teams then ja2.click{ id = "map.filter.teams" } ja2.waitIdle() end
+	local seen = {}
+	for _, s in ipairs(worldmap.vm().sectors) do
+		if s.enemy ~= "" then seen[s.code] = s.enemy end
+	end
+	return seen
+end
+
+-- Open the inventory page of a visited sector. An item on the cursor (nothing on
+-- the map shows it) would keep the page on its own sector, so that is an error.
+local function openStore(sector)
+	local held = ja2.inventory(ja2.state().mercs[1].name).hand
+	if held then error("cannot open " .. sector .. ": " .. held.name .. " is on the cursor", 3) end
+	worldmap.closeStore()
+	-- With the ITEMS filter on, a click on the sector opens its page; with TEAMS it
+	-- would pick the mercs there up instead.
+	if not worldmap.vm().f_items then ja2.click{ id = "map.filter.items" } ja2.waitIdle() end
+	ja2.click{ id = "map.sector[" .. sector .. "]" }
+	ja2.waitIdle()
+	if not worldmap.vm().pool_open then ja2.click{ id = "map.sector.inventory" } end
+	-- not worldmap.waitFor: that runs the clock
+	ja2.waitUntil(function() return worldmap.vm().pool_open end, 5000, "the sector inventory of " .. sector)
+	local shown = worldmap.vm().s_code
+	if shown ~= sector then
+		worldmap.closeStore()
+		error("the inventory opened on " .. tostring(shown) .. ", not " .. sector, 3)
+	end
+end
+
+-- Close the sector inventory page, if it is open.
+function worldmap.closeStore()
+	if not worldmap.vm().pool_open then return end
+	ja2.click{ id = "map.inv.done" }
+	ja2.waitUntil(function() return not worldmap.vm().pool_open end, 5000, "the sector inventory to close")
+end
+
+-- What lies in a visited sector, read from its inventory page: a list of
+-- { item, name, count, condition, reachable }. The page is closed again.
+function worldmap.store(sector)
+	openStore(sector)
+	local list = {}
+	for _, p in ipairs(ja2.stock().piles or {}) do
+		list[#list + 1] = { item = p.internalName, name = p.name, count = p.count, condition = p.condition, reachable = p.reachable }
+	end
+	worldmap.closeStore()
+	return list
+end
+
+-- Have a merc take items from the sector he stands in: every pile whose internal
+-- name is in @a items ({ "M870", "CLIP12G_7" }). Returns what he has more of now,
+-- { [item] = count }: less than the pile when his pockets are full.
+function worldmap.takeItems(name, items)
+	local wanted, had = {}, {}
+	for _, item in ipairs(items) do wanted[item] = true end
+	local function carried()
+		local sum = {}
+		for _, o in pairs(ja2.inventory(name).pockets) do sum[o.item] = (sum[o.item] or 0) + o.count end
+		return sum
+	end
+	had = carried()
+	openStore(worldmap.merc(name).sector)
+	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].name" }
+	ja2.waitIdle()
+	if not worldmap.vm().gear_open then
+		ja2.key("return")
+		ja2.waitUntil(function() return worldmap.vm().gear_open end, 5000, name .. "'s gear")
+	end
+	local marked = 0
+	for _, p in ipairs(ja2.stock().piles or {}) do
+		if wanted[p.internalName] and p.reachable then
+			ja2.stockOp("mark", tostring(p.index))
+			marked = marked + 1
+		end
+	end
+	if marked > 0 then
+		ja2.waitIdle()
+		ja2.click{ id = "map.inv.take" }
+		ja2.waitIdle()
+	end
+	worldmap.closeStore()
+	local got = {}
+	for item, count in pairs(carried()) do
+		if count > (had[item] or 0) then got[item] = count - (had[item] or 0) end
+	end
+	return got
+end
+
 -- Is everyone on foot (nobody between sectors)?
 function worldmap.landed()
 	for _, m in ipairs(ja2.state().mercs) do if m.betweenSectors then return false end end
@@ -270,14 +365,20 @@ function worldmap.plot(name, sector)
 
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].destination" }
 	ja2.waitIdle()
-	for _ = 1, 2 do
-		if worldmap.blocker() then break end
-		ja2.click{ id = "map.sector[" .. sector .. "]" }
+	-- The destination shows the sector from the first click on, but the squad only goes once plotting is over.
+	-- A box over the middle of the cell takes the click that should confirm: then try the cell's corners.
+	local id = "map.sector[" .. sector .. "]"
+	for i, at in ipairs{ { 0.5, 0.5 }, { 0.5, 0.5 }, { 0.1, 0.9 }, { 0.1, 0.1 } } do
+		if worldmap.blocker() or (i > 1 and (worldmap.vm().banner or "") == "") then break end
+		local cell = ja2.find{ id = id }
+		if i <= 2 then ja2.click{ id = id }
+		else ja2.click(math.floor(cell.x + cell.w * at[1]), math.floor(cell.y + cell.h * at[2])) end
 		ja2.waitIdle()
 	end
 
 	local merc = worldmap.merc(name)
-	if merc.destination == sector then return merc end
+	local confirmed = worldmap.blocker() or (worldmap.vm().banner or "") == ""
+	if merc.destination == sector and confirmed then return merc end
 	local said = {}
 	local s = ja2.state()
 	if s.messageBox then said[#said + 1] = s.messageBoxText end
@@ -289,20 +390,28 @@ function worldmap.plot(name, sector)
 		ja2.key("escape")
 		ja2.waitIdle()
 	end
-	error(("no route for %s to %s: the destination is %s. %s"):format(name, sector, tostring(merc.destination),
+	error(("no route for %s to %s: the destination is %s%s. %s"):format(name, sector, tostring(merc.destination),
+		confirmed and "" or ", never confirmed",
 		#said > 0 and "The game says: " .. table.concat(said, " / ") or "The game gives no reason."), 0)
 end
 
 -- Plot a route and run the clock until the merc is there or something happens on the way. Returns a report as
--- worldmap.runHours does, with the merc's state as `merc_state` and one more reason, "arrived". After a stop,
--- calling it again goes on along the route.
+-- worldmap.runHours does, with the merc's state as `merc_state` and two more reasons: "arrived", and
+-- "route_lost" when the merc stands still with no route to that sector. After a stop, calling it again goes on
+-- along the route.
 function worldmap.travel(name, sector)
 	local merc = worldmap.merc(name)
 	if not merc then error("no merc " .. name .. " on the team", 0) end
-	if merc.sector ~= sector and merc.destination ~= sector then worldmap.plot(name, sector) end
+	local plotting = (worldmap.vm().banner or "") ~= ""
+	if merc.sector ~= sector and (merc.destination ~= sector or plotting) then worldmap.plot(name, sector) end
+	local idle = 0
 	local report = run(function(s)
 		for _, m in ipairs(s.mercs) do
-			if m.name == name then return m.sector == sector and not m.betweenSectors end
+			if m.name == name then
+				if m.sector == sector and not m.betweenSectors then return true end
+				idle = (m.betweenSectors or worldmap.merc(name).destination == sector) and 0 or idle + 1
+				if idle >= 5 then return "route_lost", { text = name .. " stays in " .. tostring(m.sector) } end
+			end
 		end
 		return false
 	end, "arrived")

@@ -1098,6 +1098,8 @@ private:
 			bannerSub = S(pBullseyeStrings[0]);
 			bannerHeli = true;
 		}
+		// The banner says it already, and the hint box would lie over the map and take clicks meant for sectors.
+		if (!banner.empty() && uiMessage == bannerSub) uiMessage.clear();
 	}
 
 	void ReadSector()

@@ -664,6 +664,7 @@ if (WITH_UNITTESTS)
             "credits_parity=nativeui"
             "determinism=automation"
             "epilogue_parity=nativeui"
+            "ground_text=tactical,mapscreen,automation"
             "intro_parity=nativeui"
             "inventory_core=equipment,tactical"
             "laptop_parity=laptop"

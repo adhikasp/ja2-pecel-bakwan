@@ -203,6 +203,11 @@ are, so a misspelt `whithin` does not click something else. `button`, `count` an
 
 **Looking**
 
+To know what is on the screen, read it as text: `print(require("lib.screen").read())` (`tests/e2e/lib/screen.lua`)
+gives the squad, the enemies in sight, the ground around the selected merc with the people on it and the last
+messages in tactical; the clock, the team, the enemy marks and an open battle panel on the map; the texts and buttons
+on any other screen. A screenshot is for how something looks.
+
 | | |
 |---|---|
 | `ja2.screen()` | `"MAINMENU_SCREEN"`, `"LAPTOP_SCREEN"`, `"MAP_SCREEN"`, `"GAME_SCREEN"` (tactical), `"MSG_BOX_SCREEN"`, ... |
@@ -218,6 +223,8 @@ are, so a misspelt `whithin` does not click something else. `button`, `count` an
 | `ja2.gridPos(gridNo, [level])` | Screen point to click to hit that tactical tile. |
 | `ja2.gridAt(x, y)` | Tactical tile under a screen point (or -1). |
 | `ja2.camera([spec])` | The tactical camera (#38). Reads `x, y` (fractional world coordinates), `tileX, tileY, onTileCentre, viewport, view, zoom, zoomQ, uiScale, layered`, the eased centring move `target/animating/settled` and the game's `slide{active, target}`. Writes: `{ x, y }` or `{ grid = n }` **ease** the centre there, `{ instant = true }` places it at once, `{ slideTo = n }` starts the game's own slide. An ease counts as in flight for `ja2.waitIdle()`. |
+| `ja2.ground([spec])` | The tactical ground as text, one character per tile: `{x, y, w, h, rows{"..."}, things{{kind, x, y, gridNo, side, open}}}`. `spec` is `{ grid = n }` or `{ x =, y = }` with `radius` (12); by default the selected merc, else the middle of the view. `things` lists the doors, windows and containers; `side` says on which edge of the tile a door or window is. It shows what the player can see: a room nobody has looked into is `?`, and locks, traps and mines are left out. The characters are in `Automation/GroundPicture.h`. |
+| `ja2.overhead()` | The overhead map as data, open or not: `marks{{kind, x, y, gridNo, name, selected, onRoof}}` of the mercs, enemies, militia, civilians, vehicles and piles in sight, the squad, the view box and the hover. |
 | `ja2.los(fromGrid, toGrid, [fromLevel], [toLevel])` | Is there an unobstructed line of sight between two tiles? A wall or a closed door blocks it; independent of distance and of who is looking. |
 
 **Game**
