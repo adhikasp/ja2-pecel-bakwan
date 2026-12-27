@@ -94,6 +94,7 @@ if (WITH_UNITTESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/LoadSaveSoldierType_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Money_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/ProfileItems_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/Reload_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/Weapons_unittest.cc
     )
 endif()
