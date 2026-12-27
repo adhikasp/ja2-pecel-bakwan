@@ -501,7 +501,8 @@ end
 -- ({ "MEDICKIT", "CLIP9_30" } as ja2.inventory() names them, or as the menu shows them), or "none" to only look.
 -- Returns { ok, why, message, items, taken, at, changes }: `items` is what the menu listed, { name, item, count };
 -- `taken` is what he has now and had not before, { ITEM = count }. One item alone is picked up without a menu,
--- as the game does it, so `items` is nil then, and "none" cannot stop it. why:
+-- as the game does it, so `items` is nil then, and "none" cannot stop it. A cupboard that asks how to open it is
+-- opened by hand, which a locked one refuses. why:
 --     taken    looked    nothing_there    not_listed (none of the names is there)    no_room
 --     no_ap    no_path   out_of_ap    combat    message_box    stopped    timeout
 function orders.loot(who, grid, opts)
@@ -535,6 +536,12 @@ function orders.loot(who, grid, opts)
 	ja2.click{ x = x, y = y }
 	ja2.keyup("ctrl")
 	local how = waitFor(m.name, opts.timeout or 120000)
+	if how == "menu" and ja2.popup().kind == "door" then
+		-- A cupboard with a lock asks first how to open it: by hand.
+		ja2.popupOp("menu", { cmd = "open" })
+		ja2.wait(500)
+		how = waitFor(m.name, 15000)
+	end
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	if how ~= "menu" then
 		local r = result(false, how)

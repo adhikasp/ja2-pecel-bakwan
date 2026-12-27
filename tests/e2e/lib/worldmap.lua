@@ -78,14 +78,22 @@ function worldmap.clickMenu(text, timeout)
 end
 
 -- The assignment menu: click the cell, then one line per level
--- ("Doctor", "On Duty", "Squad 2", "Train", "Practice", ...). Returns true and the assignment the merc has now, or
--- false and the text of the box that came up instead (a refusal, or a price to agree to: both still open).
+-- ("Doctor", "Train", "Practice", ...); "Squad 2" alone finds its own way through "On Duty". Returns true and the assignment the merc has now, or
+-- false and the text of the box that came up instead (a refusal, or a price to agree to: both still open). A line that
+-- cannot be chosen (a healthy merc as Patient) leaves the menu up, and an open menu holds the clock: it is closed again,
+-- with false, "not available: Patient".
 function worldmap.assign(name, ...)
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].assignment" }
 	ja2.waitIdle()
-	for _, text in ipairs({ ... }) do worldmap.clickMenu(text) end
+	local path = { ... }
+	if path[1]:match("^Squad") then table.insert(path, 1, "On Duty") end
+	for _, text in ipairs(path) do worldmap.clickMenu(text) end
 	local st = ja2.state()
 	if st.messageBox then return false, st.messageBoxText end
+	if #worldmap.vm().mlines > 0 then
+		worldmap.clickMenu("Cancel")
+		return false, "not available: " .. table.concat(path, ", ")
+	end
 	return true, worldmap.merc(name).assignmentName
 end
 
@@ -143,6 +151,7 @@ function worldmap.blocker()
 	if vm.modal == "contract" and not vm.modal_esc then
 		return "contract_offer", { text = (vm.modal_title .. " " .. (vm.modal_lead or "")):gsub("%s+$", "") }
 	end
+	if #vm.mlines > 0 then return "menu", { text = "a menu is open: " .. vm.mlines[1].text } end
 	return nil
 end
 
