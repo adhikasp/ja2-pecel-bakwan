@@ -25,6 +25,7 @@ set(LOCAL_JA2_SOURCES
 )
 if (WITH_UNITTESTS)
     list(APPEND LOCAL_JA2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/MapScreenMessageRecord_unittest.cc)
+    list(APPEND LOCAL_JA2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Timer_Control_unittest.cc)
 endif()
 set(JA2_SOURCES
     ${JA2_SOURCES}
