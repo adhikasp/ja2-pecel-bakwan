@@ -38,10 +38,13 @@ end
 worldmap.assign("Ivan", "On Duty", "Squad 2")
 ja2.expect(worldmap.merc("Ivan").assignmentName == "Squad 2", "Ivan is on squad 2 (" .. tostring(worldmap.merc("Ivan").assignmentName) .. ")")
 ja2.expect(worldmap.merc("Barry").assignmentName == "Squad 1", "Barry stays on squad 1")
+-- The first click selects the sector, unless it is selected already: then it opens the box.
 ja2.click(id("map.sector[A9]"))
 ja2.waitIdle()
-ja2.click(id("map.sector[A9]"))
-ja2.waitIdle()
+if worldmap.vm().modal ~= "move" then
+	ja2.click(id("map.sector[A9]"))
+	ja2.waitIdle()
+end
 local vm = worldmap.vm()
 ja2.expect(vm.modal == "move", "the move box opens on the selected sector")
 local groups, mercs = {}, {}

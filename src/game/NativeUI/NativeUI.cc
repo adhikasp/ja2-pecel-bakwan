@@ -1549,7 +1549,9 @@ FrameTiming UiFrameTiming(bool const reset)
 	return t;
 }
 
-std::vector<ElementInfo> Elements()
+namespace
+{
+std::vector<ElementInfo> DescribeElements(std::string const* const id)
 {
 	std::vector<ElementInfo> out;
 	if (!g_rt.running) return out;
@@ -1557,34 +1559,55 @@ std::vector<ElementInfo> Elements()
 	Rml::Element* focus = g_rt.ctx->GetFocusElement();
 	for (Rml::ElementDocument* d : Documents())
 	{
-		ForEachVisible(d, [&](Rml::Element* e) {
-			if (e->GetId().empty() || e == d) return;
-			if (e->GetId().rfind("nui-", 0) == 0) return; // the runtime's own (cursor, tooltip)
-			SDL_FRect const b = Box(e);
-			if (b.w < 1 || b.h < 1) return;
-			ElementInfo i;
-			i.id = e->GetId();
-			i.document = d->GetSourceURL();
-			std::string text;
-			CollectText(e, text);
-			i.text = Collapse(text);
-			i.help = e->GetAttribute<Rml::String>("title", "");
-			i.label = e->GetAttribute<Rml::String>("data-label", "");
-			if (i.label.empty()) i.label = i.text;
-			if (i.label.empty()) i.label = i.help;
-			i.role = e->GetTagName() == "input" ? "input" : Interactive(e) ? "button" : e->GetTagName();
-			i.enabled = !e->IsPseudoClassSet("disabled") && !e->HasAttribute("disabled") && !e->IsClassSet("is-disabled");
-			i.focused = focus == e;
-			ToCanvas(b, i.x, i.y, i.w, i.h);
-			// a click at its centre reaches it (or something inside it)
-			Rml::Element* hit = g_rt.ctx->GetElementAtPoint({ b.x + b.w / 2, b.y + b.h / 2 });
-			bool inside = false;
-			for (Rml::Element* a = hit; a; a = a->GetParentNode()) if (a == e) { inside = true; break; }
-			i.clickable = inside && i.enabled && Interactive(e);
-			out.push_back(std::move(i));
-		});
+		ForEachVisible(d,
+					   [&](Rml::Element* e)
+					   {
+						   if (e->GetId().empty() || e == d) return;
+						   if (id && e->GetId() != *id) return;
+						   if (e->GetId().rfind("nui-", 0) == 0) return; // the runtime's own (cursor, tooltip)
+						   SDL_FRect const b = Box(e);
+						   if (b.w < 1 || b.h < 1) return;
+						   ElementInfo i;
+						   i.id = e->GetId();
+						   i.document = d->GetSourceURL();
+						   std::string text;
+						   CollectText(e, text);
+						   i.text = Collapse(text);
+						   i.help = e->GetAttribute<Rml::String>("title", "");
+						   i.label = e->GetAttribute<Rml::String>("data-label", "");
+						   if (i.label.empty()) i.label = i.text;
+						   if (i.label.empty()) i.label = i.help;
+						   i.role = e->GetTagName() == "input" ? "input" : Interactive(e) ? "button" : e->GetTagName();
+						   i.enabled = !e->IsPseudoClassSet("disabled") && !e->HasAttribute("disabled") &&
+									   !e->IsClassSet("is-disabled");
+						   i.focused = focus == e;
+						   ToCanvas(b, i.x, i.y, i.w, i.h);
+						   // a click at its centre reaches it (or something inside it)
+						   Rml::Element* hit = g_rt.ctx->GetElementAtPoint({ b.x + b.w / 2, b.y + b.h / 2 });
+						   bool inside = false;
+						   for (Rml::Element* a = hit; a; a = a->GetParentNode())
+							   if (a == e)
+							   {
+								   inside = true;
+								   break;
+							   }
+						   i.clickable = inside && i.enabled && Interactive(e);
+						   if (hit && !inside) i.coveredBy = Describe(hit);
+						   out.push_back(std::move(i));
+					   });
 	}
 	return out;
+}
+}
+
+std::vector<ElementInfo> Elements()
+{
+	return DescribeElements(nullptr);
+}
+
+std::vector<ElementInfo> ElementsWithId(std::string const& id)
+{
+	return DescribeElements(&id);
 }
 
 std::vector<TextInfo> Texts()

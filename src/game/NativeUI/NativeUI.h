@@ -213,8 +213,12 @@ namespace NativeUI
 		std::string id, label, text, help, role, document;
 		int  x = 0, y = 0, w = 0, h = 0; // canvas pixels (what clicks use)
 		bool enabled = true, clickable = false, focused = false;
+		std::string coveredBy; // what a click at its centre reaches instead, if something lies over it
 	};
 	std::vector<ElementInfo> Elements();
+	/** The visible elements with this id, described as Elements() does. It looks at these alone, so it is cheap
+	 * enough to ask on every frame: on the map screen Elements() is not. */
+	std::vector<ElementInfo> ElementsWithId(std::string const& id);
 	struct TextInfo { std::string text; int x, y, w, h; };
 	std::vector<TextInfo> Texts();
 	/** A signature of every visible native element's scroll offset: it changes while a scroll animates (RmlUi's
