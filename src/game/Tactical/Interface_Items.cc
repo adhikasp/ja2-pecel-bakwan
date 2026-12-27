@@ -4881,6 +4881,8 @@ void LoadItemCursorFromSavedGame(HWFILE const f)
 		gpItemPointer        = 0;
 		gpItemPointerSoldier = 0;
 	}
+	// The save also holds the lock itself, and a stale one would outlive the item: the hand decides.
+	LockTacticalButtons(active);
 }
 
 

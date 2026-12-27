@@ -3964,6 +3964,8 @@ void MAPEndItemPointer(void)
 	if (gpItemPointer != nullptr)
 	{
 		gpItemPointer = nullptr;
+		// the item may have been picked up in tactical, which locks End Turn, the map and the options until it is down
+		LockTacticalButtons(FALSE);
 		gMPanelRegion.ChangeCursor(CURSOR_NORMAL);
 		MSYS_SetCurrentCursor( CURSOR_NORMAL );
 		fMapInventoryItem=FALSE;
