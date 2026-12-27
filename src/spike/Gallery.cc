@@ -100,8 +100,7 @@ public:
 
 	~GalleryScreen() override
 	{
-		Rml::RemoveContext(m_name);
-		Rml::ReleaseRenderManagers();
+		RemoveRmlContext(m_name); // before m_ri goes away
 	}
 
 	char const* toolkit() const override { return "gallery"; }

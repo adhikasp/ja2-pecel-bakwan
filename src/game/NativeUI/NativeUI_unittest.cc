@@ -116,7 +116,7 @@ TEST(NativeUI, viewModelBindsToRmlUi)
 			d->Close();
 			ctx->Update();
 		}
-		Rml::RemoveContext("vm-test");
+		nui::RemoveRmlContext("vm-test"); // before ri goes away
 	}
 	SDL_DestroySurface(s);
 }

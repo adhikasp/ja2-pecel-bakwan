@@ -7,12 +7,13 @@
 
 namespace spike {
 
-using nui::SdlRenderInterface;
-using nui::VirtualClock;
-using nui::RmlClock;
 using nui::LoadFontFileOnce;
-using nui::Tokens;
 using nui::LoadUiFonts;
+using nui::RemoveRmlContext;
+using nui::RmlClock;
+using nui::SdlRenderInterface;
+using nui::Tokens;
+using nui::VirtualClock;
 
 /** nui::InitRml plus the spike's embedded Lato faces, once. */
 void InitRmlOnce();

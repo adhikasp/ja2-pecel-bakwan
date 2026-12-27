@@ -90,6 +90,12 @@ VirtualClock& RmlClock();
 /** Rml::Initialise with our system and file interfaces, once. */
 void InitRml();
 
+/** Removes a context and everything RmlUi keeps for render interfaces no context uses any more. Call it before the
+ * context's render interface is destroyed. Linked style sheets go too: RmlUi caches them for the process, and their
+ * images remember textures by render manager address, so a later render manager at the same address would be handed
+ * a texture that is not its own. */
+void RemoveRmlContext(std::string const& name);
+
 /** Loads a font file once (the bytes stay alive for the process). Returns false if the file is missing. */
 bool LoadFontFileOnce(std::string const& path, std::string const& family, Rml::Style::FontStyle style,
 	Rml::Style::FontWeight weight, bool fallback = false);
