@@ -20,7 +20,6 @@ extern BOOLEAN									gfInContractMenuFromRenewSequence;
  * the box may close it (anything else would leave the clock locked with nothing left to answer, issue #451). */
 bool ContractOfferNeedsAnswer();
 
-
 /*
 
 //list of quotes used in renewing a mercs contract

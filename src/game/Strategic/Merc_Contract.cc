@@ -83,12 +83,10 @@ void LoadContractRenewalDataFromSaveGameFile(HWFILE const hFile)
 
 static BOOLEAN ContractIsExpiring(SOLDIERTYPE* pSoldier);
 
-
 bool ContractOfferNeedsAnswer()
 {
 	return gfContractRenewalSquenceOn && gfInContractMenuFromRenewSequence && fShowContractMenu;
 }
-
 
 void BeginContractRenewalSequence()
 {

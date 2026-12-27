@@ -149,7 +149,7 @@ void ApplyStats(SOLDIERTYPE& s, sol::table const& t)
 	sol::object const lifeObj = t["life"];
 	if (AsInt(lifeObj, life))
 	{
-		s.bLife     = INT8(std::clamp<int>(life, 1, s.bLifeMax));
+		s.bLife = INT8(std::clamp<int>(life, 1, s.bLifeMax));
 		s.bBleeding = 0;
 	}
 	int bleeding;

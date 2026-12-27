@@ -545,7 +545,7 @@ void StageCampaign(sol::table const& spec)
 		std::vector<STRATEGICEVENT*> queue;
 		for (STRATEGICEVENT* e = gpEventList; e; e = e->next) queue.push_back(e);
 		std::stable_sort(queue.begin(), queue.end(), [](STRATEGICEVENT const* a, STRATEGICEVENT const* b)
-			{ return a->uiTimeStamp < b->uiTimeStamp; });
+						 { return a->uiTimeStamp < b->uiTimeStamp; });
 		gpEventList = nullptr;
 		for (auto e = queue.rbegin(); e != queue.rend(); ++e)
 		{

@@ -199,12 +199,15 @@ namespace
 		for (auto const& [k, v] : t)
 		{
 			std::string const key = k.get_type() == sol::type::string ? k.as<std::string>()
-				: k.get_type() == sol::type::number ? ST::format("[{}]", k.as<int>()).to_std_string() : std::string("?");
+									: k.get_type() == sol::type::number
+										? ST::format("[{}]", k.as<int>()).to_std_string()
+										: std::string("?");
 			auto const known = std::find_if(keys.begin(), keys.end(), [&](TableKey const& i) { return key == i.name; });
 			if (known == keys.end())
 			{
 				unknown += (unknown.empty() ? "" : ", ") + key;
-				if (key == "button" || key == "count" || key == "timeout") options += (options.empty() ? "" : ", ") + key;
+				if (key == "button" || key == "count" || key == "timeout")
+					options += (options.empty() ? "" : ", ") + key;
 			}
 			else if (v.get_type() != known->type)
 			{
@@ -216,15 +219,19 @@ namespace
 		for (TableKey const& i : keys) expected += (expected.empty() ? "" : ", ") + std::string(i.name);
 		std::string why = what + ": unknown key " + unknown + " (it knows " + expected + ")";
 		if (what == "locator" && !options.empty())
-			why += "; " + options + " goes in the options table after the locator, like ja2.click({...}, { timeout = 1000 }), "
+			why += "; " + options +
+				   " goes in the options table after the locator, like ja2.click({...}, { timeout = 1000 }), "
 				   "or is the plain number after it for the wait calls";
 		throw std::invalid_argument(why);
 	}
 
 	SDL_Rect RectFrom(sol::table const& t)
 	{
-		CheckKeys(t, "within", { { "x", sol::type::number }, { "y", sol::type::number }, { "w", sol::type::number },
-			{ "h", sol::type::number } });
+		CheckKeys(t, "within",
+				  { { "x", sol::type::number },
+					{ "y", sol::type::number },
+					{ "w", sol::type::number },
+					{ "h", sol::type::number } });
 		return { t.get_or("x", 0), t.get_or("y", 0), t.get_or("w", 0), t.get_or("h", 0) };
 	}
 
@@ -240,17 +247,24 @@ namespace
 		else if (o.is<sol::table>())
 		{
 			sol::table t = o.as<sol::table>();
-			CheckKeys(t, "locator", { { "text", sol::type::string }, { "id", sol::type::string }, { "exact", sol::type::boolean },
-				{ "index", sol::type::number }, { "x", sol::type::number }, { "y", sol::type::number },
-				{ "within", sol::type::table } });
+			CheckKeys(t, "locator",
+					  { { "text", sol::type::string },
+						{ "id", sol::type::string },
+						{ "exact", sol::type::boolean },
+						{ "index", sol::type::number },
+						{ "x", sol::type::number },
+						{ "y", sol::type::number },
+						{ "within", sol::type::table } });
 			loc.text  = t.get_or<std::string>("text", "");
 			loc.id    = t.get_or<std::string>("id", "");
 			loc.exact = t.get_or("exact", false);
 			loc.index = t.get_or("index", 1);
 			sol::optional<int> x = t["x"], y = t["y"];
 			if (x && y) loc.point = SDL_Point{ *x, *y };
-			else if (x || y) throw std::invalid_argument("locator: x and y go together");
-			else if (loc.text.empty() && loc.id.empty()) throw std::invalid_argument("locator: needs text, id, or x and y");
+			else if (x || y)
+				throw std::invalid_argument("locator: x and y go together");
+			else if (loc.text.empty() && loc.id.empty())
+				throw std::invalid_argument("locator: needs text, id, or x and y");
 			sol::optional<sol::table> within = t["within"];
 			if (within) loc.within = RectFrom(*within);
 		}
@@ -311,18 +325,24 @@ namespace
 			loc = LocatorFrom(va[0]);
 		}
 		unsigned timeout = DEFAULT_TIMEOUT_MS;
-		if (va.size() > next + 1) throw std::invalid_argument("too many arguments: expected a locator (or x, y) and an options table");
+		if (va.size() > next + 1)
+			throw std::invalid_argument("too many arguments: expected a locator (or x, y) and an options table");
 		if (va.size() > next && va[next].get_type() != sol::type::lua_nil)
 		{
 			if (va[next].get_type() != sol::type::table)
 				throw std::invalid_argument("the options are a table, like { timeout = 1000 }");
 			sol::table opts = va[next].as<sol::table>();
-			CheckKeys(opts, "options", { { "button", sol::type::string }, { "count", sol::type::number }, { "timeout", sol::type::number } });
+			CheckKeys(
+				opts, "options",
+				{ { "button", sol::type::string }, { "count", sol::type::number }, { "timeout", sol::type::number } });
 			std::string const b = opts.get_or<std::string>("button", "");
-			if (b == "left") button = 1;
-			else if (b == "right") button = 2;
+			if (b == "left")
+				button = 1;
+			else if (b == "right")
+				button = 2;
 			else if (b == "middle") button = 3;
-			else if (!b.empty()) throw std::invalid_argument("options: unknown button \"" + b + "\" (left, right or middle)");
+			else if (!b.empty())
+				throw std::invalid_argument("options: unknown button \"" + b + "\" (left, right or middle)");
 			count   = opts.get_or("count", count);
 			timeout = opts.get_or("timeout", timeout);
 		}
@@ -465,9 +485,9 @@ namespace
 			OBJECTTYPE const& o = s.inv[i];
 			if (o.usItem == NOTHING || !GCM->getItem(o.usItem)->isMedkit()) continue;
 			sol::table t = g_lua.create_table();
-			t["slot"]   = i;
-			t["item"]   = Scenario::ItemName(o.usItem);
-			t["count"]  = static_cast<int>(o.ubNumberOfObjects);
+			t["slot"] = i;
+			t["item"] = Scenario::ItemName(o.usItem);
+			t["count"] = static_cast<int>(o.ubNumberOfObjects);
 			t["status"] = static_cast<int>(o.bStatus[0]);
 			t["points"] = static_cast<int>(TotalPoints(&o));
 			list[n++] = t;
@@ -482,13 +502,14 @@ namespace
 	{
 		sol::table view = g_lua.create_table();
 		view["inCombat"] = (gTacticalStatus.uiFlags & INCOMBAT) != 0;
-		view["ourTurn"]  = (gTacticalStatus.uiFlags & INCOMBAT) == 0 || gTacticalStatus.ubCurrentTeam == OUR_TEAM;
+		view["ourTurn"] = (gTacticalStatus.uiFlags & INCOMBAT) == 0 || gTacticalStatus.ubCurrentTeam == OUR_TEAM;
 		sol::table inSight = g_lua.create_table(), remembered = g_lua.create_table();
-		view["inSight"]    = inSight;
+		view["inSight"] = inSight;
 		view["remembered"] = remembered;
 		if (!gfWorldLoaded) return view;
 
-		auto const clickAt = [](sol::table& t, int const grid, int const level) {
+		auto const clickAt = [](sol::table& t, int const grid, int const level)
+		{
 			if (guiCurrentScreen != GAME_SCREEN) return;
 			if (auto const p = GridClickPos(grid, level))
 			{
@@ -501,17 +522,18 @@ namespace
 		FOR_EACH_MERC(i)
 		{
 			SOLDIERTYPE const& s = **i;
-			if (!s.bInSector || s.bLife <= 0 || s.bTeam == OUR_TEAM || s.bSide == Side::FRIENDLY || s.bNeutral) continue;
+			if (!s.bInSector || s.bLife <= 0 || s.bTeam == OUR_TEAM || s.bSide == Side::FRIENDLY || s.bNeutral)
+				continue;
 			INT8 const sighting = gbPublicOpplist[OUR_TEAM][s.ubID];
 			sol::table t = g_lua.create_table();
 			if (s.bVisible == TRUE && s.sGridNo != NOWHERE)
 			{
 				if (s.ubProfile != NO_PROFILE) t["name"] = s.name.to_std_string();
-				t["gridNo"]    = s.sGridNo;
-				t["level"]     = static_cast<int>(s.bLevel);
+				t["gridNo"] = s.sGridNo;
+				t["level"] = static_cast<int>(s.bLevel);
 				t["direction"] = static_cast<int>(s.bDirection);
-				t["stance"]    = static_cast<int>(gAnimControl[s.usAnimState].ubEndHeight);
-				t["health"]    = GetSoldierHealthString(&s).to_std_string(); // the word over an enemy's head
+				t["stance"] = static_cast<int>(gAnimControl[s.usAnimState].ubEndHeight);
+				t["health"] = GetSoldierHealthString(&s).to_std_string(); // the word over an enemy's head
 				clickAt(t, s.sGridNo, s.bLevel);
 				inSight[seen++] = t;
 			}
@@ -520,9 +542,9 @@ namespace
 				INT16 const grid = gsPublicLastKnownOppLoc[OUR_TEAM][s.ubID];
 				if (grid == NOWHERE) continue;
 				INT8 const level = gbPublicLastKnownOppLevel[OUR_TEAM][s.ubID];
-				t["gridNo"]   = grid;
-				t["level"]    = static_cast<int>(level);
-				t["how"]      = sighting > 0 ? "seen" : "heard";
+				t["gridNo"] = grid;
+				t["level"] = static_cast<int>(level);
+				t["how"] = sighting > 0 ? "seen" : "heard";
 				t["turnsAgo"] = sighting > 0 ? std::max(sighting - SEEN_THIS_TURN, 0) : HEARD_THIS_TURN - sighting;
 				clickAt(t, grid, level);
 				remembered[known++] = t;
@@ -565,11 +587,12 @@ namespace
 		tactical["currentTeam"] = gTacticalStatus.ubCurrentTeam;
 		tactical["ourTurn"]     = (gTacticalStatus.uiFlags & INCOMBAT) == 0 || gTacticalStatus.ubCurrentTeam == OUR_TEAM;
 		// The turn being played is an interrupt: ending it hands the turn back to the side that was interrupted.
-		tactical["interrupt"]   = (gTacticalStatus.uiFlags & INCOMBAT) != 0 && INTERRUPT_QUEUED;
+		tactical["interrupt"] = (gTacticalStatus.uiFlags & INCOMBAT) != 0 && INTERRUPT_QUEUED;
 		tactical["attackBusy"]  = gTacticalStatus.ubAttackBusyCount; // what waitIdle treats as mid-attack
 		tactical["enemyInSector"] = static_cast<bool>(gTacticalStatus.fEnemyInSector);
 		// The automatic first aid panel is up: "working", or "complete" once it only waits to be closed (Space).
-		if (gTacticalStatus.fAutoBandageMode) tactical["autoBandage"] = IsAutoBandageComplete() ? "complete" : "working";
+		if (gTacticalStatus.fAutoBandageMode)
+			tactical["autoBandage"] = IsAutoBandageComplete() ? "complete" : "working";
 		// Who is standing in the loaded sector on the other side, so a script can pick a
 		// target (the battle e2e track). A killed enemy leaves the list with its corpse.
 		sol::table enemies = L.create_table();
@@ -596,7 +619,7 @@ namespace
 			// and can any merc trace an unobstructed line of sight to him within sight range?
 			t["known"] = x->bVisible == TRUE || gbPublicOpplist[OUR_TEAM][x->ubID] != NOT_HEARD_OR_SEEN;
 			t["visible"] = x->bVisible == TRUE;
-			t["id"]      = static_cast<int>(x->ubID); // the same person in every read of this battle
+			t["id"] = static_cast<int>(x->ubID); // the same person in every read of this battle
 			bool los = false;
 			SOLDIERTYPE* nearest = nullptr;
 			INT32 nearestDist = 0;
@@ -724,7 +747,7 @@ namespace
 			int const bleeding = std::max<int>(m->bBleeding, 0);
 			t["bleeding"] = bleeding;
 			t["bandaged"] = std::max(m->bLifeMax - m->bLife - bleeding, 0);
-			t["medkits"]  = MedkitsTable(*m);
+			t["medkits"] = MedkitsTable(*m);
 			t["inSector"] = m->bInSector != 0;
 			t["gridNo"]   = m->sGridNo;
 			t["finalDestination"] = m->sFinalDestination;
@@ -797,8 +820,12 @@ namespace
 	{
 		if (spec)
 		{
-			CheckKeys(*spec, "ja2.camera", { { "x", sol::type::number }, { "y", sol::type::number }, { "grid", sol::type::number },
-				{ "slideTo", sol::type::number }, { "instant", sol::type::boolean } });
+			CheckKeys(*spec, "ja2.camera",
+					  { { "x", sol::type::number },
+						{ "y", sol::type::number },
+						{ "grid", sol::type::number },
+						{ "slideTo", sol::type::number },
+						{ "instant", sol::type::boolean } });
 			if (guiCurrentScreen != GAME_SCREEN)
 				throw std::runtime_error("ja2.camera{...}: the tactical screen has the world camera");
 
@@ -1016,24 +1043,41 @@ namespace
 				}, Timeout(timeout, DEFAULT_TIMEOUT_MS), what.value_or("condition"));
 			});
 		});
-		ja2.set_function("waitIdle", [](sol::object timeout) {
-			Guarded([&] { Session::WaitIdle(TimeoutArg(timeout, LONG_TIMEOUT_MS)); });
-		});
-		ja2.set_function("waitScreen", [](std::string const& screen, sol::object timeout) {
-			Guarded([&] {
-				Session::WaitUntil([&] { return Session::ScreenName() == screen && Session::IsIdle(); },
-					TimeoutArg(timeout, LONG_TIMEOUT_MS), "screen " + screen);
-			});
-		});
-		ja2.set_function("waitFor", [](sol::object loc, sol::object timeout) {
-			return Guarded([&] { return TargetTable(Session::Resolve(LocatorFrom(loc), TimeoutArg(timeout, DEFAULT_TIMEOUT_MS))); });
-		});
-		ja2.set_function("waitGone", [](sol::object loc, sol::object timeout) {
-			Guarded([&] {
-				Locator const l = LocatorFrom(loc);
-				Session::WaitUntil([&] { return !Session::Find(l); }, TimeoutArg(timeout, DEFAULT_TIMEOUT_MS), l.Describe() + " to disappear");
-			});
-		});
+		ja2.set_function("waitIdle", [](sol::object timeout)
+						 { Guarded([&] { Session::WaitIdle(TimeoutArg(timeout, LONG_TIMEOUT_MS)); }); });
+		ja2.set_function("waitScreen",
+						 [](std::string const& screen, sol::object timeout)
+						 {
+							 Guarded(
+								 [&]
+								 {
+									 Session::WaitUntil(
+										 [&] { return Session::ScreenName() == screen && Session::IsIdle(); },
+										 TimeoutArg(timeout, LONG_TIMEOUT_MS), "screen " + screen);
+								 });
+						 });
+		ja2.set_function("waitFor",
+						 [](sol::object loc, sol::object timeout)
+						 {
+							 return Guarded(
+								 [&]
+								 {
+									 return TargetTable(
+										 Session::Resolve(LocatorFrom(loc), TimeoutArg(timeout, DEFAULT_TIMEOUT_MS)));
+								 });
+						 });
+		ja2.set_function("waitGone",
+						 [](sol::object loc, sol::object timeout)
+						 {
+							 Guarded(
+								 [&]
+								 {
+									 Locator const l = LocatorFrom(loc);
+									 Session::WaitUntil([&] { return !Session::Find(l); },
+														TimeoutArg(timeout, DEFAULT_TIMEOUT_MS),
+														l.Describe() + " to disappear");
+								 });
+						 });
 		ja2.set_function("waitPixel", [](int x, int y, std::string const& color, sol::optional<int> tolerance, sol::optional<unsigned> timeout) {
 			Guarded([&] {
 				uint32_t const want = ParseColor(color);
@@ -1098,23 +1142,27 @@ namespace
 		ja2.set_function("exists", [](sol::object loc) {
 			return Guarded([&] { return Session::Find(LocatorFrom(loc)).has_value(); });
 		});
-		ja2.set_function("ui", [](sol::optional<sol::table> opts) {
-			return Guarded([&] {
-				if (opts) CheckKeys(*opts, "ja2.ui", { { "all", sol::type::boolean } });
-				bool const all = opts && opts->get_or("all", false);
-				sol::table list = g_lua.create_table();
-				int i = 1;
-				for (Element const& e : Session::Elements())
-				{
-					// By default: labelled things a user could click, plus
-					// greyed-out buttons (worth knowing they exist).
-					bool const shown = e.clickable || (e.kind == "button" && !e.enabled);
-					if (!all && (!shown || e.label.empty())) continue;
-					list[i++] = ElementTable(e);
-				}
-				return list;
-			});
-		});
+		ja2.set_function("ui",
+						 [](sol::optional<sol::table> opts)
+						 {
+							 return Guarded(
+								 [&]
+								 {
+									 if (opts) CheckKeys(*opts, "ja2.ui", { { "all", sol::type::boolean } });
+									 bool const all = opts && opts->get_or("all", false);
+									 sol::table list = g_lua.create_table();
+									 int i = 1;
+									 for (Element const& e : Session::Elements())
+									 {
+										 // By default: labelled things a user could click, plus
+										 // greyed-out buttons (worth knowing they exist).
+										 bool const shown = e.clickable || (e.kind == "button" && !e.enabled);
+										 if (!all && (!shown || e.label.empty())) continue;
+										 list[i++] = ElementTable(e);
+									 }
+									 return list;
+								 });
+						 });
 		ja2.set_function("texts", [] {
 			return Guarded([&] {
 				sol::table list = g_lua.create_table();
@@ -2018,8 +2066,10 @@ namespace
 				std::string out;
 				if (dir && !dir->empty()) { out = Session::ResolveOutputPath(*dir); std::filesystem::create_directories(out); }
 				if (opts)
-					CheckKeys(*opts, "ja2.worldEquivalence", { { "gpu", sol::type::boolean }, { "cache", sol::type::boolean },
-						{ "scroll", sol::type::table } });
+					CheckKeys(*opts, "ja2.worldEquivalence",
+							  { { "gpu", sol::type::boolean },
+								{ "cache", sol::type::boolean },
+								{ "scroll", sol::type::table } });
 				bool const gpu = opts ? opts->get_or("gpu", true) : true;
 				WorldEquivalenceOptions wo;
 				wo.cache = opts ? opts->get_or("cache", false) : false;
@@ -2098,12 +2148,24 @@ namespace
 
 		// ja2.realClock(): the game runs on the wall clock from now on (frame-rate measurements; not reproducible)
 		// With {readback = false} GPU world frames are no longer copied back for screenshots (as in normal play).
-		ja2.set_function("realClock", [](sol::optional<sol::table> o) {
-			if (o) Guarded([&] { CheckKeys(*o, "ja2.realClock", { { "readback", sol::type::boolean }, { "fps", sol::type::number } }); });
-			sgp::Clock::DisableVirtual();
-			if (o) WorldRendererSetReadback(o->get_or("readback", true));
-			if (o) { if (sol::optional<int> fps = (*o)["fps"]) VideoSetTargetFPS(*fps); } // 0 = unlimited
-		});
+		ja2.set_function("realClock",
+						 [](sol::optional<sol::table> o)
+						 {
+							 if (o)
+								 Guarded(
+									 [&]
+									 {
+										 CheckKeys(
+											 *o, "ja2.realClock",
+											 { { "readback", sol::type::boolean }, { "fps", sol::type::number } });
+									 });
+							 sgp::Clock::DisableVirtual();
+							 if (o) WorldRendererSetReadback(o->get_or("readback", true));
+							 if (o)
+							 {
+								 if (sol::optional<int> fps = (*o)["fps"]) VideoSetTargetFPS(*fps);
+							 } // 0 = unlimited
+						 });
 
 		// ja2.frameTiming([reset]): wall-clock frame intervals since the last reset {frames, samples, mean, p50, p95, max}
 		ja2.set_function("frameTiming", [](sol::optional<bool> reset) {

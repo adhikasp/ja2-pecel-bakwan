@@ -278,12 +278,10 @@ void SetAutoBandageComplete( void )
 	fAutoBandageComplete = TRUE;
 }
 
-
 bool IsAutoBandageComplete()
 {
 	return fAutoBandageComplete;
 }
-
 
 static void DestroyTerminateAutoBandageButton(void);
 static void RemoveFacesForAutoBandage(void);
