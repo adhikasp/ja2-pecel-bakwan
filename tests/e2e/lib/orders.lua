@@ -596,15 +596,18 @@ local function words(name, before)
 end
 
 -- Wait until the other one has finished speaking. Returns whether the conversation goes on, and the last line the
--- menu showed: some greetings are not written to the log.
+-- menu showed: some greetings are not written to the log. Between two lines of one speech there is a short silence,
+-- and closing the menu in it loses the rest and what was to come of it: so wait for a second of quiet.
 local function listen()
 	local line
+	local quiet = 0
 	for _ = 1, 200 do
 		ja2.wait(200)
 		local popup = ja2.popup()
 		if popup.kind ~= "talk" then return false, line end
 		if popup.talk.line ~= "" then line = popup.talk.line end
-		if not popup.talk.speaking then break end
+		quiet = popup.talk.speaking and 0 or quiet + 1
+		if quiet >= 5 then break end
 	end
 	return true, line
 end
