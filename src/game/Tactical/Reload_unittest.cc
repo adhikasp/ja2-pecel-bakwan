@@ -131,3 +131,24 @@ TEST_F(ReloadTest, ReloadsTheSecondGunWhenTheFirstIsFull)
 	EXPECT_EQ(mSoldier.inv[HANDPOS].ubGunShotsLeft, 15);
 	EXPECT_EQ(mSoldier.inv[SECONDHANDPOS].ubGunShotsLeft, 12);
 }
+
+TEST_F(ReloadTest, ASwapTakesAnotherAmmoForAFullGun)
+{
+	UINT16 const ap = Item("CLIP9_15_AP");
+	Gun(GLOCK_17, CLIP9_15, 15);
+	Magazines(POCK1POS, CLIP9_15, { 15 });
+	EXPECT_EQ(FindAmmoToReload(&mSoldier, HANDPOS, NO_SLOT, ReloadAim::Swap), NO_SLOT);
+
+	Magazines(POCK2POS, ap, { 9 });
+	EXPECT_EQ(FindAmmoToReload(&mSoldier, HANDPOS, NO_SLOT, ReloadAim::Swap), NO_SLOT);
+
+	Magazines(POCK3POS, ap, { 15 });
+	EXPECT_EQ(Pick(), NO_SLOT);
+	EXPECT_EQ(FindAmmoToReload(&mSoldier, HANDPOS, NO_SLOT, ReloadAim::Swap), POCK3POS);
+
+	mSoldier.bActionPoints = 25;
+	EXPECT_FALSE(AutoReload(&mSoldier));
+	EXPECT_TRUE(AutoReload(&mSoldier, ReloadAim::Swap));
+	EXPECT_EQ(mSoldier.inv[HANDPOS].usGunAmmoItem, ap);
+	EXPECT_EQ(mSoldier.inv[HANDPOS].ubGunShotsLeft, 15);
+}

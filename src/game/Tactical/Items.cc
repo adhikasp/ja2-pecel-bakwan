@@ -1457,7 +1457,7 @@ static int RoundsAfterReload(OBJECTTYPE const& gun, OBJECTTYPE const& magazines)
 	return std::min(rounds, capacity);
 }
 
-INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot )
+INT8 FindAmmoToReload(SOLDIERTYPE const* pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot, ReloadAim const aim)
 {
 	const OBJECTTYPE *pObj;
 	INT8 bSlot;
@@ -1475,7 +1475,8 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 	if ( weapon->getItemClass() == IC_GUN && !weapon->shootsExplosiveCalibre() )
 	{
 		// Look for the magazine that leaves the most rounds in the gun: first among the ammo loaded now, then
-		// among magazines of the gun's own size, then among all of its calibre. One that adds nothing is no use.
+		// among magazines of the gun's own size, then among all of its calibre. One that adds nothing is no use,
+		// unless the player asks for another magazine: then a different ammo that leaves as many rounds will do.
 		auto const fullest = [&](auto const& suits)
 		{
 			INT8 best = NO_SLOT;
@@ -1487,7 +1488,9 @@ INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExclu
 				ItemModel const* mag = GCM->getItem(o.usItem);
 				if (!mag->isAmmo() || !suits(o, *nonNull(mag->asAmmo()))) continue;
 				int const rounds = RoundsAfterReload(*pObj, o);
-				if (rounds <= bestRounds) continue;
+				bool const swaps = aim == ReloadAim::Swap && best == NO_SLOT && rounds > 0 && rounds == bestRounds &&
+								   o.usItem != pObj->usGunAmmoItem;
+				if (rounds <= bestRounds && !swaps) continue;
 				best = slot;
 				bestRounds = rounds;
 			}
@@ -1530,7 +1533,7 @@ static BOOLEAN ReloadHand(SOLDIERTYPE& s, INT8 const hand, INT8 const slot)
 	return ReloadGun(&s, &s.inv[hand], &ammo);
 }
 
-BOOLEAN AutoReload(SOLDIERTYPE* pSoldier)
+BOOLEAN AutoReload(SOLDIERTYPE* pSoldier, ReloadAim const aim)
 {
 	CHECKF(pSoldier);
 
@@ -1538,7 +1541,7 @@ BOOLEAN AutoReload(SOLDIERTYPE* pSoldier)
 	if (itemClass != IC_GUN && itemClass != IC_LAUNCHER) return FALSE;
 
 	BOOLEAN reloaded = FALSE;
-	INT8 const firstSlot = FindAmmoToReload(pSoldier, HANDPOS, NO_SLOT);
+	INT8 const firstSlot = FindAmmoToReload(pSoldier, HANDPOS, NO_SLOT, aim);
 	if (firstSlot != NO_SLOT)
 	{
 		reloaded = ReloadHand(*pSoldier, HANDPOS, firstSlot);

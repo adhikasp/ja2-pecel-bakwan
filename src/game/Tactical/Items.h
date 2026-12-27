@@ -121,8 +121,15 @@ BOOLEAN ValidMerge( UINT16 usMerge, UINT16 usItem );
 // Is the item passed a medical kit?
 BOOLEAN IsMedicalKitItem(const OBJECTTYPE* pObject);
 
-BOOLEAN AutoReload( SOLDIERTYPE * pSoldier );
-INT8 FindAmmoToReload( const SOLDIERTYPE * pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot );
+// What a reload is for: more rounds in the gun, or (the loadout screen) also another magazine of a different ammo.
+enum class ReloadAim
+{
+	MoreRounds,
+	Swap,
+};
+BOOLEAN AutoReload(SOLDIERTYPE* pSoldier, ReloadAim aim = ReloadAim::MoreRounds);
+INT8 FindAmmoToReload(SOLDIERTYPE const* pSoldier, INT8 bWeaponIn, INT8 bExcludeSlot,
+					  ReloadAim aim = ReloadAim::MoreRounds);
 
 void SwapHandItems( SOLDIERTYPE * pSoldier );
 
