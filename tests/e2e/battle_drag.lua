@@ -73,8 +73,8 @@ ja2.waitIdle()
 if not ja2.viewModel("tactical").detail then ja2.click{ id = "tac.inventory" } ja2.waitIdle() end
 ja2.expect(ja2.viewModel("tactical").detail, "the detail panel is open again")
 
--- Give: dragging the pocket onto Barry's card hands him the kit, 2 AP each.
-local apIvan, apBarry = inv("Ivan").ap, inv("Barry").ap
+-- Give: dragging the pocket onto Barry's card hands him the kit, 2 AP each. The price is read from the outcome: outside
+-- combat action points refill by themselves, so comparing them before and after says nothing.
 drag(slotId(pocket), cardId(1))
 ja2.expect(inv("Ivan").pockets[pocket] == nil, "the kit left Ivan's pocket")
 ja2.expect(inv("Ivan").hand == nil, "and the hand is empty")
@@ -86,7 +86,6 @@ ja2.expect(gotKit, "Barry has the kit")
 local last = inv("Ivan").last
 ja2.expect(last.ok and last.action == "give", "the outcome says give (" .. tostring(last.action) .. ")")
 ja2.expect(last.apFrom == 2 and last.apTo == 2, "2 AP each, got " .. tostring(last.apFrom) .. "/" .. tostring(last.apTo))
-ja2.expect(inv("Ivan").ap <= apIvan and inv("Barry").ap <= apBarry, "action points were spent, not gained")
 
 -- Hover verdicts as data: a held item asks the core, with no click.
 ja2.debug("hand", { merc = "Ivan", item = "FIRSTAIDKIT", count = 1 })
