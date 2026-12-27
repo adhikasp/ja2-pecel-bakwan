@@ -266,7 +266,7 @@ namespace
 		if (VideoFadeActive()) return false; // still coming up from black
 		if (guiCurrentScreen == MAINMENU_SCREEN && !MainMenuIsReady()) return false;
 		if (guiCurrentScreen == LAPTOP_SCREEN && LaptopIsBusy()) return false;
-		if (!DialogueQueueIsEmptyAndNobodyIsTalking()) return false;
+		if (DialogueInFlight()) return false;
 
 		if (guiCurrentScreen == GAME_SCREEN)
 		{
