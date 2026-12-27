@@ -1615,6 +1615,8 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 						break;
 					case TRIGGER_NPC:
 						// trigger did not succeed - abort!!
+						SLOGW("trigger of {}, record {} refused: its conditions do not hold", ubNPC,
+							  static_cast<int>(approach_record));
 						return;
 					default:
 						ubQuoteNum = QUOTE_INTRO;
@@ -1696,7 +1698,10 @@ void ConverseFull(UINT8 const ubNPC, UINT8 const ubMerc, Approach bApproach, UIN
 				{
 					if ( pQuotePtr->sActionData != NPC_ACTION_DONT_ACCEPT_ITEM )
 					{
-						PlaceObjectInSoldierProfile(ubNPC, o);
+						if (!PlaceObjectInSoldierProfile(ubNPC, o))
+						{
+							SLOGW("{} has no room for the gift, item {}", p.zNickname, o->usItem);
+						}
 
 						// Find the GIVER....
 						SOLDIERTYPE* const pSoldier = FindSoldierByProfileID(ubMerc);
