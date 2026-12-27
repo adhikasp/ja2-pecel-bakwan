@@ -599,6 +599,7 @@ public:
 		f.Field("log_tab", logTab); f.Field("log_query", logQuery); f.Field("log_count", logCount);
 		f.Field("modal", modal); f.Field("modal_title", modalTitle); f.Field("modal_lead", modalLead); f.Rows("modal_rows", modalRows);
 		f.Field("modal_box", modalBox); f.Field("modal_go", modalGo); f.Field("modal_cancel", modalCancel); f.Field("modal_go_label", modalGoLabel);
+		f.Field("modal_esc", modalEsc);
 		f.Field("pool_query", poolQuery); f.Field("pool_sort", poolSort); f.Field("pool_empty_index", poolEmptyIndex);
 		f.Field("pool_marked", poolMarked); f.Field("pool_weight", poolWeight); f.Field("pool_note", poolNote);
 		f.Field("pool_locked", poolBlocked);
@@ -703,6 +704,7 @@ public:
 	std::string logTab = "all", logQuery, logCount;
 	std::string modal, modalTitle, modalLead, modalGoLabel;
 	int modalBox = -1, modalGo = -1, modalCancel = -1;
+	bool modalEsc = true; // Escape closes the box
 	std::vector<ModalRow> modalRows;
 	std::string poolQuery, poolSort = "type";
 	int poolEmptyIndex = -1, poolMarked = 0;
@@ -755,8 +757,8 @@ private:
 	{
 		day = S(pDayStrings) + " " + std::to_string(GetWorldDay());
 		clock = ST::format("{02d}:{02d}", GetWorldHour(), GetWorldMinutesInDay() % 60).to_std_string();
-		// Native update dialogs hold the clock without changing the selected rate.
-		paused = fShowUpdateBox || GamePaused() || giTimeCompressMode == TIME_COMPRESS_X0;
+		// Update dialogs and the pause button hold the clock without changing the selected rate, which stays on show.
+		paused = fShowUpdateBox || !IsTimeBeingCompressed();
 		int const mode = std::clamp(giTimeCompressMode, 0, 5);
 		rate = S(sTimeStrings[mode]);
 		canCompress = !gfPreBattleInterfaceActive;
@@ -1241,6 +1243,7 @@ private:
 	void ContractModal(int const box, std::vector<PopUpBoxLine> const& lines)
 	{
 		modal = "contract";
+		modalEsc = !ContractOfferNeedsAnswer();
 		modalBox = box;
 		SOLDIERTYPE const* const s = bSelectedContractChar != -1 ? gCharactersList[bSelectedContractChar].merc : GetSelectedInfoChar();
 		modalTitle = S(lines.front().text);

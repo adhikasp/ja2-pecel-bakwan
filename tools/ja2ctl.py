@@ -313,6 +313,51 @@ def format_state(s):
 
 # --- commands -----------------------------------------------------------------
 
+def saved_games(home: Path) -> list:
+    """The saves in a session's own home, by name."""
+    d = home / "SavedGames"
+    return sorted(p.name for p in d.iterdir() if p.suffix.lower() == ".sav") if d.is_dir() else []
+
+
+def clear_session(d: Path, fresh: bool):
+    """Makes room for a new session in `d`. Everything the last one left there goes, settings included, so that a
+    session starts the same way each time; its saved games stay unless `fresh` (issue #453)."""
+    if not d.is_dir():
+        return
+    if fresh:
+        lost = saved_games(d / "home")
+        if lost:
+            print(f'--fresh deletes {len(lost)} saved game{"s" if len(lost) != 1 else ""}: {", ".join(lost)}')
+        shutil.rmtree(d, ignore_errors=True)
+        return
+    keep = {d / "home", d / "home" / "SavedGames"}
+
+    def clear(folder: Path):
+        for p in folder.iterdir():
+            if p in keep:
+                if p.name == "home":
+                    clear(p)
+            elif p.is_dir() and not p.is_symlink():
+                shutil.rmtree(p, ignore_errors=True)
+            else:
+                p.unlink(missing_ok=True)
+    clear(d)
+
+
+def spawn_detached(args: list, **kwargs) -> subprocess.Popen:
+    """Starts a process that outlives this one and the terminal it runs in."""
+    if not IS_WINDOWS:
+        return subprocess.Popen(args, start_new_session=True, **kwargs)
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+    try:
+        # sshd puts everything a connection starts in a job object that it kills at logout (issue #454)
+        return subprocess.Popen(args, creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **kwargs)
+    except PermissionError:  # the job does not let its processes leave
+        print("ja2ctl: this terminal does not let the game outlive it: the session ends with the connection or "
+              "the window that started it", file=sys.stderr)
+        return subprocess.Popen(args, creationflags=flags, **kwargs)
+
+
 def cmd_start(opts):
     name = opts.session
     d = session_dir(name)
@@ -324,9 +369,12 @@ def cmd_start(opts):
         sys.exit(f'ja2ctl: session "{name}" is already running (ja2ctl -s {name} stop)')
     except SessionError:
         pass
-    if d.exists():
-        shutil.rmtree(d, ignore_errors=True)
+    clear_session(d, opts.fresh)
     home = d / "home"
+    kept = [] if opts.saves else saved_games(home)
+    if kept:
+        print(f'kept {len(kept)} saved game{"s" if len(kept) != 1 else ""} of the last session "{name}" '
+              "(--fresh starts with an empty home)")
     prepare_home(home, opts.game_dir, opts.saves)
     load = stage_save(home, opts.saves, opts.load)
 
@@ -341,13 +389,8 @@ def cmd_start(opts):
     args += opts.extra
 
     out = open(d / "stdout.log", "wb")
-    kwargs = {}
-    if IS_WINDOWS:
-        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-    else:
-        kwargs["start_new_session"] = True
-    proc = subprocess.Popen(args, cwd=find_binary().parent, stdout=out, stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, env=child_env(), **kwargs)
+    proc = spawn_detached(args, cwd=find_binary().parent, stdout=out, stderr=subprocess.STDOUT,
+                          stdin=subprocess.DEVNULL, env=child_env())
 
     deadline = time.time() + opts.wait
     while time.time() < deadline:
@@ -659,8 +702,10 @@ def build_parser():
         sp.add_argument("--timeout", type=float, help="kill the game after this many wall-clock seconds")
         sp.add_argument("extra", nargs="*", help="extra ja2 arguments (after --)")
 
-    sp = sub.add_parser("start", help="start a session")
+    sp = sub.add_parser("start", help="start a session; the saved games of its last run are kept")
     game_opts(sp)
+    sp.add_argument("--fresh", action="store_true",
+                    help="start with an empty home: deletes this session's saved games too")
     sp.add_argument("--wait", type=float, default=180, help="seconds to wait for the game to boot")
     sp = sub.add_parser("stop", help="stop a session")
     sp.add_argument("--all", action="store_true")

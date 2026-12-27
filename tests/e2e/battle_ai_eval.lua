@@ -114,7 +114,7 @@ local rounds = 0
 while battle.tactical().inCombat and rounds < maxRounds do
 	rounds = rounds + 1
 	if battle.tactical().ourTurn then
-		battle.endTurn()
+		battle.endTurn{ answer = true }
 	else
 		battle.settle()
 	end

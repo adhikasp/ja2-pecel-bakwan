@@ -23,6 +23,10 @@ for the full API.
 | `battle_campaign.lua` | Walk into a controlled town with townsfolk, then step into a tactical battle there (runs at 1920x1080) |
 | `world_map_steps.lua` | The world-map steps: plot a path, move a squad between sectors and arrive, trigger an encounter and retreat from it, and board, fly and leave the helicopter (#69) |
 | `world_map_actions.lua` | The strategic actions: split a squad, rest, doctor/patient, repair, train, and move an item between two mercs through the sector inventory (#69) |
+| `map_clock.lua` | The strategic clock against what the bar shows (#452), Escape and Cancel on a contract renewal offer (#451), two routes back to back and a refused one (#455), and the stops of `worldmap.runHours` / `travel` (#457) |
+| `automation_args.lua` | Unknown names in locators and options are errors that say what is known (#460) |
+| `battle_player_view.lua` | A fight as the player knows it: `ja2.playerView()` (#458), what `battle.endTurn` reports - an interrupt, an enemy in view, a wounded merc (#457) - and aimed shots with a lowest chance (#456); runs at 1920x1080 |
+| `battle_orders.lua` | Move, bandage, automatic first aid, loot and talk through `lib/orders.lua`, each with its refusals (#456), and wounds and medical kits in `ja2.state()` (#459); runs at 1920x1080 |
 | `map_screen_tour.lua` | Map screen: pause, inventory, options, laptop |
 | `video_switch.lua` | Runtime video changes (`ja2.setVideo`) through four modes on tactical, map and laptop |
 | `video_options.lua` | The Video options screen: change and apply resolution without a restart |
@@ -39,15 +43,18 @@ for the full API.
 | `scroll_idle.lua` | The native UI's scroll is in flight for `ja2.waitIdle()` (#401): the wheel, the scrollbar's page-down and thumb drag and Tab's `ScrollIntoView` each leave the page where a click lands, and a scroll that will not settle (the middle-button autoscroll held open) still returns |
 | `legacy_script.txt` | The old line-based `-uitest` format still works |
 | `check_determinism.py` | Same script and seed, twice: identical screenshots |
-| `check_sessions.py` | Concurrent `ja2ctl` sessions: worktree-scoped roots, names, logs and free ports |
+| `check_sessions.py` | Concurrent `ja2ctl` sessions: worktree-scoped roots, names, logs and free ports; a restart keeps the saved games |
 
 `lib/campaign.lua` has the shared steps (new game, hire from A.I.M., land,
 dismiss popups, and the campaign-state helpers `stage`, `at`, `assertState`,
 `enterSector`, `enterTown`, `stepIntoBattle`). `lib/worldmap.lua` has the
 world-map steps (`staged`, `plot`, `travel`, `waitLanded`, `assign`, `resume`,
-`runHours`) that the two `world_map_*.lua` tests drive. `lib/battle.lua` has the
+`runHours`) that the `world_map_*.lua` and `map_clock.lua` tests drive. `lib/battle.lua` has the
 battle fixtures and orders (stage a fight, select a merc, shoot, end the turn,
-read the militia back) for the tactical battle e2e track. `lib/loadout.lua` has
+read the militia back) for the tactical battle e2e track. `lib/orders.lua` has the
+orders of a player (move, bandage, loot, talk, aimed shot) and `lib/changes.lua` what
+changed between two moments; how to play with them, and what a playtest may look at, is in
+[docs/automation.md](../../docs/automation.md#playing-the-game-from-a-script). `lib/loadout.lua` has
 the equipment fixtures - see below.
 
 The campaign steps reseed the RNG at their flow points (`campaign.reseed`: a new

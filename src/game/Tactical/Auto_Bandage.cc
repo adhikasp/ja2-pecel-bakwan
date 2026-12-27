@@ -279,6 +279,12 @@ void SetAutoBandageComplete( void )
 }
 
 
+bool IsAutoBandageComplete()
+{
+	return fAutoBandageComplete;
+}
+
+
 static void DestroyTerminateAutoBandageButton(void);
 static void RemoveFacesForAutoBandage(void);
 static void SetUpAutoBandageUpdatePanel(void);

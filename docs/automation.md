@@ -121,9 +121,18 @@ Sessions are independent processes, each on a free port handed out by the OS
 (never a fixed one), so any number can run side by side. A session whose game
 process has died is reaped on the next `start` or `stop --all`.
 
+Starting a session again under the same name keeps its **saved games** and nothing
+else: settings, screenshots and the log start new, so a session behaves the same way
+each time. `start` says how many saves it kept. `start --fresh` deletes them too and
+names what it deletes. `run --isolated` has a throwaway home and never sees them.
+
+The game outlives the terminal that started it, an ssh connection to Windows included
+(the game leaves the job object sshd kills at logout). Where the job does not allow
+that, `start` says that the session ends with the connection.
+
 | Command | |
 |---|---|
-| `start [--load SAVE\|FILE.sav] [--seed N] [--show] [--res WxH] [--saves DIR]` | Start a session. `--load` also accepts a path to a `.sav` file. `--saves` shares a save directory. |
+| `start [--load SAVE\|FILE.sav] [--seed N] [--show] [--res WxH] [--saves DIR] [--fresh]` | Start a session. The saved games of its last run stay unless `--fresh` is given. `--load` also accepts a path to a `.sav` file. `--saves` shares a save directory. |
 | `stop [--all]`, `list` | `--all` stops this worktree's sessions and reaps the dead ones. |
 | `log [-n N] [--path]` | The session's game log, last N lines, or just its path. Works after the session has stopped. |
 | `screen`, `state`, `ui [--all]`, `text` | Look. Native elements show as `native` with their `#id`. |
@@ -187,6 +196,11 @@ text, tooltip, name, or any text on screen), or a table:
 matches win over partial ones, then reading order. Only things a click would
 actually reach count: a button behind a modal dialog does not.
 
+An unknown name in a locator or an options table is an error that lists the names there
+are, so a misspelt `whithin` does not click something else. `button`, `count` and
+`timeout` belong in the options table after the locator:
+`ja2.click({id="map.next"}, {button="right"})`.
+
 **Looking**
 
 | | |
@@ -198,7 +212,8 @@ actually reach count: a button behind a modal dialog does not.
 | `ja2.find(locator)`, `ja2.exists(locator)` | |
 | `ja2.pixel(x, y)`, `ja2.pixelIs(x, y, "#rrggbb", [tol])` | |
 | `ja2.screenshot(path)` | PNG; relative paths go to `-out`. Returns the full path. |
-| `ja2.state()` | `screen, frame, ms, idle, dataSource, messageBox, messageBoxText, time{day,hour,minute,totalMinutes,totalSeconds,paused,compressed}, money, sector, laptopMode, preBattle{active, sector, enemyCount, canEnter, canRetreat, canAuto}, vehicles[{name,sector,destination,betweenSectors,passengers,helicopter,airborne}], tactical{inCombat,currentTeam,ourTurn,enemyInSector,attackBusy, enemies[{name,class,life,lifeMax,gridNo,dead,level,direction,stance,morale,aimorale,ap,known,los,cover,screenX,screenY}], militia[{name,class,life,lifeMax,gridNo,dead,level,direction,stance,morale,aimorale,ap}], civilians[{name,profile,life,gridNo,dead}]}, mercs[{name,profile,sector,assignment,assignmentName,life,lifeMax,energy,energyMax,betweenSectors,path,vehicle,inSector,gridNo,finalDestination,level,direction,stance,morale,ap,maxAp,screenX,screenY}]` — `dataSource` is `synthetic` for a generated `Data/` tree (tools/assets/synthetic.py leaves a `SYNTHETIC` marker) and `real` otherwise, so a log or a screenshot says which game data the run used |
+| `ja2.state()` | `screen, frame, ms, idle, dataSource, messageBox, messageBoxText, time{day,hour,minute,totalMinutes,totalSeconds,paused,compressed}, money, sector, laptopMode, preBattle{active, sector, enemyCount, canEnter, canRetreat, canAuto}, vehicles[{name,sector,destination,betweenSectors,passengers,helicopter,airborne}], tactical{inCombat,currentTeam,ourTurn,interrupt,enemyInSector,attackBusy,autoBandage, enemies[{id,name,class,life,lifeMax,gridNo,dead,level,direction,stance,morale,aimorale,ap,known,visible,los,cover,screenX,screenY}], militia[{name,class,life,lifeMax,gridNo,dead,level,direction,stance,morale,aimorale,ap}], civilians[{name,profile,life,gridNo,dead}]}, mercs[{name,profile,sector,assignment,assignmentName,life,lifeMax,bleeding,bandaged,medkits[{slot,item,count,status,points}],energy,energyMax,betweenSectors,path,vehicle,inSector,gridNo,finalDestination,level,direction,stance,morale,ap,maxAp,screenX,screenY}]` — `dataSource` is `synthetic` for a generated `Data/` tree (tools/assets/synthetic.py leaves a `SYNTHETIC` marker) and `real` otherwise, so a log or a screenshot says which game data the run used. A wound is `lifeMax - life`: `bleeding` is the part still open, `bandaged` the part that is dressed but not healed; both are there on the map screen as well. `medkits` lists the medical kits a merc carries: `status` is the condition of the first one in the stack in percent, `points` the sum over the stack, which is what first aid uses up. `interrupt` is true while one side interrupts the other's turn. `autoBandage` is `"working"` or `"complete"` while the game's automatic first aid is up, else nil. `enemies` holds **every** living enemy, seen or not (a killed one leaves the list with its corpse): use `ja2.playerView()` to play fair |
+| `ja2.playerView()` | The enemies as the player knows them: `inCombat, ourTurn, inSight[{name,gridNo,level,direction,stance,health,screenX,screenY}]` with `health` as the word the HUD shows, and `remembered[{gridNo,level,how,turnsAgo,screenX,screenY}]`, the places where one was last `"seen"` or `"heard"`. See [Playing a fight](#playing-a-fight). |
 | `ja2.battleReport()` | The battle in the loaded sector as data (`nil` until one has started): `started, finished, sector, outcome` (`player`/`enemy`/`draw`/`unresolved`), `endedBy` (`wiped_out`/`lull`/`in_progress`), `rounds, seconds, contactSeconds, firstCasualtySeconds, firstBreakSeconds, disengageSeconds`, `objective{grid,side,held}`, and per-side `player`/`enemy` tallies `{soldiers,alive,dead,wounded,lifeStart,lifeEnd,shots,hits,impacts,damageDealt,damageTaken,breaks}` — see [plan/ai-evaluation.md](plan/ai-evaluation.md). |
 | `ja2.gridPos(gridNo, [level])` | Screen point to click to hit that tactical tile. |
 | `ja2.gridAt(x, y)` | Tactical tile under a screen point (or -1). |
@@ -246,9 +261,9 @@ actually reach count: a button behind a modal dialog does not.
 | `ja2.debug("lane", spec)` | Stage a range lane in the loaded sector: one shooter, one target at an exact distance, a fixed seed, both wearing the loadouts given. Fields: `distance` (default 8, and never inside the messy-death range, where one hit can end a soldier), `seed`, `shooter` and `target` (each a loadout table — `name`, `weapon`, `ammo`, `condition`, `attachments`, `lbe`, `pockets`, `armour`, `stats`). The target is a dummy: full health, its armour restored before every shot. See [tests/e2e/README.md](../tests/e2e/README.md). |
 | `ja2.debug("laneShot")` | Order one shot down the lane, against the dummy restored to full health and full-condition armour. Returns true when ordered; the reason a refusal happened is in `ja2.lane().refusal`. |
 | `ja2.lane()` | The lane and every shot fired down it: the geometry (`shooter`, `target`, `distance`, `targetGrid`, `weapon`, `ammo`, `ammoType`, `condition`, `rounds`, `targetArmour`) and `shots`, one entry per trigger pull with `chanceToHit`, `roll`, `hit`, `impacted`, `noiseVolume`, `conditionBefore`, `conditionAfter`, `wear`, `distance`, `hitLocation`, `impactBeforeArmour`, `armourProtection`, `damage` and `penetrated`, plus `summary` (`shots`, `hits`, `impacts`, `damage`, `protection`, `penetrated`, `noise`). |
-| `ja2.debug("campaign", spec)` | Author a whole campaign state on the live globals (money, clock, difficulty, towns, sectors, roster, gear, quests/facts), so a save taken after staging is a real save — see [plan/e2e-campaign-state.md](plan/e2e-campaign-state.md). Staged `money` updates the current balance and the finance file’s balance header without adding or changing ledger entries, so the next real transaction applies its own delta to that amount. Per merc: `sector`, `assignment` (`"squad"`, `"squad_2"`, `"doctor"`, `"patient"`, `"repair"`, `"train_self"`, ...), `contract_days_left`, `weapon`, `armour`, `health`, `life` (a wound, below the max), `energy` (current and max breath, for a tired merc), `hold` (an item into his hand) and `items` (names, or `{item, count, condition}` tables). Staging also rebases the strategic event queue on the staged clock, so the missed hours between the new game and the staged day do not fire at once. |
+| `ja2.debug("campaign", spec)` | Author a whole campaign state on the live globals (money, clock, difficulty, towns, sectors, roster, gear, quests/facts), so a save taken after staging is a real save — see [plan/e2e-campaign-state.md](plan/e2e-campaign-state.md). Staged `money` updates the current balance and the finance file’s balance header without adding or changing ledger entries, so the next real transaction applies its own delta to that amount. Per merc: `sector`, `assignment` (`"squad"`, `"squad_2"`, `"doctor"`, `"patient"`, `"repair"`, `"train_self"`, ...), `contract_days_left`, `weapon`, `armour`, `health`, `life` (a wound, below the max), `energy` (current and max breath, for a tired merc), `stats` (with `life` and `bleeding`, an open wound), `hold` (an item into his hand) and `items` (names, or `{item, count, condition}` tables). Staging also rebases the strategic event queue on the staged clock, so the missed hours between the new game and the staged day do not fire at once; daily events keep their hour. A contract ends `contract_days_left` days after the staged clock, so its renewal offer comes as in a played campaign. |
 | `ja2.cursor()` | The tactical cursor as data (#318): `shown`, `mode` (`move`, `target`, `item`, ...), `shape`, `tone`, `marker`, `ap` / `apLeft`, `hit`, `aim`, `why` (the reason when the tone is not ok: `no_ap`, `no_path`, `next_turn`, ...), `target`, `tile`, `id` (the legacy `UICursorID`), `lines` (the chip), `path` (`steps`, `solid`, `total`, `now`, `next`, `beyond`), `markerAt` and `destAt` in world pixels. Hover with `ja2.move(x, y)` and wait a second for the path. |
-| `ja2.popup()` | The tactical popups as data (#321): `kind` (`action`, `door`, `pickup`, `stack`, `keyring`, `talk`, `exit` or `none`), `open` (which are open), `last` (the last choice: `kind`, `action`, `what`, `ok`, `why`), and one table per open popup: `menu` (`rows` with `name`, `enabled`, `why`, `ap`), `pickup`, `stack`, `keyring` (`keys` with `fits`, `canUse`, `why`), `talk` (`rows`), `exit` (`single`, `all`, `load`, `jump`) and `speech`. |
+| `ja2.popup()` | The tactical popups as data (#321): `kind` (`action`, `door`, `pickup`, `stack`, `keyring`, `talk`, `exit` or `none`), `open` (which are open), `last` (the last choice: `kind`, `action`, `what`, `ok`, `why`), and one table per open popup: `menu` (`rows` with `name`, `enabled`, `why`, `ap`), `pickup` (`rows` with `name` and `internal`, the item name `ja2.inventory()` uses), `stack`, `keyring` (`keys` with `fits`, `canUse`, `why`), `talk` (`rows`), `exit` (`single`, `all`, `load`, `jump`) and `speech`. |
 | `ja2.popupOp(op, spec)` | One choice of a popup, returning `{ ok, why, last }`: `"menu"` `{cmd = "walk"}`, `"menu_cancel"`, `"pickup"` `{action = "toggle"/"all"/"scroll"/"take"/"cancel"}`, `"stack"` `{action = "click"/"take"/"all"/"more"/"less"/"describe"/"close", i}`, `"keyring"` `{action = "use"/"take"/"put"/"describe"/"close", slot}`, `"key_on_door"` `{grid}`, `"talk"` `{action = "choose"/"who"/"done"/"skip", approach}`, `"exit"` `{action = "single"/"all"/"load"/"go"/"cancel"}`. `ja2.debug("talk", name)`, `("keys", {keys = {...}})` and `("teleport", {grid})` set a scenario up. |
 | `ja2.inventory([merc])` | The inventory core as data: `hand` (`item`, `name`, `count`, `from`, `fromSlot`, or nil), `asking` (`"merge"` or `"permanent"` while a move waits for an answer), `last` (the last move: `ok`, `action`, `why`, `item`, `apFrom`, `apTo`), the merc's `pockets` keyed by slot and the open `sheet`. |
 | `ja2.inventoryOp(op, spec)` | One inventory move, returning its outcome. `"click"` `{merc, slot, right, ctrl}` on a pocket, `"answer"` `{yes}`, `"attach"` `{index, right}`, `"unload"`, `"money"` `{which, right}`, `"close"`, `"move"` `{merc, from, to}` (one merc, no cursor), `"plan_card"` `{to}` (what dropping the hand on that merc's card would do: `{ok, action = give|feet|none, why, apFrom, apTo, tiles}`), `"drop_card"` `{to}` (does it), `"plan_slot"` `{merc, slot}` (the verdict of a drop on a pocket, without the click). |
@@ -262,6 +277,58 @@ actually reach count: a button behind a modal dialog does not.
 Timeouts report the screen and, if one is open, the message box text, e.g.
 `timed out after 120000 ms waiting for screen MAP_SCREEN (screen:
 MSG_BOX_SCREEN); a message box is open: "Surrender? YES NO"`.
+
+## Playing the game from a script
+
+The helpers in [`tests/e2e/lib/`](../tests/e2e/README.md) play the way a player does, with the mouse, the keys and
+the menus. They work in a script and in a session
+(`ja2ctl eval 'return require("lib.battle").endTurn().reason'`). The comments above each function list every reason
+it can return.
+
+### Playing a fight
+
+A **playtest** must only know what the player knows. Call `battle.usePlayerView(true)` first: `battle.enemies()`,
+`inSight()`, `nearest()` and `byGrid()` then hold only the enemies in sight, and `battle.remembered()` the places where
+others were last seen or heard. `ja2.playerView()` is the same as data. `ja2.state().tactical.enemies` lists everybody
+in the sector with exact life and action points: it is for **tests** that check the game, not for playing it.
+
+`battle.endTurn()` ends the turn and plays on until there is something to do. It returns
+`{ reason, changes, text }`, with `reason` one of `your_turn`, `interrupt` (act, then end the turn again),
+`message_box` (still up, `text` is its question), `combat_over`, `screen` or `enemy_turn`. Out of turn it returns
+`false` and why. `battle.endTurn{answer = true}` answers the boxes itself, for a test that only wants the time to pass.
+
+### Orders
+
+`local orders = require("lib.orders")`. A merc is given by name or by squad position. Each order returns
+`{ ok, why, message, changes, ... }`: `why` is the outcome in one word and `message` is what the game said. A refused
+order is a result, not an error; only a mistake in the script (an unknown stance or option, a merc who is not here)
+raises one.
+
+| | |
+|---|---|
+| `orders.move(who, grid, {stance, gait, timeout})` | Go to a tile. `stance` is `stand`, `crouch` or `prone`, `gait` `walk`, `run` or `crawl`. Stops when an enemy comes into view (`enemy_seen`, listed in `enemies`); `out_of_ap` means order it again next turn; else `no_path`, `no_ap`, `interrupted`, ... |
+| `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. Returns the patient `before` and `after`, and the kit `points` used. |
+| `orders.autoBandage()` | The game's own first aid for everybody after a fight. `treated` lists who was helped; `refused` carries the game's reason in `message`. |
+| `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there and what was `taken`. |
+| `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. |
+| `orders.aimedShot(who, target, {aim, min})` | One shot at an enemy or a tile with up to `aim` extra aim. Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` the cursor showed, and whether it `hit`. |
+
+### Passing time on the map
+
+`worldmap.runHours(h)` and `worldmap.travel(name, sector)` run the clock and stop when something happens. They return
+`{ reason, changes, text }` with the clock stopped: `time` (the hours are over), `arrived`, `battle`, `contract_offer`,
+`message_box`, `update` (an assignment finished), `too_tired`, `merc_left`, `dead`, `sector_lost`, `screen` or
+`clock_stopped`. Call the same one again to go on. `worldmap.runHours(h, {stop = false})` dismisses what comes up and
+runs the hours out. `worldmap.plot(name, sector)` plots and confirms a route, and fails with what the game said when the
+merc is not bound for that sector afterwards.
+
+### What changed
+
+`changes` is a list of `{ kind, text, ... }` ([`lib/changes.lua`](../tests/e2e/lib/changes.lua)): `hit` (`name`, `from`,
+`to`), `bleeding`, `down`, `dead`, `left`, `arrived`, `assignment`, `asleep`, `enemy_seen`, `enemy_noticed`,
+`enemy_killed`, `enemy_gone`, `sector_lost` and `message`. It only tells what the player could know.
+`changes.find(list, kind, ...)` picks entries out, `changes.describe(list)` makes text of them, and
+`changes.snapshot()` with `changes.diff(before)` compares any two moments.
 
 ## Native UI
 

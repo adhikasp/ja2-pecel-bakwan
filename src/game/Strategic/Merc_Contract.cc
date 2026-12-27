@@ -84,6 +84,12 @@ void LoadContractRenewalDataFromSaveGameFile(HWFILE const hFile)
 static BOOLEAN ContractIsExpiring(SOLDIERTYPE* pSoldier);
 
 
+bool ContractOfferNeedsAnswer()
+{
+	return gfContractRenewalSquenceOn && gfInContractMenuFromRenewSequence && fShowContractMenu;
+}
+
+
 void BeginContractRenewalSequence()
 {
 	for (CONTRACT_NEWAL_LIST_NODE const* i = ContractRenewalList, * const end = i + ubNumContractRenewals; i != end; ++i)

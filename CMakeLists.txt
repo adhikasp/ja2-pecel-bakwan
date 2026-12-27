@@ -645,6 +645,7 @@ if (WITH_UNITTESTS)
         # the campaign and tactical in one run.
         set(E2E_AREA_LABELS
             "autoresolve_parity=mapscreen,tactical"
+            "automation_args=automation"
             "battle_ai_eval=tactical"
             "battle_campaign=tactical,mapscreen,campaign"
             "battle_cursor=tactical"
@@ -653,6 +654,8 @@ if (WITH_UNITTESTS)
             "battle_los=tactical"
             "battle_militia=tactical"
             "battle_ncth=tactical"
+            "battle_orders=tactical,automation"
+            "battle_player_view=tactical,automation"
             "battle_smoke=tactical"
             "camera=world-renderer,tactical"
             "campaign_soak=campaign,mapscreen,automation"
@@ -673,6 +676,7 @@ if (WITH_UNITTESTS)
             "loadout_spec=equipment"
             "main_menu=nativeui"
             "mainmenu_parity=nativeui"
+            "map_clock=mapscreen,campaign"
             "map_screen_tour=mapscreen"
             "map_keys=mapscreen,nativeui"
             "mapscreen_equivalence=mapscreen"
@@ -808,10 +812,10 @@ if (WITH_UNITTESTS)
         foreach(f ${RESOLUTION_SCRIPTS})
             get_filename_component(n ${f} NAME_WE)
             get_filename_component(ext ${f} EXT)
-            # The sweep exists to compare screenshots. The battle_, inventory_ and loadout_ fixture scripts
-            # assert on data the game hands back, take no shots, and have nothing to
-            # compare at another resolution - they run once, in the loops above.
-            if(NOT ext STREQUAL ".lua" OR n MATCHES "^(tactical_layers|camera|video_options|world_renderer|battle_|inventory_|loadout_(spec|matrix))")
+            # The sweep exists to compare screenshots. The battle_, inventory_ and loadout_ fixture scripts,
+            # map_clock and automation_args assert on data the game hands back, take no shots, and have
+            # nothing to compare at another resolution - they run once, in the loops above.
+            if(NOT ext STREQUAL ".lua" OR n MATCHES "^(tactical_layers|camera|video_options|world_renderer|battle_|inventory_|loadout_(spec|matrix)|map_clock|automation_args)")
                 continue()
             endif()
             foreach(res ${RESOLUTION_MATRIX})

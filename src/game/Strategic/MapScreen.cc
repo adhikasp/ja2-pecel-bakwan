@@ -2646,6 +2646,10 @@ static bool HandleKeyESC()
 		// restore background to glow region
 		RestoreBackgroundForAssignmentGlowRegionList();
 	}
+	else if (ContractOfferNeedsAnswer())
+	{
+		// a renewal offer stays up until one of its lines answers it
+	}
 	else if (fShowContractMenu)
 	{
 		fShowContractMenu = FALSE;
@@ -2774,12 +2778,37 @@ static void RequestContractMenu(void);
 static void RequestToggleMercInventoryPanel(void);
 static void SelectAllCharactersInSquad(INT8 bSquadNumber);
 
+/** True for the actions that would take the contract box away from a renewal offer still waiting for its answer: another
+ * merc, another order of the list, or another menu or panel (issue #451). */
+static bool TakesContractOfferAway(MapCommands::Id const id)
+{
+	using Id = MapCommands::Id;
+	if (Id::Squad1 <= id && id <= Id::Squad20) return true;
+	switch (id)
+	{
+	case Id::TeamNext:
+	case Id::TeamPrev:
+	case Id::TeamSortName:
+	case Id::TeamSortAssignment:
+	case Id::TeamSortStatus:
+	case Id::TeamSortLocation:
+	case Id::TeamSortDestination:
+	case Id::TeamSortContract:
+	case Id::PanelMercInventory:
+	case Id::ActContract:
+	case Id::ActAssign:
+	case Id::ActSectorInventory: return true;
+	default: return false;
+	}
+}
+
 /** Runs one of the map screen's actions (issue #48 slice 2): the work its raw keycase did, named. The key tables
  * (NativeUI/MapCommands) say what a key runs; this is what the action does, through the legacy functions - never
  * through a key event, so the buttons, the keyboard and Lua all run the same code. */
 void RunMapAction(MapCommands::Id const id)
 {
 	using Id = MapCommands::Id;
+	if (ContractOfferNeedsAnswer() && TakesContractOfferAway(id)) return;
 	switch (id)
 	{
 	case Id::TimeToggle:

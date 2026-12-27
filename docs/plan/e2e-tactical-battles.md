@@ -106,7 +106,7 @@ Each `our` entry:
 | `grid` | exact tile to stand on |
 | `direction` | facing, 0..7 (0 = north); omitted leaves the generated facing |
 | `items` | array of internal names to give (pockets fill up on their own) |
-| `stats` | skill points: `marksmanship`, `agility`, `dexterity`, `strength`, `leadership`, `wisdom`, `medical`, `mechanical`, `explosive`, `morale`, `level` (1..10), `health` (sets life and life max) |
+| `stats` | skill points: `marksmanship`, `agility`, `dexterity`, `strength`, `leadership`, `wisdom`, `medical`, `mechanical`, `explosive`, `morale`, `level` (1..10), `health` (sets life and life max), `life` and `bleeding` (a wound: life below the max, and how much of it is open) |
 
 Item names are the original internal names, looked up through
 `GCM->getItemByName()`; an unknown name fails the scenario with the name in the message.
@@ -116,8 +116,9 @@ Item names are the original internal names, looked up through
 `ja2.state().tactical` gained `ourTurn`, `attackBusy`, `enemies` and `militia`. For every
 enemy in the sector it gives `name`, `class`, `life`, `lifeMax`, `gridNo`, `dead`, `level`,
 `direction`, `stance`, `morale`, the AI's own `aimorale` verdict (0 = hopeless .. 4 =
-fearless, what the AI reads as whether it is close to breaking) and `ap`. Two fields
-describe vision: `known` (the player knows about him, so he is rendered) and `los` (some
+fearless, what the AI reads as whether it is close to breaking) and `ap`. Three fields
+describe vision: `known` (the player knows about him: seen now, or seen or heard before), `visible` (he is in view
+now) and `los` (some
 merc can currently trace an unobstructed line of sight to him within sight range), plus
 `cover` (the chance a shot from the nearest merc has to get through; lower is more cover).
 In tactical it also has `screenX`/`screenY`. `militia` carries the same shape for the
@@ -126,7 +127,8 @@ player's own AI soldiers (`name`, `class`, `life`, `lifeMax`, `gridNo`, `dead`, 
 happened to them.
 
 Mercs gained `level`, `direction`, `stance`, `morale`, `ap` and `maxAp` on top of `life`,
-`lifeMax`, `inSector`, `gridNo` and `finalDestination`. `ja2.los(fromGrid, toGrid)`
+`lifeMax`, `inSector`, `gridNo` and `finalDestination`, and `bleeding`, `bandaged` and
+`medkits` for wounds and first aid. `ja2.playerView()` has only what the player knows of the enemies. `ja2.los(fromGrid, toGrid)`
 answers the tile-to-tile question directly (a wall or closed door blocks it), independent
 of who is looking. Together with the native tactical view model
 (`ja2.viewModel("tactical")`: `combat`, `our_turn`, `can_end`,
@@ -174,8 +176,12 @@ The scenario pieces are small Lua steps (`tests/e2e/lib/battle.lua`):
 - `battle.nearest(i)` — the enemy nearest to merc `i`, preferring one he can see.
 - `battle.fireAt(index)` / `battle.fireAtGrid(grid)` — shoot an enemy or a tile, returning
   whether the order fired and whether it hit.
-- `battle.endTurn()` — press the native End Turn button and wait out the enemy turn.
+- `battle.endTurn()` — press the native End Turn button and play on until the player has something to
+  do; returns the reason (`your_turn`, `interrupt`, `message_box`, `combat_over`, ...) and what changed.
 - `battle.playTurn()` — each merc shoots the nearest enemy while he has AP, then End Turn.
+- `battle.usePlayerView(true)` / `battle.remembered()` — the helpers above see only what the player sees.
+- `lib/orders.lua` — move, bandage, loot, talk and aimed shots, each with a result
+  ([automation.md](../automation.md#orders)).
 - `battle.settle()` / `battle.waitShot()` — wait the game (or a shot) out, declining the
   in-combat surrender and first-aid prompts so a scenario is not stopped by a modal box.
 
