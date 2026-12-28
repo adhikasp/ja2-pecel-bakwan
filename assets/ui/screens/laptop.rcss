@@ -93,7 +93,9 @@ span, div { display: block; }
 .tile .kbd { position: absolute; right: var(--sp-4); top: var(--sp-4); }
 .tile .badge { position: absolute; left: 60dp; top: var(--sp-4); }
 .tile.hot { border-top-color: var(--c-select); }
-.dk-side { flex: 0 0 440dp; margin-left: var(--sp-6); }
+.dk-side { flex: 0 0 440dp; margin-left: var(--sp-6); display: flex; flex-direction: column; }
+/* a long list scrolls: it must not run over the dock's buttons */
+.notif-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .notif { display: flex; padding: var(--sp-3) var(--sp-4); border-bottom: var(--border) var(--lt-line); }
 .notif .icon { width: 20dp; height: 20dp; margin-right: var(--sp-3); image-color: var(--c-info); }
 .notif .t { color: var(--c-text-strong); font-weight: 600; font-size: var(--fs-sm); }

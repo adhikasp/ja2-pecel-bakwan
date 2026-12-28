@@ -399,11 +399,33 @@ void LaptopViewModel::ReadBookmarks()
 
 void LaptopViewModel::ReadDesktop()
 {
+	// the most pressing first: contracts that run out, then the newest mail
 	notes.clear();
 	int k = 0;
-	for (Email* m : LaptopNative::Mails())
+	std::vector<std::pair<INT32, SOLDIERTYPE const*>> ending;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
 	{
-		if (m->fRead) continue;
+		if (!s->bActive || s->ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC) continue;
+		INT32 const left = s->iEndofContractTime - INT32(GetWorldTotalMin());
+		if (left >= 0 && left <= 24 * 60) ending.emplace_back(left, s);
+	}
+	std::stable_sort(ending.begin(), ending.end(), [](auto const& x, auto const& y) { return x.first < y.first; });
+	for (auto const& [left, s] : ending)
+	{
+		Row r;
+		r.index = k++;
+		r.icon = "contract";
+		r.title = S(s->name);
+		r.sub = S(pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT]);
+		r.meta = std::to_string(left / 60) + S(gpStrategicString[STR_PB_HOURS_ABBREVIATION]);
+		notes.push_back(r);
+	}
+	std::vector<Email*> unread;
+	for (Email* m : LaptopNative::Mails())
+		if (!m->fRead) unread.push_back(m);
+	std::stable_sort(unread.begin(), unread.end(), [](Email const* x, Email const* y) { return x->iDate > y->iDate; });
+	for (Email* m : unread)
+	{
 		Row r; r.index = k++; r.icon = "mail"; r.title = S(LaptopNative::MailSender(*m)); r.sub = S(m->pSubject); r.meta = labels["day"] + " " + Day(m->iDate);
 		notes.push_back(r);
 	}
@@ -411,15 +433,6 @@ void LaptopViewModel::ReadDesktop()
 	{
 		if (f.read) continue;
 		Row r; r.index = k++; r.icon = "folder"; r.title = labels["files"]; r.sub = S(f.title);
-		notes.push_back(r);
-	}
-	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
-	{
-		if (!s->bActive || s->ubWhatKindOfMercAmI != MERC_TYPE__AIM_MERC) continue;
-		INT32 const left = s->iEndofContractTime - INT32(GetWorldTotalMin());
-		if (left < 0 || left > 24 * 60) continue;
-		Row r; r.index = k++; r.icon = "contract"; r.title = S(s->name); r.sub = S(pPersonnelScreenStrings[PRSNL_TXT_CURRENT_CONTRACT]);
-		r.meta = std::to_string(left / 60) + S(gpStrategicString[STR_PB_HOURS_ABBREVIATION]);
 		notes.push_back(r);
 	}
 	noteCount = int(notes.size());
