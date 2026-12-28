@@ -239,4 +239,19 @@ ja2.expect(there and there.item == "CLIP556_30_AP" and there.count == mags, "Iva
 ja2.expect(here and here.item == "CLIP556_30_HP" and here.count == 2, "and Barry has Ivan's stack in its place")
 empty_hands("two stacks swapped")
 
+-- Somebody in another sector cannot be handed anything: the item goes back, and does not land in Barry's own pocket.
+ja2.debug("campaign", { mercs = { { name = "Ivan", sector = "B9", assignment = "squad" } }, sectors = { ["B9"] = { enemy = false } } })
+ja2.step(2)
+local function kept()
+	local all = {}
+	for s, o in pairs(ja2.inventory("Barry").pockets) do all[#all + 1] = s .. "=" .. o.item .. "x" .. o.count end
+	table.sort(all)
+	return table.concat(all, " ")
+end
+local had = kept()
+none, reason = worldmap.passItem("Barry", mine, "Ivan", freePocket("Ivan"))
+ja2.expect(none == nil and reason:find("not let Ivan", 1, true), "Ivan is too far away (" .. tostring(reason) .. ")")
+ja2.expect(kept() == had, "Barry has everything where it was: " .. kept())
+empty_hands("a pass to another sector")
+
 ja2.log("world map actions: native path OK")
