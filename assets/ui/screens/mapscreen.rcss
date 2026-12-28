@@ -283,16 +283,17 @@ body.p4 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-c
 .legend .li .mk { flex: 0 0 auto; margin: 0 var(--sp-2) 0 0; }
 .legend .sw { display: block; width: 14dp; height: 12dp; margin-right: var(--sp-2); border: var(--border) var(--c-line-2); }
 .legend .li span { display: block; }
+/* the strip under the map, between the level switch and the zoom tools: over the map it hid the rows O and P */
 .banner {
-	position: absolute; left: 50%; bottom: 60dp; width: 700dp; margin-left: -350dp; display: flex; align-items: center;
-	padding: var(--sp-2) var(--sp-3); background-color: var(--e3-bg); border: var(--border) var(--e3-line); border-top: 2dp var(--c-accent);
+	position: absolute; left: 262dp; right: 236dp; bottom: 4dp; display: flex; align-items: center;
+	padding: 2dp var(--sp-2); background-color: var(--e3-bg); border: var(--border) var(--e3-line); border-top: 2dp var(--c-accent);
 }
 .banner.heli { border-top-color: var(--c-info); }
 .banner > .icon { width: var(--icon-lg); height: var(--icon-lg); margin-right: var(--sp-3); image-color: var(--c-accent); }
 .banner.heli > .icon { image-color: var(--c-info); }
 .banner .txt { display: block; flex: 1 1 0; }
-.banner .t1 { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); text-transform: uppercase; color: var(--c-text-strong); line-height: 24dp; }
-.banner .t2 { display: block; font-size: var(--fs-sm); color: var(--c-text-dim); line-height: 20dp; }
+.banner .t1 { display: block; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); text-transform: uppercase; color: var(--c-text-strong); line-height: 20dp; }
+.banner .t2 { display: block; font-size: var(--fs-2xs); color: var(--c-text-dim); line-height: 16dp; }
 .banner .t2 .kbd { margin: 0 2dp; }
 .banner .btn { height: 32dp; margin-left: var(--sp-2); padding: 0 var(--sp-3); font-size: var(--fs-sm); }
 .hovercard { position: absolute; width: 250dp; padding: var(--sp-2) var(--sp-3); background-color: var(--e3-bg); border: var(--border) var(--e3-line); border-radius: var(--r-2); }

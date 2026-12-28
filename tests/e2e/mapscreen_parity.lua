@@ -122,11 +122,14 @@ if vm().ui_message ~= "" then
 	ja2.expect(vm().ui_message == "", "a click dismisses the map message")
 end
 
--- A11: the move box as a modal (click the selected sector again): groups and mercs with check boxes
-ja2.click(id("map.sector[A9]"))
-ja2.waitIdle()
-ja2.click(id("map.sector[A9]"))
-ja2.waitIdle()
+-- A11: the move box as a modal (a click on the selected sector): groups and mercs with check boxes. A map message
+-- still up takes the first click for itself.
+for _ = 1, 2 do
+	if vm().modal ~= "move" then
+		ja2.click(id("map.sector[A9]"))
+		ja2.waitIdle()
+	end
+end
 ja2.expect(vm().modal == "move", "the move modal is open")
 local mercRows = 0
 for _, r in ipairs(vm().modal_rows) do if r.kind == "merc" then mercRows = mercRows + 1 end end
@@ -151,6 +154,11 @@ ja2.hover(id("map.sector[B9]"))
 ja2.waitIdle()
 ja2.expect(#vm().route > 0, "the temporary route follows the mouse")
 shots.take("mapscreen_plotting.png", true)
+-- The banner once lay over the rows O and P, where the queen's palace (P3) is: a hover fails on a covered element.
+for _, sector in ipairs{"O3", "P3", "P8", "P13", "B9"} do
+	ja2.hover(id("map.sector[" .. sector .. "]"))
+	ja2.waitIdle()
+end
 -- Confirming a route picks a random awake selected merc to confirm it out loud
 -- (RandomAwakeSelectedMercConfirmsStrategicMove) and makes him the info char, so which merc the shots
 -- below show is a function of the RNG state - and of how many frames (and so how many time-based draws,
