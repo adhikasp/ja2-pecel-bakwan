@@ -698,6 +698,7 @@ if (WITH_UNITTESTS)
             "sector_load_transition=mapscreen,nativeui"
             "sector_stock=campaign"
             "sessions=automation"
+            "shop_orders=tactical,nativeui"
             "shopkeeper_parity=campaign,nativeui"
             "tactical_commands=tactical"
             "tactical_entry_placement=tactical,mapscreen"

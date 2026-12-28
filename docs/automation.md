@@ -321,8 +321,22 @@ raises one.
 | `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. The medic needs one of the four orthogonal tiles beside the patient, and in a turn-based fight the wound is dressed when the turn ends. Returns the patient `before` and `after`, and the kit `points` used. |
 | `orders.autoBandage()` | The game's own first aid for everybody after a fight. `treated` lists who was helped; `refused` carries the game's reason in `message`. |
 | `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there, what was `taken` and which wanted items were `left`: with full pockets the rest is put down again, so the cursor is empty afterwards. While something is on the cursor every order answers `item_on_cursor`. |
-| `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. |
+| `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. `trade` opens a dealer's shop (`why` is `shop`). |
 | `orders.aimedShot(who, target, {aim, min})` | One shot at an enemy or a tile with up to `aim` extra aim. Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` the cursor showed, whether it `hit`, and the `damage` that floated up; `hit` is nil when the target is out of sight afterwards and no number showed. At a tank nobody shoots (`tank`): bullets do nothing to it. `{tank = true}` orders it all the same, for a rocket. |
+
+### Trading
+
+`local shop = require("lib.shop")`, with a dealer's screen open (`orders.talk(who, dealer, "trade")`). `shop.text()` is
+the screen in words and `shop.look()` the same as data: the dealer's stock from all pages, our own pockets with what he
+gives for each, and what lies on the table. Items go by name, by a row of `shop.look()` or by its `i`.
+
+| | |
+|---|---|
+| `shop.sell(what, count)` | Offer things. What he does not pay for stays in the pocket (`not_wanted`). Returns the `count` offered and his `value` for all that is offered. |
+| `shop.buy(what, count)` | Pick things from the stock, the best condition first. Returns the `count` and the `cost` of all that is picked. |
+| `shop.deal({pay})` | Close the deal and put the goods and the change into the pockets. What the offered things do not cover comes from the account (`spent`), or not at all with `{pay = false}` (`needs_money`). |
+| `shop.clear()` | Take everything back from the table. |
+| `shop.leave()` | Clear the table and close the shop. |
 
 ### Passing time on the map
 
