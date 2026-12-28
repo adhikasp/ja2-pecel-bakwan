@@ -2348,11 +2348,11 @@ static BOOLEAN ApplyScrolling(double sTempRenderCenterX, double sTempRenderCente
 	const INT16 sY_S = g_ui.m_tacticalMapCenterY;
 
 	// Get corners in screen coords
-	const INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
-	const INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
+	INT16 sTopLeftWorldX = sScreenCenterX - sX_S;
+	INT16 sTopLeftWorldY = sScreenCenterY - sY_S;
 
-	const INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
-	const INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
+	INT16 sBottomRightWorldX = sScreenCenterX + sX_S;
+	INT16 sBottomRightWorldY = sScreenCenterY + sY_S;
 
 	// Checking if screen shows areas outside of the map
 	const BOOLEAN fOutLeft   = (gsLeftX + SCROLL_LEFT_PADDING > sTopLeftWorldX);
@@ -2439,6 +2439,13 @@ static BOOLEAN ApplyScrolling(double sTempRenderCenterX, double sTempRenderCente
 			FromScreenToCellCoordinates(newScreenCenterX, newScreenCenterY, &sTempPosX_W, &sTempPosY_W);
 			sTempRenderCenterX = sTempPosX_W;
 			sTempRenderCenterY = sTempPosY_W;
+
+			// The corners follow the centre: the exit arrows, the radar box and the sounds read them, and would
+			// otherwise see the view where it was asked to be, not where it is.
+			sTopLeftWorldX = newScreenCenterX - sX_S;
+			sTopLeftWorldY = newScreenCenterY - sY_S;
+			sBottomRightWorldX = newScreenCenterX + sX_S;
+			sBottomRightWorldY = newScreenCenterY + sY_S;
 			fScrollGood = TRUE;
 		}
 	}
