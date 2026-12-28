@@ -986,6 +986,70 @@ void SoldierHandleDropItem( SOLDIERTYPE *pSoldier )
 }
 
 
+void SoldierHandleDropAdjacentItem(SOLDIERTYPE* const pSoldier)
+{
+	if (pSoldier->pTempObject == nullptr) return;
+
+	if (pSoldier->bVisible != -1)
+	{
+		PlayLocationJA2Sample(pSoldier->sGridNo, THROW_IMPACT_2, MIDVOLUME, 1);
+	}
+
+	AddItemToPool(pSoldier->sPendingActionData2, pSoldier->pTempObject, VISIBLE, pSoldier->bLevel, 0, -1);
+	NotifySoldiersToLookforItems();
+
+	ClearTempObject(pSoldier);
+}
+
+
+void CancelGiveItem(SOLDIERTYPE* const pSoldier)
+{
+	if (pSoldier->pTempObject == nullptr) return;
+
+	// The object is a copy while the original waits in its slot. An object from the ground has no slot and is the only
+	// one there is.
+	if (pSoldier->bPendingActionData5 == NO_SLOT)
+	{
+		AddItemToPool(pSoldier->sGridNo, pSoldier->pTempObject, VISIBLE, pSoldier->bLevel, 0, -1);
+		NotifySoldiersToLookforItems();
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR], GCM->getItem(pSoldier->pTempObject->usItem)->getShortName()));
+	}
+	ClearTempObject(pSoldier);
+
+	pSoldier->uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+	if (pSoldier->uiPendingActionData4 != NOBODY)
+	{
+		GetMan(pSoldier->uiPendingActionData4).uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
+	}
+	UnSetEngagedInConvFromPCAction(pSoldier);
+}
+
+
+void SettleTempObject(SOLDIERTYPE* const pSoldier)
+{
+	if (pSoldier->pTempObject == nullptr) return;
+
+	switch (pSoldier->usAnimState)
+	{
+		case DROP_ITEM:
+			SoldierHandleDropItem(pSoldier);
+			return;
+
+		case DROP_ADJACENT_OBJECT:
+			SoldierHandleDropAdjacentItem(pSoldier);
+			return;
+
+		case GIVE_ITEM:
+			CancelGiveItem(pSoldier);
+			return;
+	}
+
+	// Still on the way to the one who gets it: this calls CancelGiveItem.
+	Soldier soldier{pSoldier};
+	if (soldier.hasPendingAction(MERC_GIVEITEM)) soldier.removePendingAction();
+}
+
+
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 {
 	// Determine what to do
@@ -1063,6 +1127,7 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 	sActionGridNo =  FindAdjacentGridEx( pSoldier, pTargetSoldier->sGridNo, &ubDirection, &sAdjustedGridNo, TRUE, FALSE );
 	if ( sActionGridNo != -1 )
 	{
+		SettleTempObject(pSoldier);
 		Soldier{pSoldier}.setPendingAction(MERC_GIVEITEM);
 
 		pSoldier->bPendingActionData5 = bInvPos;
@@ -1080,13 +1145,19 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		if ( pSoldier->sGridNo != sActionGridNo )
 		{
 			// WALK UP TO DEST FIRST
-			EVENT_InternalGetNewSoldierPath( pSoldier, sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE );
+			if (!EVENT_InternalGetNewSoldierPath( pSoldier, sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE ) && pSoldier->bTeam == OUR_TEAM)
+			{
+				Soldier{pSoldier}.removePendingAction();
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[NO_PATH_FOR_MERC], pSoldier->name));
+				return;
+			}
 		}
 		else
 		{
 			EVENT_SoldierBeginGiveItem( pSoldier );
 			// CHANGE DIRECTION OF TARGET TO OPPOSIDE DIRECTION!
 			EVENT_SetSoldierDesiredDirection( pSoldier, ubDirection );
+			if (pSoldier->pTempObject == nullptr) return; // it could not begin
 		}
 
 		// Set target as engaged!
@@ -1097,8 +1168,36 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 
 void SoldierDropItem(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj)
 {
+	SettleTempObject(pSoldier);
+	bool const already_bending = pSoldier->usAnimState == DROP_ITEM;
 	SetTempObject(pSoldier, *pObj);
 	PickDropItemAnimation( pSoldier );
+
+	// The animation may not begin: it does not restart while it runs, and some others cannot be interrupted. Nothing
+	// would let go of the object then.
+	if (already_bending || (pSoldier->usAnimState != DROP_ITEM && pSoldier->usPendingAnimation != DROP_ITEM))
+	{
+		SoldierHandleDropItem(pSoldier);
+	}
+}
+
+
+void SoldierDropItemAdjacent(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj, GridNo const grid_no)
+{
+	SettleTempObject(pSoldier);
+	bool const already_bending = pSoldier->usAnimState == DROP_ADJACENT_OBJECT;
+	SetTempObject(pSoldier, *pObj);
+	pSoldier->sPendingActionData2 = grid_no;
+
+	// Turn towards.....gridno
+	EVENT_SetSoldierDesiredDirectionForward(pSoldier, (INT8)GetDirectionFromGridNo(grid_no, pSoldier));
+	EVENT_InitNewSoldierAnim(pSoldier, DROP_ADJACENT_OBJECT, 0, FALSE);
+
+	// as in SoldierDropItem
+	if (already_bending || (pSoldier->usAnimState != DROP_ADJACENT_OBJECT && pSoldier->usPendingAnimation != DROP_ADJACENT_OBJECT))
+	{
+		SoldierHandleDropAdjacentItem(pSoldier);
+	}
 }
 
 
@@ -2256,20 +2355,7 @@ SOLDIERTYPE* VerifyGiveItem(SOLDIERTYPE* const pSoldier)
 	{
 		if (pSoldier->pTempObject != nullptr)
 		{
-			AddItemToPool(pSoldier->sGridNo, pSoldier->pTempObject, VISIBLE, pSoldier->bLevel, 0 , -1);
-
-			// Place it on the ground!
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ ITEM_HAS_BEEN_PLACED_ON_GROUND_STR ], GCM->getItem(pSoldier->pTempObject->usItem)->getShortName()) );
-
-			// OK, disengage buddy
-			pSoldier->uiStatusFlags &= (~SOLDIER_ENGAGEDINACTION );
-
-			if ( ubTargetMercID != NOBODY )
-			{
-				GetMan(ubTargetMercID).uiStatusFlags &= ~SOLDIER_ENGAGEDINACTION;
-			}
-
-			ClearTempObject(pSoldier);
+			CancelGiveItem(pSoldier);
 		}
 		TriggerNPCWithGivenApproach(pSoldier->ubProfile, APPROACH_DONE_GIVING_ITEM);
 	}
@@ -2293,8 +2379,17 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 		return;
 	}
 	OBJECTTYPE TempObject{ *pSoldier->pTempObject };
-	ClearTempObject(pSoldier);
 
+	if (VerifyGiveItem(pSoldier) == nullptr)
+	{
+		// The other one is gone
+		CancelGiveItem(pSoldier);
+		Soldier{pSoldier}.removePendingAction();
+		return;
+	}
+	ClearTempObject(pSoldier);
+	// Done, or whatever is in the hands next would pass for this give
+	Soldier{pSoldier}.removePendingAction();
 
 	bInvPos = pSoldier->bPendingActionData5;
 	usItemNum = TempObject.usItem;

@@ -3548,8 +3548,8 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 					gfDontChargeAPsToPickup = FALSE;
 					EndItemPointer( );
 
-					// If we are giving it to somebody not on our team....
-					if (tgt->ubProfile != NO_PROFILE && !MercProfile(tgt->ubProfile).isPlayerMerc() && !RPC_RECRUITED(tgt))
+					// If we are giving it to somebody not on our team, and it was not given up for want of a way....
+					if (gpItemPointerSoldier->pTempObject != nullptr && tgt->ubProfile != NO_PROFILE && !MercProfile(tgt->ubProfile).isPlayerMerc() && !RPC_RECRUITED(tgt))
 					{
 						SetEngagedInConvFromPCAction( gpItemPointerSoldier );
 					}
@@ -3598,13 +3598,7 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 				switch ( gAnimControl[ gpItemPointerSoldier->usAnimState ].ubHeight )
 				{
 					case ANIM_STAND:
-						SetTempObject(gpItemPointerSoldier, *gpItemPointer);
-						gpItemPointerSoldier->sPendingActionData2 = usMapPos;
-
-						// Turn towards.....gridno
-						EVENT_SetSoldierDesiredDirectionForward(gpItemPointerSoldier, (INT8)GetDirectionFromGridNo(usMapPos, gpItemPointerSoldier));
-
-						EVENT_InitNewSoldierAnim( gpItemPointerSoldier, DROP_ADJACENT_OBJECT, 0 , FALSE );
+						SoldierDropItemAdjacent(gpItemPointerSoldier, gpItemPointer, usMapPos);
 						break;
 
 					case ANIM_CROUCH:

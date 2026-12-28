@@ -1649,6 +1649,13 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 			break;
 	}
 
+	// Something ends a drop or a give before the object left the hands
+	if ((pSoldier->usAnimState == DROP_ITEM || pSoldier->usAnimState == DROP_ADJACENT_OBJECT || pSoldier->usAnimState == GIVE_ITEM) &&
+		usNewState != DROP_ITEM && usNewState != DROP_ADJACENT_OBJECT && usNewState != GIVE_ITEM)
+	{
+		SettleTempObject(pSoldier);
+	}
+
 	// Remove old animation profile
 	HandleAnimationProfile(*pSoldier, pSoldier->usAnimState, TRUE);
 
@@ -6577,7 +6584,8 @@ void EVENT_SoldierBeginGiveItem( SOLDIERTYPE *pSoldier )
 	else
 	{
 		UnSetEngagedInConvFromPCAction( pSoldier );
-		ClearTempObject(pSoldier);
+		CancelGiveItem(pSoldier);
+		Soldier{pSoldier}.removePendingAction();
 	}
 }
 
@@ -7286,6 +7294,9 @@ void HaultSoldierFromSighting( SOLDIERTYPE *pSoldier, BOOLEAN fFromSightingEnemy
 		return;
 	}
 
+	// An object to be dropped or given is not thrown, and the one to be given may still be in its slot as well
+	if (fFromSightingEnemy && pSoldier->bTeam == OUR_TEAM) SettleTempObject(pSoldier);
+
 	// Whether or not we are about to throw an object
 	bool fIsThrowing = (pSoldier->pTempObject != nullptr);
 
@@ -7983,8 +7994,7 @@ void SoldierCollapse( SOLDIERTYPE *pSoldier )
 	// give an item, issue #2265.
 	if (pSoldier->ubPendingAction == MERC_GIVEITEM)
 	{
-		ClearTempObject(pSoldier);
-		UnSetEngagedInConvFromPCAction(pSoldier);
+		CancelGiveItem(pSoldier);
 	}
 
 	// Check height

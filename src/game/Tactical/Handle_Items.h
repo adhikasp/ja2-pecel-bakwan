@@ -62,6 +62,8 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGr
 void HandleFlashingItems(void);
 
 void SoldierDropItem(SOLDIERTYPE*, OBJECTTYPE*);
+// Put the object on a tile beside a standing soldier.
+void SoldierDropItemAdjacent(SOLDIERTYPE*, OBJECTTYPE*, GridNo);
 
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo );
 SOLDIERTYPE* VerifyGiveItem(SOLDIERTYPE* pSoldier);
@@ -122,6 +124,13 @@ void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, INT16 sGridNo );
 BOOLEAN ItemPoolOKForDisplay(const ITEM_POOL* pItemPool, INT8 bZLevel);
 
 void SoldierHandleDropItem( SOLDIERTYPE *pSoldier );
+void SoldierHandleDropAdjacentItem(SOLDIERTYPE*);
+
+// End a give that has not happened: the item stays with the giver, on the floor if it is from no slot of theirs.
+void CancelGiveItem(SOLDIERTYPE*);
+// Finish with an object that is in the soldier's hands to be dropped or given, before something else happens to the
+// soldier: a drop lands, a give is cancelled. A throw is left alone.
+void SettleTempObject(SOLDIERTYPE*);
 
 INT8 GetZLevelOfItemPoolGivenStructure(INT16 sGridNo, UINT8 ubLevel, const STRUCTURE* pStructure);
 
