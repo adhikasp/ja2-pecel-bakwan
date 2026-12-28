@@ -75,6 +75,8 @@ local function take(i, name)
 	if s.tactical.inCombat and not s.tactical.ourTurn then return "not_our_turn" end
 	if ja2.popup().kind ~= "none" then return "menu_open", ja2.popup().kind end
 	if state(name).life < 15 then return "unconscious" end
+	local held = ja2.inventory().hand
+	if held then return "item_on_cursor", held.name end
 	if ja2.viewModel("tactical").detail then ja2.key("`") ja2.step(4) end
 	local card = showSquad(name)
 	if not card then
@@ -655,6 +657,13 @@ function orders.loot(who, grid, opts)
 	ja2.waitIdle()
 	how = waitFor(m.name, 5000)
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
+	-- What fits in no pocket ends on the cursor, and there it would keep every merc from taking orders: put it down.
+	for _ = 1, #listed do
+		if not ja2.inventory().hand then break end
+		ja2.inventoryOp("drop_card", { to = m.name })
+		ja2.wait(500)
+		ja2.waitIdle()
+	end
 	local r = result(true, "taken")
 	if not next(r.taken) then r.ok, r.why = false, "no_room" end
 	r.left = {}

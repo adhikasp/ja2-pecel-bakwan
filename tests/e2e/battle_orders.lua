@@ -103,6 +103,14 @@ loot = expect("the rest", orders.loot("Barry", 4872), true, "taken")
 ja2.expect(loot.taken.CLIP9_15 and loot.taken.CLIP9_30, "both magazines")
 expect("an empty tile", orders.loot("Barry", 5191), false, "nothing_there")
 
+-- More than fits: the rest lies on the ground again, not on the cursor, where it would stop every other order.
+for _ = 1, 40 do ja2.debug("item", 4872, 14) end
+ja2.step(4)
+loot = told("more than he can carry", orders.loot("Barry", 4872))
+ja2.expect(next(loot.left) ~= nil, "some of it is left")
+ja2.expect(ja2.inventory().hand == nil, "the cursor is empty")
+expect("and he still takes orders", orders.move("Barry", 4871), true, "arrived")
+
 -- 6. Talking: an approach, a thing handed over, somebody who is not there.
 ja2.debug("npcs", { profiles = { "Fatima" } })
 ja2.step(4)
