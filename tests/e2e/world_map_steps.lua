@@ -120,6 +120,19 @@ ja2.debug("helicopter", home)
 ja2.waitIdle()
 local heli = worldmap.helicopter()
 ja2.expect(heli and heli.sector == home, "the helicopter is parked in " .. home)
+-- The landing point is in the same sector: a click there asks which of the two is meant, and the helper moves the
+-- landing point, there and back.
+if worldmap.landingSector() == nil then
+	ja2.click{ id = "map.filter.airspace" }
+	ja2.waitIdle()
+end
+if worldmap.landingSector() == home then
+	worldmap.landAt("A10")
+	ja2.expect(worldmap.landingSector() == "A10", "the landing point is in A10, got " .. tostring(worldmap.landingSector()))
+	worldmap.landAt(home)
+	ja2.expect(worldmap.landingSector() == home, "and back in " .. home)
+	ja2.expect(worldmap.helicopter().sector == home, "the helicopter has not moved")
+end
 worldmap.assign("Barry", "Vehicle", "Helicopter")
 worldmap.assign("Ivan", "Vehicle", "Helicopter")
 ja2.expect(worldmap.merc("Barry").vehicle ~= nil, "Barry is aboard (" .. tostring(worldmap.merc("Barry").vehicle) .. ")")

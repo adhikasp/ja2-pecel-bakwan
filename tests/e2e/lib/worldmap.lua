@@ -642,8 +642,20 @@ function worldmap.landAt(sector)
 	end
 	local from = worldmap.landingSector()
 	if from == sector then return "already lands in " .. sector end
-	ja2.click{ id = "map.sector[" .. tostring(from) .. "]" }
-	ja2.waitIdle()
+	-- A hint that is still up takes the first click.
+	if (worldmap.vm().ui_message or "") ~= "" then
+		ja2.click{ id = "map.sector[" .. tostring(from) .. "]" }
+		ja2.waitIdle()
+	end
+	if (worldmap.vm().banner or "") == "" then
+		ja2.click{ id = "map.sector[" .. tostring(from) .. "]" }
+		ja2.waitIdle()
+	end
+	-- With the helicopter parked there the game asks which of the two is meant: Skyrider (1) or the landing point (2).
+	if ja2.state().messageBox and ja2.exists{ id = "msgbox.button2" } then
+		ja2.click{ id = "msgbox.button2" }
+		ja2.waitIdle()
+	end
 	if (worldmap.vm().banner or "") == "" then error("a click on the landing mark in " .. tostring(from) .. " did nothing", 0) end
 	ja2.click{ id = "map.sector[" .. sector .. "]" }
 	ja2.waitIdle()
@@ -652,6 +664,11 @@ function worldmap.landAt(sector)
 		ja2.key("escape")
 		ja2.waitIdle()
 		error(("cannot move the landing point to %s: %s"):format(sector, tostring(vm.ui_message)), 0)
+	end
+	-- The confirmation stays up and would take the next click on the map: close it.
+	if (vm.ui_message or "") ~= "" then
+		ja2.click{ id = "map.sector[" .. sector .. "]" }
+		ja2.waitIdle()
 	end
 	return vm.ui_message
 end

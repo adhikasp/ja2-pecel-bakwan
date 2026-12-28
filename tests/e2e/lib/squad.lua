@@ -35,9 +35,12 @@ function squad.look()
 	for _, c in ipairs(ja2.viewModel("tactical").cards) do cards[c.name] = c end
 	for i, m in ipairs(mercs) do
 		local card = cards[m.name] or { ammo = "" }
-		out[#out + 1] = ("%d %-8s %d/%d e%d ap%d %s %s %s%s%s"):format(i, m.name, m.life, m.lifeMax, m.energy, m.ap,
+		if m.life == 0 then
+			out[#out + 1] = ("%d %-8s DEAD %s"):format(i, m.name, place(m.gridNo))
+		else out[#out + 1] = ("%d %-8s %d/%d e%d ap%d %s %s %s%s%s"):format(i, m.name, m.life, m.lifeMax, m.energy, m.ap,
 			STANCE[m.stance] or "?", place(m.gridNo), tostring(card.ammo), m.bleeding > 0 and " BLEEDS " .. m.bleeding or "",
 			m.life < DYING and " DOWN" or "")
+		end
 	end
 	for _, e in ipairs(battle.enemies()) do
 		local near, d = nil, math.huge
@@ -157,7 +160,7 @@ function squad.move(moves)
 end
 
 -- Put mercs in a stance where they are: squad.stance("prone") for all of them, or squad.stance("crouch", {"Fox"}).
--- Returns the log lines, one for each merc who did not get there.
+-- Returns the log lines, one for each merc who did not get there, and whether all of them did.
 function squad.stance(stance, who)
 	local log = {}
 	for _, m in ipairs(who or battle.mercs()) do
@@ -168,7 +171,75 @@ function squad.stance(stance, who)
 			if r.why == "enemy_seen" or r.why == "message_box" then break end
 		end
 	end
-	return log
+	return log, #log == 0
+end
+
+local function contact() return battle.tactical().inCombat or #battle.enemies() > 0 or ja2.state().messageBox end
+
+-- Outside a fight: walk several mercs at the same time, moves = { { "Fox", x, y, gait = "walk" }, ... }. A tile that is
+-- taken or out of reach is changed for a free one beside it. Everybody goes on until all have arrived, nobody moves any
+-- more, or there is contact: an enemy in sight, a fight or a box. opts.secs = the longest wait (90).
+-- Returns the reason (arrived, stopped, contact, time) and a list of { name, at, there }.
+local BESIDE = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 2, 0 }, { 0, 2 },
+	{ -2, 0 }, { 0, -2 } }
+function squad.march(moves, opts)
+	opts = opts or {}
+	if battle.tactical().inCombat then error("squad.march: only outside a fight, see squad.move", 2) end
+	local goal, taken = {}, {}
+	local function where()
+		local list, all, mark = {}, true, ""
+		for _, o in ipairs(moves) do
+			local m = battle.merc(o[1])
+			local there = m ~= nil and m.gridNo == goal[o[1]]
+			list[#list + 1] = { name = o[1], at = m and m.gridNo, there = there }
+			all, mark = all and there, mark .. tostring(m and m.gridNo) .. ","
+		end
+		return list, all, mark
+	end
+	for _, o in ipairs(moves) do
+		for _, d in ipairs(BESIDE) do
+			if contact() then return "contact", (where()) end
+			local grid = squad.at(o[2] + d[1], o[3] + d[2])
+			if not taken[grid] then
+				-- He is only sent off here: the others set off while he walks.
+				local r = orders.move(o[1], grid, { stance = o.stance, gait = o.gait, timeout = 200 })
+				if r.ok or r.why == "timeout" or r.why == "enemy_seen" or r.why == "combat" then
+					goal[o[1]], taken[grid] = grid, true
+					break
+				end
+				if r.why ~= "no_path" and r.why ~= "no_move" and r.why ~= "occupied" and r.why ~= "off_screen" then break end
+			end
+		end
+	end
+	local last, still = "", 0
+	for _ = 1, (opts.secs or 90) * 2 do
+		local list, all, mark = where()
+		if contact() then return "contact", list end
+		if all then return "arrived", list end
+		still = mark == last and still + 1 or 0
+		last = mark
+		if still >= 8 then return "stopped", list end
+		ja2.wait(500)
+	end
+	return "time", (where())
+end
+
+-- Outside a fight: let the clock run until @a hour:@a minute of today or tomorrow, whichever comes first. Returns
+-- "time", or "contact" as soon as an enemy is in sight, a fight begins or a box comes up. An hour of the clock takes
+-- long in a sector, so a script with a time limit asks for it in pieces.
+function squad.waitUntil(hour, minute)
+	local function now()
+		local t = ja2.state().time
+		return t.hour * 60 + t.minute
+	end
+	local left, before = (hour * 60 + (minute or 0) - now()) % 1440, now()
+	while left > 0 do
+		if contact() then return "contact" end
+		ja2.wait(left > 3 and 10000 or 1000)
+		local t = now()
+		left, before = left - (t - before) % 1440, t
+	end
+	return contact() and "contact" or "time"
 end
 
 -- Shoot at the enemy on tile @a grid with one merc after the other (opts.who, a list of names; all of them), one shot
