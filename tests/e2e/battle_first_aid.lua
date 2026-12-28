@@ -9,6 +9,40 @@ ja2.waitScreen("MAINMENU_SCREEN")
 campaign.assertDataSource()
 campaign.startWithTeam({ "Barry", "Ivan", "Grunty" })
 
+-- Two kits in one large pocket and none elsewhere: the click takes one, and the gun changes places with the other. That
+-- one belongs in a pocket too. Left on the cursor it pushed the gun out of its pocket again, and the medic dropped it.
+battle.stage{
+	our = {
+		{ name = "Ivan", grid = 4871, lbe = { pack = "LBE_PACK" }, pockets = { POCK9 = { item = "FIRSTAIDKIT", count = 2 } },
+			stats = { life = 80, bleeding = 0 } },
+		{ name = "Grunty", grid = 4711, stats = { life = 50, bleeding = 15 } },
+		{ name = "Barry", grid = 4712 },
+	},
+	enemies = 1, distance = 40,
+}
+local function carried(item)
+	local count = 0
+	for _, it in pairs(ja2.inventory("Ivan").pockets) do
+		if it.item == item then count = count + it.count end
+	end
+	return count
+end
+local function whole(what)
+	ja2.expect(not ja2.inventory().hand, what .. ": nothing is left on the cursor")
+	ja2.expect(carried("FIRSTAIDKIT") == 2, ("%s: Ivan has both kits, got %d"):format(what, carried("FIRSTAIDKIT")))
+	ja2.expect(carried("MP5K") == 1, ("%s: Ivan has his gun, got %d"):format(what, carried("MP5K")))
+end
+whole("staged")
+local swap = orders.ready("Ivan", "FIRSTAIDKIT")
+ja2.expect(swap.ok and swap.held == "FIRSTAIDKIT", "Ivan takes a kit out of the stack: " .. swap.why)
+whole("kit in hand")
+local aid = orders.bandage("Ivan", "Grunty")
+ja2.expect(aid.ok or aid.why == "out_of_ap", "Ivan begins on Grunty, got " .. aid.why)
+whole("first aid begun")
+swap = orders.ready("Ivan", "MP5K")
+ja2.expect(swap.ok and swap.held == "MP5K", "Ivan takes the gun back: " .. swap.why)
+whole("gun in hand")
+
 -- The gun waits in the other hand while the kit is out. Staging arms whoever has no weapon in hand, and with a gun in
 -- each hand there is no place left for the kit.
 local function gunBack()

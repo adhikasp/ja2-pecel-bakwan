@@ -321,25 +321,34 @@ local function clickSlot(name, slot)
 	return r
 end
 
+-- Put what is on the cursor into an empty pocket: the pack first, and what he wears and his other hand last, since a
+-- two-handed gun needs both hands free. Returns whether the cursor is empty.
+local function putAway(name)
+	for n = HAND + 2, 64 + HAND + 1 do
+		local slot = n <= 64 and n or n - 64
+		if not ja2.inventory().hand then return true end
+		if slot ~= HAND and not ja2.inventory(name).pockets[slot] then clickSlot(name, slot) end
+	end
+	return not ja2.inventory().hand
+end
+
 -- Swap what he holds with what lies in @a slot. Returns true, or false when it did not fit; then all is as it was.
+-- Nothing stays on the cursor: the game would drop it at his feet, or push out what took its place, at the next order.
 local function swapHand(name, slot)
 	if clickSlot(name, slot).action ~= "take" then return false end
 	if clickSlot(name, HAND).action == "refused" then
 		clickSlot(name, slot)
 		return false
 	end
-	if ja2.inventory().hand and clickSlot(name, slot).action == "refused" then
-		-- What he held does not fit there: into any pocket that takes it.
-		for other = 1, 64 do
-			if not ja2.inventory(name).pockets[other] and clickSlot(name, other).action ~= "refused" then break end
-		end
-		if ja2.inventory().hand then
-			clickSlot(name, HAND)
-			clickSlot(name, slot)
-			return false
-		end
-	end
-	return true
+	if not ja2.inventory().hand then return true end
+	-- Out of a stack the click takes one. What he held then changes places with the rest of the stack, which is now on
+	-- the cursor and needs a pocket of its own.
+	local swapped = clickSlot(name, slot).action ~= "refused"
+	if putAway(name) then return true end
+	if swapped then clickSlot(name, slot) end
+	clickSlot(name, HAND)
+	clickSlot(name, slot)
+	return false
 end
 
 -- Take an item out of his pockets into his hand (@a item is an internal name such as "M870"); what he held goes
