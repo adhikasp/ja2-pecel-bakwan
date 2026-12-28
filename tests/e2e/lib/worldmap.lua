@@ -79,6 +79,12 @@ end
 
 -- Close whatever menus are open, the innermost first: an open menu holds the clock.
 function worldmap.closeMenus()
+	local st = ja2.state()
+	if st.messageBox then error("closeMenus: a message box is open: " .. tostring(st.messageBoxText), 2) end
+	if ja2.exists{ id = "map.contract.cancel" } then
+		ja2.click{ id = "map.contract.cancel" }
+		ja2.waitIdle()
+	end
 	for _ = 1, 4 do
 		local last
 		for _, l in ipairs(worldmap.vm().mlines) do
@@ -288,6 +294,12 @@ end
 -- The sectors where the map shows an enemy, { [sector] = "?" or the count }: what a
 -- player sees with the TEAMS filter on (it is switched on for it).
 function worldmap.enemies()
+	local st = ja2.state()
+	if st.messageBox then error("enemies: a message box is open: " .. tostring(st.messageBoxText), 2) end
+	if worldmap.vm().update_open then
+		ja2.click{ id = "map.update.stop" }
+		ja2.waitIdle()
+	end
 	if not worldmap.vm().f_teams then ja2.click{ id = "map.filter.teams" } ja2.waitIdle() end
 	local seen = {}
 	for _, s in ipairs(worldmap.vm().sectors) do
@@ -382,6 +394,139 @@ function worldmap.takeItems(name, items)
 	return got
 end
 
+-- Open the gear of merc @a name on the map.
+local function openGear(name)
+	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
+	ja2.waitIdle()
+	if not worldmap.vm().gear_open then
+		ja2.key("return")
+		ja2.waitIdle()
+	end
+end
+
+-- Pass one item on the map, as a player does it by hand: out of slot @a slot of merc @a from into slot @a toSlot of
+-- merc @a to, both in one sector (slots as the keys of ja2.inventory(name).pockets). What was there comes to the
+-- cursor and goes back into @a slot. Returns the item's name, or nil and the reason (the pocket is too small, @a slot
+-- was empty), and then the item is back where it was.
+function worldmap.passItem(from, slot, to, toSlot)
+	local id = "map.inv.slot[%d]"
+	local item = ja2.inventory(from).pockets[slot]
+	if not item then return nil, "nothing in slot " .. slot end
+	worldmap.open()
+	openGear(from)
+	ja2.click{ id = id:format(slot) }
+	ja2.waitIdle()
+	openGear(to)
+	ja2.click{ id = id:format(toSlot) }
+	ja2.waitIdle()
+	local held = ja2.inventory(to).hand
+	local refused = held and held.item == item.item and worldmap.vm().ui_message
+	if held then
+		openGear(from)
+		ja2.click{ id = id:format(slot) }
+		ja2.waitIdle()
+	end
+	ja2.key("return")
+	ja2.waitIdle()
+	if refused then return nil, refused end
+	local got = ja2.inventory(to).pockets[toSlot]
+	if not got or got.item ~= item.item then return nil, "it did not arrive: are they too far apart?" end
+	return item.name
+end
+
+-- What a merc's contract menu on the map offers: a list of { label, price, id }, price in dollars. Empty when he has
+-- none (a merc who works for free). With @a offer, a label of the menu such as "Offer One Week", take it: returns
+-- the price paid, or nil and the reason, with nothing bought.
+function worldmap.contract(name, offer, max)
+	worldmap.open()
+	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
+	ja2.waitIdle()
+	if not ja2.exists{ id = "map.merc.contract" } then return offer and nil or {}, "no contract" end
+	ja2.click{ id = "map.merc.contract" }
+	if not pcall(ja2.waitUntil, function() return ja2.exists{ id = "map.contract.cancel" } end, 5000) then
+		return offer and nil or {}, "no contract menu"
+	end
+	local list = {}
+	for _, row in ipairs(worldmap.vm().modal_rows) do
+		if row.kind == "offer" then
+			local price = tonumber((row.price:gsub("[^%d]", "")))
+			list[#list + 1] = { label = row.label, price = price, id = ("map.contract.line[%d]"):format(row.line) }
+		end
+	end
+	local function leave()
+		ja2.click{ id = "map.contract.cancel" }
+		ja2.waitIdle()
+	end
+	if not offer then
+		leave()
+		return list
+	end
+	for _, o in ipairs(list) do
+		if o.label == offer then
+			local before = ja2.state().money
+			local most = math.min(max or before, before)
+			if o.price > most then
+				leave()
+				return nil, ("%s costs $%d, of $%d"):format(offer, o.price, most)
+			end
+			ja2.click{ id = o.id }
+			ja2.waitIdle()
+			local paid = before - ja2.state().money
+			if paid > 0 then return paid end
+			local said = ja2.state().messageBoxText
+			local last = ja2.messages()
+			last = last[#last]
+			if not said and ja2.exists{ id = "map.contract.cancel" } then leave() end
+			return nil, said or ("nothing was paid; last message: " .. tostring(last and last.text or last))
+		end
+	end
+	leave()
+	return nil, "no such offer: " .. offer
+end
+
+-- Open the map screen from the tactical screen or the laptop. True when it is open, else false and the
+-- reason: the screen that is up, or who holds an item on the cursor (that blocks the map key).
+function worldmap.open()
+	for _ = 1, 3 do
+		local screen = ja2.state().screen
+		if screen == "MAP_SCREEN" then return true end
+		if screen == "LAPTOP_SCREEN" then
+			ja2.click{ id = "laptop.tomap" }
+		else
+			if ja2.viewModel("tactical").detail then
+				ja2.key("`")
+				ja2.waitIdle()
+			end
+			ja2.key("m")
+		end
+		pcall(ja2.waitUntil, function() return ja2.state().screen == "MAP_SCREEN" end, 5000)
+	end
+	if ja2.state().screen == "MAP_SCREEN" then return true end
+	for _, m in ipairs(ja2.state().mercs) do
+		local held = ja2.inventory(m.name).hand
+		if held then return false, m.name .. " holds " .. held.name .. " on the cursor" end
+	end
+	return false, ja2.state().screen
+end
+
+-- Go from the map to the tactical screen, to the sector merc @a name stands in. Returns true, or false and the screen.
+function worldmap.enter(name)
+	worldmap.open()
+	worldmap.closeStore()
+	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
+	ja2.waitIdle()
+	ja2.click{ id = ("map.sector[%s]"):format(worldmap.merc(name).sector) }
+	ja2.waitIdle()
+	if ja2.exists{ id = "map.move.cancel" } then -- a click on the sector that was selected already
+		ja2.click{ id = "map.move.cancel" }
+		ja2.waitIdle()
+	end
+	worldmap.closeStore()
+	ja2.click{ id = "map.tactical" }
+	pcall(ja2.waitUntil, function() return ja2.state().screen == "GAME_SCREEN" end, 20000)
+	return ja2.state().screen == "GAME_SCREEN", ja2.state().screen
+end
+
 -- Is everyone on foot (nobody between sectors)?
 function worldmap.landed()
 	for _, m in ipairs(ja2.state().mercs) do if m.betweenSectors then return false end end
@@ -390,6 +535,38 @@ end
 
 function worldmap.waitLanded(timeout)
 	worldmap.waitFor(worldmap.landed, timeout or 60000, "the squad to arrive")
+end
+
+-- The sector where hired mercs land: where the landing mark stands. Needs the airspace view.
+function worldmap.landingSector()
+	local vm = worldmap.vm()
+	if not vm.arrive_on then return nil end
+	local left, top = tostring(vm.arrive_style):match("left: ([%d.]+)%%; top: ([%d.]+)%%")
+	return string.char(65 + math.floor(top * 16 / 100)) .. math.floor(left * 16 / 100) + 1
+end
+
+-- Move that landing point to `sector`, as a player does: the airspace view, a click on the mark, a click on the
+-- new sector. Mercs already on their way land there too. Returns what the game says; fails when the game refuses
+-- the sector (enemy airspace).
+function worldmap.landAt(sector)
+	if not worldmap.vm().f_airspace then
+		ja2.click{ id = "map.filter.airspace" }
+		ja2.waitIdle()
+	end
+	local from = worldmap.landingSector()
+	if from == sector then return "already lands in " .. sector end
+	ja2.click{ id = "map.sector[" .. tostring(from) .. "]" }
+	ja2.waitIdle()
+	if (worldmap.vm().banner or "") == "" then error("a click on the landing mark in " .. tostring(from) .. " did nothing", 0) end
+	ja2.click{ id = "map.sector[" .. sector .. "]" }
+	ja2.waitIdle()
+	local vm = worldmap.vm()
+	if (vm.banner or "") ~= "" then
+		ja2.key("escape")
+		ja2.waitIdle()
+		error(("cannot move the landing point to %s: %s"):format(sector, tostring(vm.ui_message)), 0)
+	end
+	return vm.ui_message
 end
 
 -- Plot a route from the merc's destination cell to a sector and confirm it:

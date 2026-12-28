@@ -71,6 +71,7 @@ local function take(i, name)
 	local s = ja2.state()
 	if s.messageBox then return "message_box", s.messageBoxText end
 	if s.screen ~= "GAME_SCREEN" then return "wrong_screen", s.screen end
+	if s.tactical.autoBandage then return "first_aid", s.tactical.autoBandage end
 	if s.tactical.inCombat and not s.tactical.ourTurn then return "not_our_turn" end
 	if ja2.popup().kind ~= "none" then return "menu_open", ja2.popup().kind end
 	if state(name).life < 15 then return "unconscious" end
@@ -110,7 +111,12 @@ local function aimAt(grid, heights, accept)
 			ja2.wait(200)
 			cursor = ja2.cursor()
 		end
-		if not cursor.overHud and accept(cursor) then return cursor, x, y + dy end
+		if not cursor.overHud and accept(cursor) then
+			-- The words can still be those of the tile the mouse has just left: believe them when they stay.
+			ja2.wait(300)
+			cursor = ja2.cursor()
+			if not cursor.overHud and accept(cursor) then return cursor, x, y + dy end
+		end
 	end
 	return nil, cursor
 end
@@ -389,7 +395,12 @@ function orders.bandage(medic, patient, opts)
 	-- The kit goes into his hand, and what he held into a pocket.
 	local pocket, held = m.medkits[1].slot, ja2.inventory(m.name).pockets[HAND]
 	if pocket ~= HAND then
-		if not swapHand(m.name, pocket) then return result(false, "no_room") end
+		-- A rifle fits only in a large pocket: with the first kit in a small one, the next kit may still do.
+		pocket = nil
+		for _, kit in ipairs(m.medkits) do
+			if swapHand(m.name, kit.slot) then pocket = kit.slot break end
+		end
+		if not pocket then return result(false, "no_room") end
 		ja2.waitIdle()
 		log = lines() -- what the game said about the pockets he tried is not about the first aid
 	end
@@ -405,15 +416,17 @@ function orders.bandage(medic, patient, opts)
 		return r
 	end
 
-	-- The right button turns the mouse into the thing in his hand.
-	local cursor, x, y = aimAt(p.gridNo, { -10, -20, 0, -30 }, function(c)
+	-- The right button turns the mouse into the thing in his hand. The cursor must stand on the patient's own tile:
+	-- where two people overlap, the picture under the mouse may belong to the neighbour, who would get the bandage.
+	local cursor, x, y = aimAt(p.gridNo, { -10, -20, 0, -30, 6 }, function(c)
+		if c.tile ~= p.gridNo then return false end
 		if c.shape ~= "firstaid" then
 			local cx, cy = ja2.mouse()
 			ja2.click({ x = cx, y = cy }, { button = "right" })
 			ja2.wait(600)
 			c = ja2.cursor()
 		end
-		return c.shape == "firstaid"
+		return c.shape == "firstaid" and c.tile == p.gridNo
 	end)
 	if not cursor then return finish(false, x and x.why ~= "" and x.why or "no_cursor") end
 	cursor = ja2.cursor()
@@ -819,7 +832,9 @@ end
 local function doorSays(cursor)
 	for _, line in ipairs(cursor.lines or {}) do
 		local word = tostring(line.text):lower()
-		if word:find("^open") then return "opened" elseif word:find("^clos") then return "closed" end
+		-- A door he has tried and found locked, or knows is trapped, says that instead of "closed".
+		if word:find("^open") then return "opened" end
+		if word:find("^clos") or word:find("^locked") or word:find("^trapped") then return "closed" end
 	end
 	return nil
 end
@@ -833,6 +848,7 @@ end
 --     no_door          nothing to use there
 --     menu             the door is locked and its menu is up
 --     no_ap  unchanged  enemy_seen  combat  message_box  timeout
+-- A locked door stays shut when a try at the lock fails: order it again for the menu.
 function orders.door(who, grid, want)
 	if want ~= "open" and want ~= "close" then error("orders.door: open or close", 2) end
 	local i, m = find(who)

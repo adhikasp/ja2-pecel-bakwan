@@ -158,9 +158,35 @@ function battle.selected()
 	return nil
 end
 
--- Select merc @a i through the native squad bar; returns true if the HUD shows him
--- selected. A merc who is dead, out of AP or unselectable at this moment is left alone.
+-- The place of the card of the merc called @a name, showing his squad's tab first when another
+-- squad is on the bar; nil when he is in no squad here.
+local function card_of(name)
+	local function here()
+		for i, c in ipairs(ja2.viewModel("tactical").cards) do
+			if c.name == name then return i end
+		end
+	end
+	local found = here()
+	if found then return found end
+	for _, m in ipairs(battle.mercs()) do
+		local squad = m.name == name and tostring(m.assignmentName):match("^Squad (%d+)$")
+		local tab = squad and ("tac.squadtab[%s]"):format(squad)
+		if tab and ja2.exists{ id = tab } then
+			ja2.click{ id = tab }
+			battle.settle()
+			return here()
+		end
+	end
+	return nil
+end
+
+-- Select merc @a i through the native squad bar; returns true if the HUD shows him selected.
+-- @a i is the place of his card on the bar, or his name, which is looked for in every squad here.
 function battle.select(i)
+	if type(i) == "string" then
+		i = card_of(i)
+		if not i then return false end
+	end
 	local card = battle.card(i)
 	if not card or card.dead or card.done then return false end
 	ja2.click{ id = ("tac.squad[%d]"):format(i - 1) }

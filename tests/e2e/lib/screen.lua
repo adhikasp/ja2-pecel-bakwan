@@ -171,6 +171,9 @@ function screen.read(options)
 	options = options or {}
 	local st, name, out = ja2.state(), ja2.screen(), {}
 	if st.messageBox then out[#out + 1] = "BOX: " .. tostring(st.messageBoxText) end
+	local aid = st.tactical and st.tactical.autoBandage
+	if aid == "complete" then out[#out + 1] = "FIRST AID WINDOW: finished, waits for Done"
+	elseif aid then out[#out + 1] = "FIRST AID WINDOW: " .. aid end
 	if name == "GAME_SCREEN" then tactical(out, options.radius)
 	elseif name == "MAP_SCREEN" then map(out)
 	else

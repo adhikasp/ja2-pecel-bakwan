@@ -75,8 +75,8 @@ function squad.odds(who, aim, most)
 end
 
 -- Shoot with merc @a who at the best target in sight for as long as the odds are at least @a min percent (35).
--- opts: min, aim (levels, 2), shots (most shots, 4), keep (action points to leave him, 0), most (how many of the nearest to try), log (a list for
--- the lines).
+-- opts: min, aim (levels, 2), shots (most shots, 4), keep (action points to leave him, 0), most (how many of the
+-- nearest to try), log (a list for the lines).
 -- Returns the number of shots, and why he stopped: no_target, below_min, no_ap, shots, or what orders.aimedShot said.
 function squad.shoot(who, opts)
 	opts = opts or {}
@@ -123,8 +123,10 @@ end
 
 -- Order several mercs in turn: moves = { { "Fox", x, y, stance = "crouch", gait = "run" }, ... }. Stops as soon as an
 -- enemy comes into view, a box comes up or a fight begins, so the rest can be ordered anew. Returns the log lines.
+-- Outside a fight this is how a squad creeps forward: the leader first, crouched, the others to tiles behind him.
 function squad.move(moves)
 	local log = {}
+	local fighting = battle.tactical().inCombat
 	for _, o in ipairs(moves) do
 		local r = orders.move(o[1], squad.at(o[2], o[3]), { stance = o.stance, gait = o.gait })
 		log[#log + 1] = ("%s %s at %s ap%d%s"):format(o[1], r.why, place(r.at), r.ap, r.message and " | " .. r.message:gsub("\n", " / ") or "")
@@ -136,6 +138,10 @@ function squad.move(moves)
 		end
 		if r.why == "enemy_seen" or r.why == "combat" or r.why == "message_box" or r.why == "interrupted" then
 			log[#log + 1] = "stopped: " .. r.why
+			break
+		end
+		if not fighting and battle.tactical().inCombat then
+			log[#log + 1] = "stopped: combat"
 			break
 		end
 	end
@@ -157,8 +163,132 @@ function squad.stance(stance, who)
 	return log
 end
 
+-- Shoot at the enemy on tile @a grid with one merc after the other (opts.who, a list of names; all of them), one shot
+-- each per round, until he is gone from there or nobody has a shot of opts.min percent (35) left. opts.aim = levels (0).
+-- Returns the log lines and why it ended: gone, no_shot, stopped.
+function squad.finish(grid, opts)
+	opts = opts or {}
+	local log, names = {}, opts.who
+	if not names then
+		names = {}
+		for _, m in ipairs(battle.mercs()) do names[#names + 1] = m.name end
+	end
+	local fired
+	repeat
+		fired = false
+		for _, name in ipairs(names) do
+			local t = battle.tactical()
+			if not t.inCombat or not t.ourTurn or ja2.state().messageBox then return log, "stopped" end
+			local enemy = battle.byGrid(grid)
+			if not enemy then return log, "gone" end
+			local r = orders.aimedShot(name, enemy, { aim = opts.aim or 0, min = opts.min or 35 })
+			log[#log + 1] = ("%s %s%s"):format(name, r.ok and (r.hit and "HIT" or "shot") or r.why, r.chance and " " .. r.chance .. "%" or "")
+			fired = fired or r.ok
+		end
+	until not fired
+	return log, battle.byGrid(grid) and "no_shot" or "gone"
+end
+
+-- Lie in wait: end turns while nobody is in sight, and once the fight has lapsed let real time run, until an enemy
+-- shows. opts: turns (most turns, 5), seconds (of real time, 20). Returns seen, quiet, turns, or what ended the turn.
+function squad.ambush(opts)
+	opts = opts or {}
+	for _ = 1, opts.turns or 5 do
+		if #battle.enemies() > 0 then return "seen" end
+		if battle.tactical().inCombat then
+			local r, why = battle.endTurn()
+			if not r then return "not_ended: " .. why end
+			if r.reason ~= "your_turn" and r.reason ~= "combat_over" then return r.reason end
+		else
+			for _ = 1, opts.seconds or 20 do
+				ja2.wait(1000)
+				if battle.tactical().inCombat then break end
+			end
+			if not battle.tactical().inCombat then return "quiet" end
+		end
+	end
+	return #battle.enemies() > 0 and "seen" or "turns"
+end
+
+-- Wait in cover and shoot whoever comes in sight, turn after turn, for up to opts.secs seconds (45). The merc with
+-- the best odds shoots first; an enemy who is already down and dying is left alone. opts.who lists the shooters
+-- (default: everybody), opts.min (50) and opts.aim (1) are as in squad.shoot, opts.shots (2) is per merc and turn.
+-- Returns the reason it stopped and a list of what happened:
+--     no_shot      an enemy is in sight and nobody has a shot of at least opts.min: move, or squad.pass()
+--     hurt         somebody lost life since the hunt began (with opts.bleed: fell below opts.floor, 20)
+--     quiet        a stretch of real time went by with nobody in sight (opts.quiet of 12 seconds each, 3)
+--     time         the time is over
+--     anything else is battle.endTurn's own reason
+function squad.hunt(opts)
+	opts = opts or {}
+	local min, log, start, life, who, calm = opts.min or 50, {}, os.time(), {}, opts.who, 0
+	if not who then who = {} end
+	for _, m in ipairs(battle.mercs()) do
+		life[m.name] = m.life
+		if not opts.who then who[#who + 1] = m.name end
+	end
+	local function harmed()
+		for _, m in ipairs(battle.mercs()) do
+			local less = m.life < (life[m.name] or m.life)
+			if less and (not opts.bleed or m.life < (opts.floor or 20)) then return m.name .. " " .. life[m.name] .. "->" .. m.life end
+		end
+	end
+	local function live()
+		for _, e in ipairs(battle.enemies()) do
+			if battle.condition(e) ~= "DYING" then return true end
+		end
+		return false
+	end
+	while os.time() - start < (opts.secs or 45) do
+		local text = harmed()
+		if text then
+			log[#log + 1] = text
+			return "hurt", log
+		end
+		local fired, spent = 0, {}
+		while live() do
+			local best
+			for _, name in ipairs(who) do
+				if not spent[name] then
+					local list, shot = squad.odds(name, opts.aim or 1)
+					if shot then
+						fired = fired + 1
+						log[#log + 1] = name .. " shot"
+					end
+					for _, o in ipairs(list) do
+						if battle.condition(o.enemy) ~= "DYING" and o.chance >= min and (not best or o.chance > best.chance) then
+							best = { name = name, chance = o.chance }
+						end
+					end
+				end
+			end
+			if not best then break end
+			spent[best.name] = true
+			fired = fired + squad.shoot(best.name, { min = min, aim = opts.aim or 1, shots = opts.shots or 2, log = log })
+		end
+		if fired == 0 and live() then return "no_shot", log end
+		if battle.tactical().inCombat then
+			local r, why = battle.endTurn()
+			if not r then return "not_ended: " .. why, log end
+			log[#log + 1] = "-- " .. r.reason
+			if r.reason ~= "your_turn" and r.reason ~= "combat_over" and r.reason ~= "interrupt" then return r.reason, log end
+		else
+			for _ = 1, 12 do
+				ja2.wait(1000)
+				if battle.tactical().inCombat or #battle.enemies() > 0 then break end
+			end
+			if not battle.tactical().inCombat and #battle.enemies() == 0 then
+				calm = calm + 1
+				if calm >= (opts.quiet or 3) then return "quiet", log end
+			end
+		end
+	end
+	return "time", log
+end
+
 -- End the turn without a shot: battle.endTurn's reason and changes, and squad.look(), as one text.
 function squad.pass()
+	if not battle.tactical().inCombat then return squad.look() end
 	local r, why = battle.endTurn()
 	if not r then return "not ended: " .. why end
 	return r.reason .. (r.text and " " .. r.text or "") .. "\n" .. changes.describe(r.changes) .. "\n" .. squad.look()

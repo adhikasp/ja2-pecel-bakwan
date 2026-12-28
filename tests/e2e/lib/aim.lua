@@ -30,6 +30,10 @@ local function openMember()
 		ja2.waitIdle()
 	end
 	if ja2.exists{ id = "aim.member.next" } then return end
+	if not ja2.exists{ id = "web.bookmark.aim" } then
+		ja2.click{ id = "laptop.app.web" }
+		assert(waitFor(function() return ja2.exists{ id = "web.bookmark.aim" } end), "the web browser did not open")
+	end
 	ja2.click{ id = "web.bookmark.aim" }
 	assert(waitFor(function() return ja2.exists{ id = "aim.nav.members" } end), "the A.I.M. site did not open")
 	ja2.click{ id = "aim.nav.members" }
