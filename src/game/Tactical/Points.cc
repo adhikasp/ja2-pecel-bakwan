@@ -484,8 +484,7 @@ BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, 
 
 static INT16 AdjustBreathPts(SOLDIERTYPE* pSold, INT16 sBPCost);
 
-
-void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
+void DeductPoints(SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, bool const fDeepensDebt)
 {
 	INT16 sNewAP = 0;
 	INT8  bNewBreath;
@@ -506,17 +505,14 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 		fInterfacePanelDirty = DIRTYLEVEL1;
 	}
 
-	// Floor the cost at 0 APs, but only for someone who still had points to spend.
-	// Suppression can leave a merc in AP debt that is meant to carry into the next
-	// turn, and flooring that at 0 would hand the points back - so getting shot while
-	// suppressed used to *raise* the merc's APs.
-	if ( sNewAP < 0 && pSoldier->bActionPoints > 0 )
-	{
-		sNewAP = 0;
-	}
-
-	// bActionPoints is an INT8, so keep the debt from wrapping around into a windfall
-	sNewAP = std::max<INT16>( sNewAP, -MAX_AP_DEBT );
+	// Paying for something never takes a merc below 0 APs: steps that cannot be refused,
+	// like the walk over the map edge or a bandage that is finished between turns, cost
+	// what is left and no more. A debt left by suppression stays as it is, it is meant to
+	// carry into the next turn and is not handed back by the next deduction. Only a wound
+	// deepens it, as far as the INT8 allows.
+	INT16 const sOldAP = pSoldier->bActionPoints;
+	INT16 const sFloor = fDeepensDebt && sOldAP < 0 ? -MAX_AP_DEBT : std::min<INT16>(sOldAP, 0);
+	sNewAP = std::max(sNewAP, sFloor);
 
 	pSoldier->bActionPoints = (INT8)sNewAP;
 
@@ -560,11 +556,8 @@ void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost )
 		if ( bNewBreath < 00 )
 		{
 			// Take off 1 AP per 5 breath... rem adding a negative subtracts
-			pSoldier->bActionPoints += (bNewBreath / 5);
-			if ( pSoldier->bActionPoints < 0 )
-			{
-				pSoldier->bActionPoints = 0;
-			}
+			INT8 const bFloor = std::min<INT8>(pSoldier->bActionPoints, 0);
+			pSoldier->bActionPoints = std::max<INT8>(pSoldier->bActionPoints + bNewBreath / 5, bFloor);
 
 			bNewBreath = 0;
 		}

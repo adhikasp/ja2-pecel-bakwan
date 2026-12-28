@@ -5693,7 +5693,7 @@ UINT8 SoldierTakeDamage(SOLDIERTYPE* const pSoldier, INT16 sLifeDeduct, INT16 sB
 	// ATE: if the robot, do not deduct
 	if ( !AM_A_ROBOT( pSoldier ) )
 	{
-		DeductPoints( pSoldier, sAPCost, sBreathLoss );
+		DeductPoints(pSoldier, sAPCost, sBreathLoss, true);
 	}
 
 	ubCombinedLoss = (UINT8) sLifeDeduct / 10 + sBreathLoss / 2000;
