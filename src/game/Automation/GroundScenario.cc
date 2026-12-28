@@ -88,6 +88,7 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 			GroundTile t;
 			t.offMap = !GridNoOnVisibleWorldTile(static_cast<INT16>(grid));
 			t.hidden = HiddenRoom(grid);
+			t.flagged = gpWorldLevelData[grid].uiFlags & MAPELEMENT_PLAYER_MINE_PRESENT;
 			auto const thing = [&](char const* const kind, STRUCTURE const& s, bool const open)
 			{
 				sol::table e = L.create_table();
@@ -135,7 +136,11 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 				else if (s->fFlags & STRUCTURE_TREE)
 					t.tree = true;
 				else if (s->fFlags & STRUCTURE_ANYFENCE)
+				{
+					// the same test as IsJumpableFencePresentAtGridno()
 					t.fence = true;
+					if (!(s->fFlags & STRUCTURE_FENCE) || s->fFlags & STRUCTURE_SPECIAL) t.highFence = true;
+				}
 				if (!(s->fFlags & STRUCTURE_PASSABLE))
 				{
 					t.height = std::max<int>(t.height, StructureHeight(const_cast<STRUCTURE*>(s)));
@@ -144,9 +149,9 @@ sol::table GroundState(sol::state& L, sol::optional<sol::table> spec)
 
 			switch (gpWorldLevelData[grid].ubTerrainID)
 			{
-			case LOW_WATER:
+			case DEEP_WATER: t.deep = true; [[fallthrough]];
 			case MED_WATER:
-			case DEEP_WATER: t.water = true; break;
+			case LOW_WATER: t.water = true; break;
 			case PAVED_ROAD:
 			case DIRT_ROAD: t.road = true; break;
 			case FLAT_FLOOR: t.floor = true; break;

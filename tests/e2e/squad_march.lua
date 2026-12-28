@@ -42,7 +42,36 @@ why = squad.follow({ "Ivan" }, trail, { gap = 2 })
 ja2.expect(why == "arrived" and battle.merc("Ivan").gridNo == trail[#trail - 2],
 	("Ivan is two tiles behind: %s, at %d"):format(why, battle.merc("Ivan").gridNo))
 
--- 2. Something goes off beside Ivan on the way: both stop where they are.
+-- 2. Two mines beside each other on the way. The metal detector finds one at a time, and Barry goes round both.
+put("Ivan", 4711)
+put("Barry", 4551)
+ja2.debug("hand", { merc = "Barry", item = "METALDETECTOR", count = 1 })
+ja2.step(4)
+for pocket = 7, 30 do
+	if not ja2.inventory("Barry").hand then break end
+	if ja2.inventory("Barry").pockets[pocket] == nil then
+		local r = ja2.inventoryOp("click", { merc = "Barry", slot = pocket })
+		ja2.log(("the detector to pocket %d: %s %s"):format(pocket, tostring(r.ok), tostring(r.why)))
+	end
+end
+ja2.expect(not ja2.inventory("Barry").hand, "the detector is in a pocket")
+ja2.key("escape")
+ja2.step(4)
+x, y = xy(4551)
+local mines = { squad.at(x - 3, y), squad.at(x - 3, y - 1) }
+for _, grid in ipairs(mines) do ja2.debug("mine", grid) end
+local function mark(grid) return ja2.ground{ grid = grid, radius = 0 }.rows[1] end
+ja2.expect(mark(mines[1]) ~= "x" and mark(mines[2]) ~= "x", "a mine nobody has found is not on the text map")
+local life = battle.merc("Barry").life
+why, trail = squad.lead("Barry", x - 8, y, { steps = 30 })
+ja2.log(("minefield: %s, trail %s"):format(why, table.concat(trail, " ")))
+ja2.expect(why == "arrived" and battle.merc("Barry").life == life, "Barry gets past the mines unhurt, got " .. why)
+for _, grid in ipairs(mines) do
+	ja2.expect(mark(grid) == "x", "the text map shows the flag at " .. grid)
+	for _, at in ipairs(trail) do ja2.expect(at ~= grid, "he does not step on the mine at " .. grid) end
+end
+
+-- 3. Something goes off beside Ivan on the way: both stop where they are.
 put("Barry", 4551)
 put("Ivan", 4711)
 x, y = xy(4871)

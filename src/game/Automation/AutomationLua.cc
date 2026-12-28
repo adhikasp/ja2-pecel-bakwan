@@ -1930,6 +1930,18 @@ namespace
 					AddItemToPool(INT16(a->as<int>()), &o, VISIBLE, 0, 0, -1);
 					SetRenderFlags(RENDER_FLAG_FULL);
 				}
+				else if (what == "mine")
+				{
+					// an armed pressure mine in the ground at grid a, laid by the enemy, as in a minefield of a map
+					if (!a || !a->is<int>()) throw std::runtime_error("ja2.debug(\"mine\", grid)");
+					INT16 const grid = INT16(a->as<int>());
+					OBJECTTYPE o;
+					CreateItem(MINE, 100, &o);
+					ArmBomb(&o, 0);
+					o.bTrap = 5;
+					AddItemToPool(grid, &o, BURIED, 0, WORLD_ITEM_ARMED_BOMB, 0);
+					gpWorldLevelData[grid].uiFlags |= MAPELEMENT_ENEMY_MINE_PRESENT;
+				}
 				else if (what == "uilock")
 				{
 					// the lock an action of our own merc holds over the tactical screen, without the action

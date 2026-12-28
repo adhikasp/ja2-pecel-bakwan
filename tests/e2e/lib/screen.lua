@@ -31,8 +31,8 @@ local function centreOf(where)
 	if where then error(("screen.ground: no merc called %s"):format(tostring(where)), 0) end
 end
 
-local LEGEND = "# wall  w window  + shut door  ' open door  c container  T tree  f fence  - o O cover low/half/full  "
-	.. "_ floor  = road  . ground  ~ water  \" high grass  ? unseen room  0-9 our mercs (named below)  ! enemy  & other people  * pile"
+local LEGEND = "# wall  w window  + shut door  ' open door  c container  T tree  f fence  F fence too high to climb  - o O cover low/half/full  "
+	.. "_ floor  = road  . ground  ~ water  % deep water  \" high grass  x flagged mine  ? unseen room  0-9 our mercs (named below)  ! enemy  & other people  * pile"
 
 -- The ground around @a where (a merc's name, a grid number or {x=,y=}; default the selected merc) with the people and
 -- the piles in sight on it, then who is who and the doors. A wall belongs to the south or the east side of its tile.
