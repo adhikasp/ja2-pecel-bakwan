@@ -634,8 +634,11 @@ end
 
 -- Plot a route from the merc's destination cell to a sector and confirm it:
 -- click the cell, click the sector (temporary route), click it again (confirm).
+-- A route the merc already has is cancelled first (a right click on the cell, which also turns back a squad that is
+-- between two sectors): the game itself appends the new sector to it. {append = true} keeps it, to go by way of
+-- chosen sectors.
 -- Fails when the merc's destination is not that sector afterwards, with what the game said.
-function worldmap.plot(name, sector)
+function worldmap.plot(name, sector, opts)
 	local reason, about = worldmap.blocker()
 	if reason then error(("cannot plot a route for %s: %s (%s)"):format(name, reason, tostring(about.text)), 0) end
 	-- The sector's inventory lies over the map, and in the airspace view a click plots for the helicopter.
@@ -652,7 +655,18 @@ function worldmap.plot(name, sector)
 		ja2.waitIdle()
 	end
 
-	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].destination" }
+	local cell = { id = "map.team[" .. worldmap.line(name) .. "].destination" }
+	if not (opts and opts.append) and #(worldmap.merc(name).path or {}) > 0 then
+		ja2.click(cell, { button = "right" })
+		ja2.waitIdle()
+		-- "Travel route canceled." is a map hint too: it takes the next click on the map.
+		for _ = 1, 3 do
+			if (worldmap.vm().ui_message or "") == "" then break end
+			ja2.click{ id = "map.sector[" .. sector .. "]" }
+			ja2.waitIdle()
+		end
+	end
+	ja2.click(cell)
 	ja2.waitIdle()
 	-- The destination shows the sector from the first click on, but the squad only goes once plotting is over.
 	-- A box over the middle of the cell takes the click that should confirm: then try the cell's corners.

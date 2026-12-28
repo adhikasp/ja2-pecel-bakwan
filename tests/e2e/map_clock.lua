@@ -72,6 +72,13 @@ ja2.expect((vm().ui_message or "") ~= "", "the first route's confirmation is on 
 worldmap.plot("Barry", "B9")
 worldmap.plot("Grunty", "A10")
 ja2.expect(worldmap.merc("Barry").destination == "B9", "Barry goes to B9, got " .. tostring(worldmap.merc("Barry").destination))
+-- The second route takes the place of the first one, unless it is asked to go on from it.
+local function route(name) return table.concat(worldmap.merc(name).path or {}, ">") end
+ja2.expect(not route("Barry"):find("A10", 1, true), "Barry goes straight to B9, not by way of A10: " .. route("Barry"))
+worldmap.plot("Barry", "A10", { append = true })
+ja2.expect(route("Barry"):find("B9>.*A10$") ~= nil, "a route can be appended to: " .. route("Barry"))
+worldmap.plot("Barry", "B9")
+ja2.expect(worldmap.merc("Barry").destination == "B9", "and be replaced again: " .. route("Barry"))
 ja2.expect(worldmap.merc("Grunty").destination == "A10", "Grunty goes to A10, got " .. tostring(worldmap.merc("Grunty").destination))
 -- A sector nobody can walk to: the helper says so instead of going on.
 local ok, err = pcall(worldmap.plot, "Grunty", "P1")

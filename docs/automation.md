@@ -345,7 +345,8 @@ gives for each, and what lies on the table. Items go by name, by a row of `shop.
 `message_box`, `update` (an assignment finished), `too_tired`, `merc_left`, `dead`, `sector_lost`, `screen` or
 `clock_stopped`. Call the same one again to go on. `worldmap.runHours(h, {stop = false})` dismisses what comes up and
 runs the hours out. `worldmap.plot(name, sector)` plots and confirms a route, and fails with what the game said when the
-merc is not bound for that sector afterwards.
+merc is not bound for that sector afterwards. It replaces a route the merc already has; with `{append = true}` it goes on
+from the end of it, the way clicks on the map do.
 
 `worldmap.passItem(from, slot, to, toSlot)` moves an item between the pockets of two mercs in the same sector. An
 attachment goes onto the gun in `toSlot`, a magazine loads it. Returns the item and how many moved, or nil and the
