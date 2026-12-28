@@ -1,6 +1,7 @@
 #include "BattleScenario.h"
 #include "ScenarioItems.h"
 
+#include "Animation_Data.h"
 #include "Auto_Resolve.h"
 #include "BattleReport.h"
 #include "Campaign_Types.h"
@@ -76,13 +77,14 @@ namespace
 		EVENT_SetSoldierDesiredDirection(&s, UINT16(direction));
 	}
 
-	// One enemy to place: a grid, a class, an optional gun and facing.
+	// One enemy to place: a grid, a class, an optional gun and facing. Or a tank, which brings its own weapons.
 	struct EnemyUnit
 	{
 		GridNo grid = NOWHERE;
 		SoldierClass klass = SOLDIER_CLASS_ADMINISTRATOR;
 		UINT16 gun = NOTHING; // NOTHING keeps the kit the generator gave him
 		int direction = -1;   // -1 keeps the generated facing
+		bool tank = false;
 	};
 
 	// One militia to place: a grid, a class and a facing.
@@ -92,6 +94,19 @@ namespace
 		SoldierClass klass = SOLDIER_CLASS_GREEN_MILITIA;
 		int direction = -1;
 	};
+
+	SOLDIERTYPE* CreateTank()
+	{
+		BASIC_SOLDIERCREATE_STRUCT bp{};
+		bp.bTeam = ENEMY_TEAM;
+		bp.bOrders = STATIONARY;
+		bp.bAttitude = DEFENSIVE;
+		bp.bBodyType = TANK_NW;
+		bp.ubSoldierClass = SOLDIER_CLASS_ARMY;
+		SOLDIERCREATE_STRUCT pp{};
+		CreateDetailedPlacementGivenBasicPlacementInfo(&pp, &bp);
+		return TacticalCreateSoldier(pp);
+	}
 
 	// Find the per-merc setup entry, by name if the entries are named, else by position.
 	sol::object MercSetup(sol::object const& our, int const index, std::string const& name)
@@ -245,6 +260,9 @@ void StageBattle(sol::table const& spec)
 				std::string const gun = Scenario::StrField(u, "weapon", enemyWeapon);
 				if (!gun.empty()) unit.gun = Scenario::ItemByName(gun);
 				unit.direction = Scenario::IntField(u, "direction", -1);
+				std::string const body = Scenario::StrField(u, "body", "");
+				if (!body.empty() && body != "tank") throw std::runtime_error("unknown enemy body \"" + body + "\"");
+				unit.tank = !body.empty();
 				explicitUnits.push_back(unit);
 			}
 		}
@@ -464,14 +482,14 @@ void StageBattle(sol::table const& spec)
 			if (freeTile >= tiles.size()) break;
 			grid = tiles[freeTile++];
 		}
-		SOLDIERTYPE* const e = TacticalCreateEnemySoldier(unit.klass);
+		SOLDIERTYPE* const e = unit.tank ? CreateTank() : TacticalCreateEnemySoldier(unit.klass);
 		if (!e) continue;
 		e->sSector = gWorldSector;
 		e->sInsertionGridNo = grid;
 		e->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
 		AddSoldierToSector(e);
 		PlaceActor(*e, grid);
-		if (unit.gun != NOTHING) Scenario::GiveGun(*e, unit.gun);
+		if (unit.gun != NOTHING && !unit.tank) Scenario::GiveGun(*e, unit.gun);
 		FaceDirection(*e, unit.direction);
 		++spawned;
 	}

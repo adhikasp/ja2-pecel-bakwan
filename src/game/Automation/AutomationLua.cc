@@ -50,6 +50,7 @@
 #include "Overhead.h"
 #include "Soldier_Control.h"
 #include "Soldier_Create.h"
+#include "Soldier_Macros.h"
 #include "Soldier_Add.h"
 #include "Soldier_Tile.h"
 #include "ShopKeeper_Interface.h"
@@ -531,6 +532,7 @@ namespace
 			if (s.bVisible == TRUE && s.sGridNo != NOWHERE)
 			{
 				if (s.ubProfile != NO_PROFILE) t["name"] = s.name.to_std_string();
+				if (TANK(&s)) t["tank"] = true; // it is drawn as one
 				t["gridNo"] = s.sGridNo;
 				t["level"] = static_cast<int>(s.bLevel);
 				t["direction"] = static_cast<int>(s.bDirection);

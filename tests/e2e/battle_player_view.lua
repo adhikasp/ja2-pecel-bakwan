@@ -1,10 +1,11 @@
 -- A fight the way a player knows it: what ja2.playerView() leaves out and when it shows up (issue #458), what
 -- battle.endTurn reports when an enemy walks into view (issue #457), aimed shots with a lowest chance and a move
--- under fire (issue #456). docs/automation.md "Playing a fight".
+-- under fire (issue #456), and a tank, which bullets do nothing to. docs/automation.md "Playing a fight".
 local campaign = require("lib.campaign")
 local battle = require("lib.battle")
 local changes = require("lib.changes")
 local orders = require("lib.orders")
+local squad = require("lib.squad")
 
 ja2.waitScreen("MAINMENU_SCREEN")
 campaign.assertDataSource()
@@ -123,4 +124,32 @@ for _ = 1, 10 do
 	if report.reason ~= "interrupt" and report.reason ~= "your_turn" then break end
 end
 ja2.expect(hit, "the enemies hit somebody, and the report says so")
+
+-- A tank and a soldier: the view tells them apart, and nobody wastes a shot on the tank.
+battle.stage{
+	our = {
+		{ name = "Barry", grid = 4871, direction = 2, stats = stats },
+		{ name = "Ivan", grid = 4711, direction = 2, stats = stats },
+	},
+	enemies = { units = { { grid = 5195, class = "administrator", weapon = "GLOCK_17" }, { grid = 5202, body = "tank" } } },
+	clear = true,
+}
+battle.usePlayerView(true)
+local tank, soldier
+for _, e in ipairs(battle.enemies()) do
+	if e.tank then tank = e else soldier = e end
+end
+ja2.log(squad.look())
+ja2.expect(tank and tank.gridNo == 5202, "the tank is in sight, and the view says it is one")
+ja2.expect(soldier and soldier.gridNo == 5195, "the soldier is in sight, and is none")
+ja2.expect(squad.look():find("TANK", 1, true), "the look names the tank")
+ap = battle.merc("Barry").ap
+shot = orders.aimedShot("Barry", tank)
+ja2.expect(not shot.ok and shot.why == "tank", "at a tank he holds his fire, got " .. shot.why)
+ja2.expect(battle.merc("Barry").ap == ap, "and it cost nothing")
+for _, o in ipairs((squad.odds("Barry", 0))) do ja2.expect(not o.enemy.tank, "the odds leave the tank out") end
+shot = orders.aimedShot("Barry", soldier, { aim = 1, min = 1 })
+ja2.log(("shot: %s, chance %d, %s"):format(shot.why, shot.chance, squad.shotSays(shot)))
+ja2.expect(shot.ok, "the soldier he shoots at, got " .. shot.why)
+ja2.expect(not shot.damage or shot.hit, "a number over somebody is a hit")
 ja2.log("player view OK")

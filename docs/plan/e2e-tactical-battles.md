@@ -75,7 +75,7 @@ The spec table:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `enemies` | `10` | how many enemies to spawn, or a table `{ count, class, weapon, distance, grids = { grid, ... }, units = { { grid, class, weapon, direction }, ... } }` |
+| `enemies` | `10` | how many enemies to spawn, or a table `{ count, class, weapon, distance, grids = { grid, ... }, units = { { grid, class, weapon, direction, body }, ... } }`; `body = "tank"` makes that enemy a tank |
 | `class` | `"administrator"` | `"administrator"`, `"army"` or `"elite"` |
 | `weapon` | `"MP5K"` | internal name (`weapons.json`) of our mercs' gun |
 | `enemy_weapon` | *(generated)* | internal name of a gun to give every enemy |

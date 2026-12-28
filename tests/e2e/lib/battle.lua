@@ -47,6 +47,30 @@ function battle.waitShot(timeout)
 	battle.settle(timeout or 120000)
 end
 
+-- As battle.waitShot, and reads the numbers that float up over whoever loses life meanwhile, which is all a player
+-- sees of a hit on somebody who falls out of sight with it. Returns the points as a list, in the order they came up.
+function battle.watchShot(timeout)
+	local lost, showing, quiet = {}, {}, 0
+	for _ = 1, math.ceil((timeout or 120000) / 100) do
+		local now = {}
+		for _, o in ipairs(ja2.viewModel("tactical").overlays) do
+			local points = tonumber((tostring(o.dmg or ""):match("%d+")))
+			if points then
+				local key = tostring(o.name) .. ":" .. points
+				now[key] = true
+				if not showing[key] then lost[#lost + 1] = points end
+			end
+		end
+		showing = now
+		quiet = ja2.state().tactical.attackBusy == 0 and next(now) == nil and quiet + 1 or 0
+		-- The bullet flies on for a moment after the count has cleared.
+		if quiet >= 15 then break end
+		ja2.wait(100)
+	end
+	battle.settle(timeout or 120000)
+	return lost
+end
+
 -- Stage the fight. @a spec is what ja2.debug("battle") takes; returns the
 -- tactical state (inCombat, enemies, turn) right after combat starts.
 function battle.stage(spec)
@@ -228,8 +252,10 @@ local function fire_and_wait(grid, sel, ammo_before, before)
 		if player_view then
 			-- Not on his tile any more says nothing about whether he is dead: after is nil then.
 			if after ~= before or ammo_now ~= ammo_before then
-				return { before = before, after = after, hit = after ~= nil and after ~= before,
-					inSight = after ~= nil, ordered = true }
+				-- `hit` stays nil then: not known.
+				local hit
+				if after ~= nil then hit = after ~= before end
+				return { before = before, after = after, hit = hit, inSight = after ~= nil, ordered = true }
 			end
 		elseif after == nil or after < before or ammo_now ~= ammo_before then
 			return { before = before, after = after or 0,
@@ -241,7 +267,7 @@ end
 
 -- Order the selected merc to shoot at enemy @a index (1-based in battle.enemies()).
 -- Waits out the shot; returns { before, after, hit, ordered } for that enemy's life (in player view:
--- for the HUD's word for his health, with `inSight` = false when he is not to be seen there any more).
+-- for the HUD's word for his health, with `inSight` = false and no `hit` when he is not to be seen there any more).
 function battle.fireAt(index)
 	local enemy = battle.enemies()[index]
 	ja2.expect(enemy, "there is an enemy " .. index .. " to shoot at")
