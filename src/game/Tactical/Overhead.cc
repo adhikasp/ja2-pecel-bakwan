@@ -4131,6 +4131,9 @@ void ExitCombatMode( )
 	// since this would be the same as what would happen at the end of the turn
 	gTacticalStatus.uiTimeSinceLastOpplistDecay = std::max(UINT32(0), GetWorldTotalSeconds() - TIME_BETWEEN_RT_OPPLIST_DECAYS);
 	NonCombatDecayPublicOpplist( GetWorldTotalSeconds() );
+
+	// An action that was still running when the fight ended can't give the screen back: UnSetUIBusy() only acts in combat.
+	ReleaseOurTurnLock();
 }
 
 

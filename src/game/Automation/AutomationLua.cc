@@ -1924,6 +1924,16 @@ namespace
 					AddItemToPool(INT16(a->as<int>()), &o, VISIBLE, 0, 0, -1);
 					SetRenderFlags(RENDER_FLAG_FULL);
 				}
+				else if (what == "uilock")
+				{
+					// the lock an action of our own merc holds over the tactical screen, without the action
+					HoldOurTurnLock();
+				}
+				else if (what == "endcombat")
+				{
+					// the fight fades out where it stands, as when nobody has seen an enemy for some turns
+					ExitCombatMode();
+				}
 				else if (what == "arrows")
 				{
 					// the up/down arrows over the selected merc: a = the ARROWS_* flags of Interface.h

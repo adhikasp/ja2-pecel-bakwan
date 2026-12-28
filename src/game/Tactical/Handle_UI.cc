@@ -407,6 +407,8 @@ ScreenID HandleTacticalUI(void)
 
 			//UNLOCK UI
 			UnSetUIBusy(GetSelectedMan());
+			// Which does nothing outside combat or after a hidden interrupt; the lock has to go all the same.
+			ReleaseOurTurnLock();
 
 			// Decrease global busy  counter...
 			gTacticalStatus.ubAttackBusyCount = 0;
@@ -4463,6 +4465,17 @@ static ScreenID UIHandleLAEndLockOurTurn(UI_EVENT* pUIEvent)
 	}
 
 	return( GAME_SCREEN );
+}
+
+void ReleaseOurTurnLock()
+{
+	UIHandleLAEndLockOurTurn(nullptr);
+}
+
+void HoldOurTurnLock()
+{
+	guiPendingOverrideEvent = LA_BEGINUIOURTURNLOCK;
+	HandleTacticalUI();
 }
 
 // Pan mode is for scrolling the screen by pointer movement
