@@ -118,6 +118,31 @@ TEST(CursorModel, notEnoughActionPointsIsANoWithItsReason)
 	EXPECT_TRUE(s.chip);
 }
 
+// The game shows these cursors when the shot can be paid for and one more level of aim cannot.
+TEST(CursorModel, noPointsToAimLongerIsNotAShotThatCannotBeFired)
+{
+	for (int const id : { ACTION_TARGETAIMCANT1_UICURSOR, ACTION_TARGETAIMCANT5_UICURSOR, ACTION_THROWAIMCANT1_UICURSOR,
+						  KNIFE_NOGO_AIM1_UICURSOR, ACTION_PUNCH_NOGO_AIM1_UICURSOR })
+	{
+		Input in;
+		in.id = id;
+		in.combat = true;
+		in.showAp = true;
+		in.ap = 9;
+		in.apLeft = 9;
+		State const s = Evaluate(in);
+		EXPECT_EQ(s.tone, Tone::Warn) << id;
+		EXPECT_EQ(s.why, "no_ap_aim") << id;
+
+		// the blow itself costs too much: that is the reason to tell
+		in.apInvalid = true;
+		in.apLeft = 4;
+		State const broke = Evaluate(in);
+		EXPECT_EQ(broke.tone, Tone::No) << id;
+		EXPECT_EQ(broke.why, "no_ap") << id;
+	}
+}
+
 TEST(CursorModel, actionPointsAreOnlyForCombat)
 {
 	Input in;

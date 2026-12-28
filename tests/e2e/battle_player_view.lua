@@ -88,6 +88,13 @@ ja2.log(("shot: %s, chance %d, aim %d, AP %d, hit %s"):format(shot.why, shot.cha
 ja2.expect(shot.ok and shot.why == "fired", "with a chance above the minimum he shoots, got " .. shot.why)
 ja2.expect(shot.aim == 1, "with the aim he was told to take, got " .. shot.aim)
 ja2.expect(battle.merc("Barry").ap < ap, "and it cost him action points")
+-- What is left of the turn is enough for a shot, not for the longest aim: he takes the aim he can pay for.
+local left = battle.merc("Barry").ap
+target = battle.enemies()[battle.nearest(1)]
+shot = orders.aimedShot("Barry", target, { aim = 4, min = 1 })
+ja2.log(("shot with %d AP left: %s, aim %d, AP %d"):format(left, shot.why, shot.aim, shot.ap))
+ja2.expect(shot.ok and shot.why == "fired", "with too few points for the longest aim he still shoots, got " .. shot.why)
+ja2.expect(shot.aim > 0 and shot.aim < 4, "with a shorter aim than he was told, got " .. shot.aim)
 shot = orders.aimedShot("Barry", 4392)
 ja2.expect(not shot.ok and shot.why == "no_target", "at an empty tile there is nobody to shoot, got " .. shot.why)
 

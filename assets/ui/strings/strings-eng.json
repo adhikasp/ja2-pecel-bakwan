@@ -106,6 +106,7 @@
   "tac.cur.ap_left": "{} · {} left",
   "tac.cur.ap_split": "{} · {} now, {} next turn",
   "tac.cur.why.no_ap": "Not enough action points",
+  "tac.cur.why.no_ap_aim": "No action points to aim longer",
   "tac.cur.why.no_chance": "No chance to hit from here",
   "tac.cur.why.out_of_range": "Out of range",
   "tac.cur.why.out_of_reach": "Cannot reach there",
