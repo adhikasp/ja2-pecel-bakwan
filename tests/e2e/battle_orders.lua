@@ -103,6 +103,14 @@ loot = expect("the rest", orders.loot("Barry", 4872), true, "taken")
 ja2.expect(loot.taken.CLIP9_15 and loot.taken.CLIP9_30, "both magazines")
 expect("an empty tile", orders.loot("Barry", 5191), false, "nothing_there")
 
+-- From lying down: he gets up for it first and stands still meanwhile, which is not the end of the order.
+ja2.debug("item", 4711, 71)
+ja2.step(4)
+expect("Ivan lies beside it", orders.move("Ivan", 4710, { stance = "prone" }), true, "arrived")
+loot = expect("a magazine from lying down", orders.loot("Ivan", 4711), true, "taken")
+ja2.expect(loot.taken.CLIP9_15 or loot.taken.CLIP9_30, "he has it")
+ja2.expect(battle.merc("Ivan").action == nil, "and nothing is left for him to do")
+
 -- More than fits: the rest lies on the ground again, not on the cursor, where it would stop every other order.
 for _ = 1, 40 do ja2.debug("item", 4872, 14) end
 ja2.step(4)
