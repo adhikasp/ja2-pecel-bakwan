@@ -5,6 +5,7 @@ local campaign = require("lib.campaign")
 local battle = require("lib.battle")
 local changes = require("lib.changes")
 local orders = require("lib.orders")
+local squad = require("lib.squad")
 
 ja2.waitScreen("MAINMENU_SCREEN")
 campaign.assertDataSource()
@@ -68,6 +69,38 @@ local far = expect("a move beyond the action points", orders.move("Barry", 5371,
 ja2.expect(far.at ~= far.from and far.at ~= 5371 and far.spent > 0, "he got part of the way")
 ja2.expect(battle.merc("Barry").stance == 1, "crawling")
 
+-- Stances and reloading, each with the reason when it does not work.
+local function armed(ap)
+	battle.stage{
+		our = {
+			{ name = "Barry", grid = 4871, weapon = "GLOCK_17", ammo = "CLIP9_15", stats = { ap = ap } }, -- and two spare magazines
+			{ name = "Ivan", grid = 4711, stats = { life = 50, bleeding = 15 } },
+		},
+		enemies = 1, distance = 40,
+	}
+	ja2.log(("Barry: %d AP, %d of %d rounds"):format(battle.merc("Barry").ap, ja2.loadout("Barry").rounds, ja2.loadout("Barry").capacity))
+end
+armed(60)
+expect("a crouch", orders.stance("Barry", "crouch"), true, "in_stance")
+ja2.expect(battle.merc("Barry").stance == 3, "he crouches")
+ja2.expect(ja2.loadout("Barry").capacity == 15, "a Glock 17 takes 15 rounds")
+expect("a full magazine", orders.reload("Barry"), false, "full")
+-- A shot at the ground, then a new magazine, and once more with the points for the shot alone.
+local function shoot()
+	local had, rounds = battle.merc("Barry").ap, ja2.loadout("Barry").rounds
+	told("a shot at the ground", orders.shootPlace("Barry", 4876))
+	ja2.expect(ja2.loadout("Barry").rounds == rounds - 1, "one round less, got " .. ja2.loadout("Barry").rounds)
+	return had - battle.merc("Barry").ap
+end
+armed(60)
+local cost = shoot()
+local fresh = expect("a new magazine", orders.reload("Barry"), true, "reloaded")
+ja2.expect(fresh.before == 14 and fresh.after == 15 and fresh.ap > 1, ("%d to %d rounds for %d AP"):format(fresh.before, fresh.after, fresh.ap))
+armed(cost + 1)
+shoot()
+local short = expect("no points for it", orders.reload("Barry"), false, "no_ap")
+ja2.expect(short.message ~= nil and short.after == 14, "the game says so: " .. tostring(short.message))
+
 -- 3. The fight is over, and Ivan bleeds: the game's own first aid for everybody.
 ja2.debug("clearenemies")
 ja2.step(5)
@@ -98,6 +131,18 @@ battle.stage{
 ja2.expect(battle.merc("Barry").ap == -23 and not battle.tactical().inCombat, "Barry owes APs in a quiet sector")
 expect("a walk with a debt", orders.move("Barry", 5031), true, "arrived")
 expect("and back", orders.move("Barry", 4871, { gait = "run" }), true, "arrived")
+
+-- Both at once, one of them to a tile in a wall: he takes one beside it. Then some minutes of the clock.
+local how, places = squad.march({ { "Barry", 4551 % 160, 4551 // 160, gait = "run" }, { "Ivan", 4874 % 160, 4874 // 160 } })
+ja2.expect(how == "arrived" and #places == 2, "the march: " .. how)
+ja2.expect(battle.merc("Barry").gridNo == 4551 and battle.merc("Ivan").gridNo ~= 4710, "both have moved")
+local clock = ja2.state().time
+local minute = (clock.hour * 60 + clock.minute + 3) % 1440
+ja2.expect(squad.waitUntil(minute // 60, minute % 60) == "time", "nothing disturbs the wait")
+clock = ja2.state().time
+ja2.expect((clock.hour * 60 + clock.minute - minute) % 1440 <= 1, "three minutes later")
+expect("Barry back", orders.move("Barry", 4871), true, "arrived")
+expect("Ivan back", orders.move("Ivan", 4711), true, "arrived")
 
 -- 5. Picking things up: one of three, then the rest.
 for _, item in ipairs({ 71, 72, 1 }) do ja2.debug("item", 4872, item) end

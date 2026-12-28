@@ -423,6 +423,10 @@ sol::table LoadoutTable(sol::state_view L, SOLDIERTYPE const& s)
 	t["ammo"]     = ItemName(s.inv[HANDPOS].usGunAmmoItem);
 	t["ammoType"] = AmmoTypeName(s.inv[HANDPOS].ubGunAmmoType);
 	t["rounds"]   = static_cast<int>(s.inv[HANDPOS].ubGunShotsLeft);
+	if (GCM->getItem(s.inv[HANDPOS].usItem)->getItemClass() == IC_GUN)
+	{
+		t["capacity"] = static_cast<int>(GCM->getWeapon(s.inv[HANDPOS].usItem)->ubMagSize);
+	}
 	t["condition"] = static_cast<int>(s.inv[HANDPOS].bGunStatus);
 
 	// Attachments keyed by slot role: the gun's typed slots, and the plate/NVG

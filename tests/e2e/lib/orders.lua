@@ -186,6 +186,16 @@ local function setStance(name, stance)
 	return true
 end
 
+-- Put a merc in a stance where he is ("stand", "crouch" or "prone"). Returns what orders.move returns; why is
+-- `in_stance`, `stance` when the game refuses it (`message` says why: too few points, no room) or the reason he takes
+-- no orders at all.
+function orders.stance(who, stance)
+	local _, m = find(who)
+	local r = orders.move(m.name, m.gridNo, { stance = stance })
+	if r.ok then r.why = "in_stance" end
+	return r
+end
+
 -- Send a merc to a tile.
 --     stance = "stand" | "crouch" | "prone"  taken first (left out: as he is)
 --     gait = "walk" | "run" | "crawl"        crawl goes prone first (left out: as he is set)
@@ -371,13 +381,18 @@ function orders.ready(who, item)
 end
 
 -- Reload the weapon in his hand with the game's own key (alt+r). Returns { ok, why, before, after, ap } with the
--- rounds before and after and the action points it took; why: reloaded, unchanged (full, no clip, too few points),
--- or what stopped him from being selected. The game takes the first clip that fits, so `after` can be a part clip.
+-- rounds before and after and the action points it took; why: reloaded, full, no_ap, no_gun, no_clip (nothing in his
+-- pockets that he could load, or only clips with fewer rounds), or what stopped him from being selected. `message` is
+-- what the game said. The game takes the first clip that fits, so `after` can be a part clip.
 function orders.reload(who)
 	local i, m = find(who)
-	local before = ja2.loadout(m.name).rounds
+	local gun = ja2.loadout(m.name)
+	local before = gun.rounds
 	local why, text = take(i, m.name)
-	if why then return { ok = false, why = why, message = text, before = before, after = before, ap = 0 } end
+	if why then return { ok = false, why = why, message = text, before = before, after = before, ap = 0, changes = {} } end
+	local was = changes.snapshot()
+	local spoken = #ja2.feedback()
+	local log = lines()
 	ja2.keydown("alt")
 	ja2.key("r")
 	ja2.keyup("alt")
@@ -385,7 +400,14 @@ function orders.reload(who)
 	ja2.waitIdle()
 	local after = ja2.loadout(m.name).rounds
 	local ok = after ~= before
-	return { ok = ok, why = ok and "reloaded" or "unchanged", before = before, after = after, ap = m.ap - state(m.name).ap }
+	if ok then why = "reloaded"
+	elseif not gun.capacity then why = "no_gun"
+	elseif before >= gun.capacity then why = "full"
+	-- The one thing the game says about a reload it refuses is that the points do not reach.
+	elseif #ja2.feedback() > spoken then why = "no_ap"
+	else why = "no_clip" end
+	return { ok = ok, why = why, message = said(log), before = before, after = after, ap = m.ap - state(m.name).ap,
+		changes = changes.diff(was) }
 end
 
 local function wounds(name)

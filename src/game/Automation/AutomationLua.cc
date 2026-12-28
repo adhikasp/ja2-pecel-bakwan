@@ -2457,14 +2457,24 @@ namespace
 			for (ST::string const& m : GetUIFeedbackLog()) t[i++] = std::string(m.c_str());
 			return t;
 		});
-		// ja2.messages(): the message log (what the map screen log and tactical scroll show), oldest first
-		ja2.set_function("messages", [](sol::this_state ts) {
-			sol::state_view lua(ts);
-			sol::table t = lua.create_table();
-			int i = 1;
-			for (MessageLine const& m : GetMessageHistory()) t[i++] = std::string(m.text.c_str());
-			return t;
-		});
+		// ja2.messages([n]): the message log (what the map screen log and tactical scroll show), oldest first; with n
+		// only the last n lines
+		ja2.set_function("messages",
+						 [](sol::this_state ts, sol::optional<int> last)
+						 {
+							 sol::state_view lua(ts);
+							 sol::table t = lua.create_table();
+							 auto const& log = GetMessageHistory();
+							 int const total = static_cast<int>(std::size(log));
+							 int const skip = last ? std::max(0, total - std::max(0, *last)) : 0;
+							 int line = 0;
+							 int i = 1;
+							 for (MessageLine const& m : log)
+							 {
+								 if (line++ >= skip) t[i++] = std::string(m.text.c_str());
+							 }
+							 return t;
+						 });
 		ja2.set_function("toast", [](std::string const& text, sol::optional<std::string> kind) {
 			Guarded([&] {
 				std::string const k = kind.value_or("info");

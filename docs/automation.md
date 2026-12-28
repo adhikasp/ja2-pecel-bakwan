@@ -268,7 +268,7 @@ on any other screen. A screenshot is for how something looks.
 | `ja2.debug("uilock")`, `("endcombat")` | Take the lock an action of our own merc holds over the tactical screen, without the action (`ja2.cursor().shape` is `"busy"`), and let the fight fade out where it stands. |
 | `ja2.debug("fire", gridNo)` | Order the selected merc to shoot at a tile through the real fire-weapon event. |
 | `ja2.debug("camera", gridNo)` | Center the tactical view on a tile (normally it follows the selected merc), so a scenario can watch a fight its merc is not at; the next player turn may slide the view back, so call it right before a screenshot. |
-| `ja2.loadout(name)` | The equipment schema a merc carries: `weapon`, `ammo`, `ammoType`, `rounds`, `condition`, `attachments` keyed by slot role, `lbe` keyed by kind, `pockets` keyed by pocket, and `armour` by where it is worn with its condition. |
+| `ja2.loadout(name)` | The equipment schema a merc carries: `weapon`, `ammo`, `ammoType`, `rounds` of `capacity`, `condition`, `attachments` keyed by slot role, `lbe` keyed by kind, `pockets` keyed by pocket, and `armour` by where it is worn with its condition. |
 | `ja2.debug("lane", spec)` | Stage a range lane in the loaded sector: one shooter, one target at an exact distance, a fixed seed, both wearing the loadouts given. Fields: `distance` (default 8, and never inside the messy-death range, where one hit can end a soldier), `seed`, `shooter` and `target` (each a loadout table — `name`, `weapon`, `ammo`, `condition`, `attachments`, `lbe`, `pockets`, `armour`, `stats`). The target is a dummy: full health, its armour restored before every shot. See [tests/e2e/README.md](../tests/e2e/README.md). |
 | `ja2.debug("laneShot")` | Order one shot down the lane, against the dummy restored to full health and full-condition armour. Returns true when ordered; the reason a refusal happened is in `ja2.lane().refusal`. |
 | `ja2.lane()` | The lane and every shot fired down it: the geometry (`shooter`, `target`, `distance`, `targetGrid`, `weapon`, `ammo`, `ammoType`, `condition`, `rounds`, `targetArmour`) and `shots`, one entry per trigger pull with `chanceToHit`, `roll`, `hit`, `impacted`, `noiseVolume`, `conditionBefore`, `conditionAfter`, `wear`, `distance`, `hitLocation`, `impactBeforeArmour`, `armourProtection`, `damage` and `penetrated`, plus `summary` (`shots`, `hits`, `impacts`, `damage`, `protection`, `penetrated`, `noise`). |
@@ -318,11 +318,24 @@ raises one.
 | | |
 |---|---|
 | `orders.move(who, grid, {stance, gait, timeout})` | Go to a tile. `stance` is `stand`, `crouch` or `prone`, `gait` `walk`, `run` or `crawl`. Stops when an enemy comes into view (`enemy_seen`, listed in `enemies`); `out_of_ap` means order it again next turn; else `no_path`, `no_ap`, `interrupted`, ... |
+| `orders.stance(who, stance)` | Take a stance on the spot; `in_stance` when he has it, `stance` when the game refuses, with its reason in `message`. |
+| `orders.reload(who)` | Reload the weapon in his hand. `why` is `reloaded`, `full`, `no_ap`, `no_clip` (nothing he could load) or `no_gun`; `before` and `after` are the rounds, `ap` what it took. |
 | `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. The medic needs one of the four orthogonal tiles beside the patient, and in a turn-based fight the wound is dressed when the turn ends. Returns the patient `before` and `after`, and the kit `points` used. |
 | `orders.autoBandage()` | The game's own first aid for everybody after a fight. `treated` lists who was helped; `refused` carries the game's reason in `message`. |
 | `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there, what was `taken` and which wanted items were `left`: with full pockets the rest is put down again, so the cursor is empty afterwards. While something is on the cursor every order answers `item_on_cursor`. |
 | `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. `trade` opens a dealer's shop (`why` is `shop`). |
 | `orders.aimedShot(who, target, {aim, min})` | One shot at an enemy or a tile with up to `aim` extra aim. Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` the cursor showed, whether it `hit`, and the `damage` that floated up; `hit` is nil when the target is out of sight afterwards and no number showed. At a tank nobody shoots (`tank`): bullets do nothing to it. `{tank = true}` orders it all the same, for a rocket. |
+
+### The whole squad
+
+`local squad = require("lib.squad")` is for playing on with everybody at once.
+
+| | |
+|---|---|
+| `squad.look()` | The mercs, the enemies in sight and the places where others were last seen, a line each. |
+| `squad.stance(stance, names)` | The stance for everybody or for `names`. Returns the lines of those who did not take it, and whether all did. |
+| `squad.march({{name, x, y, gait = ...}, ...}, {secs})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it. Returns `arrived`, `stopped`, `contact` or `time`, and who is where. |
+| `squad.waitUntil(hour, minute)` | Outside a fight: let the clock run. Returns `time`, or `contact` when an enemy, a fight or a box comes up. |
 
 ### Trading
 
@@ -385,7 +398,7 @@ screenshots, `ja2.pixel` and goldens include it. Coordinates are the same canvas
 | `ja2.debug("mercsitedown")`, `("mercbackup")` | The M.E.R.C. server goes down (the broken link) and comes back up (the "site is back" mail and Speck's comment), the two states the site's daily-update event produces. Test aids: the real path needs a mid-campaign day, an arrived listing and a roll. Read the state back with `ja2.viewModel("laptop").merc_site_down`. |
 | `ja2.debug("mercdaily")` | One midnight merc update (`MercDailyUpdate`): away mercs count down and return and a left message is mailed. It does nothing on day 1, as in the game, so stage a later day first. |
 | `ja2.feedback()` | The UI feedback lines (placement refusals like "X does not fit here: ...") as an array of strings, oldest first; they are not in `ja2.messages()`. |
-| `ja2.messages()` | The message log as an array of strings, oldest first (the map screen log / tactical scroll). Assert feedback such as "does not fit here" without a screenshot. |
+| `ja2.messages([n])` | The message log as an array of strings, oldest first; with `n` only the last `n` lines (the map screen log / tactical scroll). Assert feedback such as "does not fit here" without a screenshot. |
 | `ja2.debug("msgbox", text, [kind])` | Open a message box from the current screen (`ok`, `yesno`, `yesnolie`, `okskip`, `four`); `ja2.lastMessageBoxResult()` is what it returned. |
 | `ja2.debug("saveversion", name, version)` | Rewrite the version stored in a saved game's header in place, so that loading it exercises the real `SaveLoadCompatibility` comparison (the version/mods warning) — bit 1, the version bullet, because a different build or a fake-mod session cannot otherwise be staged headlessly. Nothing else about the save changes; read the old value with `ja2.saveVersion(name)` first and restore it before loading. |
 
