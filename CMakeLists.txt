@@ -692,6 +692,7 @@ if (WITH_UNITTESTS)
             "new_game_to_tactical=campaign,laptop,tactical"
             "newgame_parity=nativeui"
             "options_parity=nativeui"
+            "pending_items=equipment,tactical,automation"
             "people_content=campaign"
             "saveload_parity=nativeui,campaign"
             "scroll_idle=automation,nativeui"

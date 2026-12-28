@@ -34,7 +34,11 @@ void Soldier::removePendingAction()
 			getProfileName(),
 			Internals::getActionName(mSoldier->ubPendingAction));
 
+		// The animation of a give goes on without its pending action, also when the soldier has to stand up for it first
+		bool const cancels_give = mSoldier->ubPendingAction == MERC_GIVEITEM && mSoldier->usAnimState != GIVE_ITEM &&
+								  mSoldier->usPendingAnimation != GIVE_ITEM;
 		mSoldier->ubPendingAction = NO_PENDING_ACTION;
+		if (cancels_give) CancelGiveItem(mSoldier);
 	}
 }
 
@@ -78,6 +82,7 @@ void Soldier::setPendingAction(UINT8 action)
 		Internals::getActionName(action),
 		Internals::getActionName(mSoldier->ubPendingAction));
 
+	if (action != MERC_GIVEITEM && mSoldier->ubPendingAction == MERC_GIVEITEM) removePendingAction();
 	mSoldier->ubPendingAction          = action;
 	mSoldier->ubPendingActionAnimCount = 0;
 }

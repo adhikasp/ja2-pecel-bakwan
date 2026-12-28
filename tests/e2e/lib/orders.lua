@@ -686,7 +686,7 @@ function orders.loot(who, grid, opts)
 	for _ = 1, #listed do
 		if not ja2.inventory().hand then break end
 		ja2.inventoryOp("drop_card", { to = m.name })
-		ja2.wait(500)
+		ja2.wait(2000) -- until it lies there
 		ja2.waitIdle()
 	end
 	local r = result(true, "taken")
@@ -793,7 +793,8 @@ function orders.talk(who, name, approach, opts)
 			return result(false, cursor and cursor.why or x and x.why ~= "" and x.why or "no_cursor")
 		end
 		clickOn(m.name, x, y, want)
-		how = waitFor(m.name, opts.timeout or 120000)
+		-- The game locks the pointer from the give until the menu is up: that can take a while after he stands there.
+		how = waitFor(m.name, opts.timeout or 120000, function() return ja2.cursor().mode == "busy" and "busy" or nil end)
 		if how ~= "still" or battle.tactical().inCombat or (opts.give and not ja2.inventory().hand) then break end
 		person = nearest() or person
 	end

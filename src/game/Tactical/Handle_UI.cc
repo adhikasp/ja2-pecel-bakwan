@@ -1717,7 +1717,16 @@ static ScreenID UIHandleCMoveMerc(UI_EVENT* pUIEvent)
 
 				Soldier{sel}.removePendingAction();
 
-				EVENT_InternalGetNewSoldierPath(sel, sDestGridNo, sel->usUIMovementMode, TRUE, sel->fNoAPToFinishMove);
+				if (!EVENT_InternalGetNewSoldierPath(sel, sDestGridNo, sel->usUIMovementMode, TRUE,
+													 sel->fNoAPToFinishMove) &&
+					sel->sGridNo != sDestGridNo)
+				{
+					// He stays where he is: say so, as for a group, and take the next order.
+					UnSetUIBusy(sel);
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+							  st_format_printf(TacticalStr[NO_PATH_FOR_MERC], sel->name));
+					return GAME_SCREEN;
+				}
 
 				if (sel->ubPathDataSize > 5)
 				{

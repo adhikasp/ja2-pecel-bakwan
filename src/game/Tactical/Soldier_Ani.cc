@@ -2338,18 +2338,7 @@ no_cry:
 				case 763:
 
 					// CODE: Drop item at gridno
-					if (pSoldier->pTempObject != nullptr)
-					{
-						if ( pSoldier->bVisible != -1 )
-						{
-							PlayLocationJA2Sample(pSoldier->sGridNo, THROW_IMPACT_2, MIDVOLUME, 1);
-						}
-
-						AddItemToPool(pSoldier->sPendingActionData2, pSoldier->pTempObject, VISIBLE, pSoldier->bLevel, 0, -1);
-						NotifySoldiersToLookforItems( );
-
-						ClearTempObject(pSoldier);
-					}
+					SoldierHandleDropAdjacentItem(pSoldier);
 					break;
 
 				case 764:
