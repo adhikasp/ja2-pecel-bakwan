@@ -75,7 +75,7 @@
 		</div>
 		<div class="dk-side">
 			<span class="section">{{l_notifications}}</span>
-			<div class="panel" id="desktop.notifications">
+			<div class="panel notif-list" id="desktop.notifications">
 				<div class="notif" data-for="n : notes"><img class="icon" data-attr-src="'icon-' + n.icon"/><div class="grow"><span class="t" data-attr-title="n.title">{{n.title}}</span><span class="d" data-attr-title="n.sub">{{n.sub}}</span></div><span class="w">{{n.meta}}</span></div>
 				<div class="notif" data-if="note_count == 0"><span class="d">{{l_nothing}}</span></div>
 			</div>

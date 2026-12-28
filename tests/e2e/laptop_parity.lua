@@ -442,6 +442,15 @@ if vm().page == "home" then ja2.click{id = "imp.code.input"}; ja2.type("XEP624")
 click("imp.cancel")
 ja2.expect(vm().page == "home" and vm().imp_full == "" and vm().imp_code == "", "hanging up clears the profile and the code")
 
+-- a long list of notifications scrolls and leaves the way back to the map free
+for _ = 1, 15 do ja2.debug("mercbackup") end
+ja2.key("escape"); ja2.waitIdle()
+ja2.expect(vm().app == "desktop" and vm().note_count > 15, "the desktop lists every unread mail: " .. vm().note_count)
+shots.take("laptop_notifications.png")
+ja2.click({id = "laptop.tomap"}, {timeout = 3000})
+ja2.waitScreen("MAP_SCREEN")
+ja2.key("l"); ja2.waitScreen("LAPTOP_SCREEN"); ja2.waitIdle()
+
 -- 150% scale layout, then leave
 ja2.setUiScale(1.5); ja2.waitIdle(); for _, p in ipairs(ja2.layoutProblems()) do ja2.log("150% layout note: " .. p) end; ja2.setUiScale(1)
 click("laptop.app.web"); click("laptop.close")
