@@ -562,7 +562,8 @@ end
 
 -- Send a merc to pick up what lies on a tile. @a take = "all" (the default), a list of item names
 -- ({ "MEDICKIT", "CLIP9_30" } as ja2.inventory() names them, or as the menu shows them), or "none" to only look.
--- Returns { ok, why, message, items, taken, at, changes }: `items` is what the menu listed, { name, item, count };
+-- Returns { ok, why, message, items, taken, left, at, changes }: `items` is what the menu listed, { name, item, count };
+-- `left` is how many of the wanted ones he did not get, { ITEM = count } (no room, no AP);
 -- `taken` is what he has now and had not before, { ITEM = count }. One item alone is picked up without a menu,
 -- as the game does it, so `items` is nil then, and "none" cannot stop it. A cupboard that asks how to open it is
 -- opened by hand, which a locked one refuses. why:
@@ -628,11 +629,13 @@ function orders.loot(who, grid, opts)
 	for page = 1, ja2.popup().pickup.pages do
 		for n, row in ipairs(ja2.popup().pickup.rows) do
 			if not row.empty then
-				listed[#listed + 1] = { name = row.name, item = row.internal, count = tonumber((row.count:gsub("%D", ""))) or 1 }
+				listed[#listed + 1] = { name = row.name, item = row.internal, wanted = wanted == "all",
+					count = tonumber((row.count:gsub("%D", ""))) or 1 }
 				for _, name in ipairs(type(wanted) == "table" and wanted or {}) do
 					if (name == row.name or name == row.internal) and not row.sel then
 						ja2.popupOp("pickup", { action = "toggle", row = n - 1 })
 						ticked = ticked + 1
+						listed[#listed].wanted = true
 						break
 					end
 				end
@@ -654,6 +657,14 @@ function orders.loot(who, grid, opts)
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	local r = result(true, "taken")
 	if not next(r.taken) then r.ok, r.why = false, "no_room" end
+	r.left = {}
+	for _, row in ipairs(listed) do
+		if row.wanted then r.left[row.item] = (r.left[row.item] or 0) + row.count end
+	end
+	for item, count in pairs(r.left) do
+		local rest = count - (r.taken[item] or 0)
+		r.left[item] = rest > 0 and rest or nil
+	end
 	return r
 end
 

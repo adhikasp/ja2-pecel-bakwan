@@ -98,6 +98,7 @@ ja2.expect(loot.items and #loot.items == 3 and next(loot.taken) == nil, "three t
 expect("something else", orders.loot("Barry", 4872, { take = { "NOPE" } }), false, "not_listed")
 loot = expect("the pistol", orders.loot("Barry", 4872, { take = { "GLOCK_17" } }), true, "taken")
 ja2.expect(loot.taken.GLOCK_17 == 1 and not loot.taken.CLIP9_15, "only the pistol")
+ja2.expect(next(loot.left) == nil, "nothing that was asked for is left behind")
 loot = expect("the rest", orders.loot("Barry", 4872), true, "taken")
 ja2.expect(loot.taken.CLIP9_15 and loot.taken.CLIP9_30, "both magazines")
 expect("an empty tile", orders.loot("Barry", 5191), false, "nothing_there")

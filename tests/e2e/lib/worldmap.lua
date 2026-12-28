@@ -334,7 +334,13 @@ end
 function worldmap.closeStore()
 	if not worldmap.vm().pool_open then return end
 	ja2.click{ id = "map.inv.done" }
-	ja2.waitUntil(function() return not worldmap.vm().pool_open end, 5000, "the sector inventory to close")
+	if pcall(ja2.waitUntil, function() return not worldmap.vm().pool_open end, 5000) then return end
+	-- With an item in hand the page stays.
+	for _, m in ipairs(ja2.state().mercs) do
+		local held = ja2.inventory(m.name).hand
+		if held then error("the sector inventory stays open: " .. held.name .. " is on the cursor", 0) end
+	end
+	error("the sector inventory stays open", 0)
 end
 
 -- What lies in a visited sector, read from its inventory page: a list of
@@ -405,34 +411,90 @@ local function openGear(name)
 	end
 end
 
+-- Put the item on the cursor away with merc @a name: into slot @a slot, or when it does not go in there (unless
+-- @a only), into the first free pocket that takes it. True when the cursor is empty afterwards.
+local function stow(name, slot, only)
+	openGear(name)
+	local try = { slot }
+	for s = 10, only and 9 or 21 do try[#try + 1] = s end
+	for i, s in ipairs(try) do
+		if not ja2.inventory(name).hand then return true end
+		-- Only free pockets after the first: a click on a full one would swap.
+		if i == 1 or not ja2.inventory(name).pockets[s] then
+			ja2.click{ id = ("map.inv.slot[%d]"):format(s) }
+			ja2.waitIdle()
+		end
+	end
+	return not ja2.inventory(name).hand
+end
+
+-- A pocket's content in one line, to see whether anything about it changed.
+local function content(o)
+	if not o then return "" end
+	local parts = { o.item, tostring(o.count), tostring(o.status), tostring(o.ammo), tostring(o.clip) }
+	for _, a in ipairs(o.attach) do parts[#parts + 1] = a end
+	table.sort(parts)
+	return table.concat(parts, " ")
+end
+
 -- Pass one item on the map, as a player does it by hand: out of slot @a slot of merc @a from into slot @a toSlot of
--- merc @a to, both in one sector (slots as the keys of ja2.inventory(name).pockets). What was there comes to the
--- cursor and goes back into @a slot. Returns the item's name, or nil and the reason (the pocket is too small, @a slot
--- was empty), and then the item is back where it was.
+-- merc @a to, both in one sector (slots as the keys of ja2.inventory(name).pockets). A magazine passed onto its gun
+-- is loaded, an attachment is fixed onto the item in @a toSlot. What was there, or the part of a stack that found no
+-- room, comes to the cursor and goes back into @a slot (or a free pocket of @a from).
+-- Returns the item's name and how many went over, or nil and the reason (the pocket is too small, @a slot was
+-- empty, or what lies in @a toSlot does not go into @a slot), and then the item is back with @a from. The cursor is empty afterwards; if not, the reason says so.
 function worldmap.passItem(from, slot, to, toSlot)
 	local id = "map.inv.slot[%d]"
 	local item = ja2.inventory(from).pockets[slot]
 	if not item then return nil, "nothing in slot " .. slot end
 	worldmap.open()
+	worldmap.closeStore()
+	if ja2.inventory(from).hand then return nil, ja2.inventory(from).hand.name .. " is on the cursor already" end
 	openGear(from)
 	ja2.click{ id = id:format(slot) }
 	ja2.waitIdle()
+	if not ja2.inventory(from).hand then return nil, item.name .. " does not come out of slot " .. slot end
 	openGear(to)
+	local before = content(ja2.inventory(to).pockets[toSlot])
 	ja2.click{ id = id:format(toSlot) }
 	ja2.waitIdle()
-	local held = ja2.inventory(to).hand
-	local refused = held and held.item == item.item and worldmap.vm().ui_message
-	if held then
-		openGear(from)
-		ja2.click{ id = id:format(slot) }
+	-- An attachment opens the item's description, and goes into one of the places there.
+	if worldmap.vm().desc_open then
+		for n = 0, 3 do
+			local at = { id = ("map.desc.attach[%d]"):format(n) }
+			if not ja2.inventory(to).hand then break end
+			if ja2.exists(at) then
+				ja2.click(at)
+				ja2.waitIdle()
+			end
+		end
+		ja2.click{ id = "map.desc.done" }
 		ja2.waitIdle()
 	end
+	local said = worldmap.vm().ui_message or ""
+	local held = ja2.inventory(to).hand
+	local after = content(ja2.inventory(to).pockets[toSlot])
+	local moved = item.count - (held and held.item == item.item and held.count or 0)
+	if moved <= 0 and after ~= before then moved = item.count end -- the same kind of item, swapped
+	local clean = not held
+	if held and held.item ~= item.item and not stow(from, slot, true) then
+		-- What came out for it has no place there: change them back.
+		said = held.name .. " would come out for it, and does not go into slot " .. slot .. " of " .. from
+		openGear(to)
+		ja2.click{ id = id:format(toSlot) }
+		ja2.waitIdle()
+		moved = 0
+	end
+	clean = clean or stow(from, slot)
 	ja2.key("return")
 	ja2.waitIdle()
-	if refused then return nil, refused end
-	local got = ja2.inventory(to).pockets[toSlot]
-	if not got or got.item ~= item.item then return nil, "it did not arrive: are they too far apart?" end
-	return item.name
+	if not clean then
+		return nil, ja2.inventory(from).hand.name .. " is still on the cursor: " .. from .. " has no pocket for it"
+	end
+	if moved <= 0 or after == before then
+		return nil, said ~= "" and said or ("%s does not go into slot %d of %s"):format(item.name, toSlot, to)
+	end
+	return item.name, moved
 end
 
 -- What a merc's contract menu on the map offers: a list of { label, price, id }, price in dollars. Empty when he has
@@ -576,6 +638,12 @@ end
 function worldmap.plot(name, sector)
 	local reason, about = worldmap.blocker()
 	if reason then error(("cannot plot a route for %s: %s (%s)"):format(name, reason, tostring(about.text)), 0) end
+	-- The sector's inventory lies over the map, and in the airspace view a click plots for the helicopter.
+	worldmap.closeStore()
+	if worldmap.vm().f_airspace then
+		ja2.click{ id = "map.filter.airspace" }
+		ja2.waitIdle()
+	end
 	local before = ja2.messages()
 	-- While a map hint is up (the last route's confirmation is one), a click on the map only closes it.
 	for _ = 1, 3 do

@@ -87,6 +87,11 @@ sol::table ObjectTable(sol::state_view L, OBJECTTYPE const& o)
 	t["count"]  = o.ubNumberOfObjects;
 	t["status"] = o.bStatus[0];
 	if (m && m->isMoney()) t["money"] = o.uiMoneyAmount;
+	if (m && m->isGun())
+	{
+		t["ammo"] = o.ubGunShotsLeft;
+		if (o.usGunAmmoItem != NOTHING) t["clip"] = ItemName(o.usGunAmmoItem);
+	}
 	sol::table attach = L.create_table();
 	int n = 1;
 	for (int i = 0; i < MAX_ATTACHMENTS; ++i)
