@@ -68,6 +68,7 @@
   "tac.cur.punch": "Punch",
   "tac.cur.blade": "Stab",
   "tac.cur.firstaid": "Bandage",
+  "tac.cur.firstaid_at": "Bandage {}",
   "tac.cur.hand": "Use",
   "tac.cur.door": "Open",
   "tac.cur.talk": "Talk",

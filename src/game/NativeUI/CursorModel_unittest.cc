@@ -163,6 +163,17 @@ TEST(CursorModel, givingNeedsNoMarker)
 	EXPECT_EQ(s.marker, Marker::None);
 }
 
+TEST(CursorModel, firstAidNamesItsPatient)
+{
+	Input in;
+	in.id = ACTION_FIRSTAID_RED;
+	in.target = "Ivan";
+	State const s = Evaluate(in);
+	EXPECT_EQ(s.mode, Mode::Use);
+	EXPECT_EQ(s.shape, Shape::FirstAid);
+	EXPECT_EQ(s.target, "Ivan");
+}
+
 TEST(CursorModel, aLockedUiIsBusy)
 {
 	Input in;

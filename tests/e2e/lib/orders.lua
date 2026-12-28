@@ -227,6 +227,13 @@ function orders.move(who, grid, opts)
 		ja2.wait(400)
 		cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
 	end
+	-- First aid, a knife or a tool in his hand can still be on the mouse: the right button puts it away.
+	if not cursor and x and (x.mode == "use" or x.mode == "melee") and not x.overHud then
+		local cx, cy = ja2.mouse()
+		ja2.click({ x = cx, y = cy }, { button = "right" })
+		ja2.wait(600)
+		cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
+	end
 	if cursor and (gait == "run" or gait == "walk") and (cursor.shape == "run") ~= (gait == "run") and cursor.shape ~= "blocked" then
 		if gait == "run" then
 			ja2.tactical.run("move.run")
@@ -368,13 +375,57 @@ local function kitPoints(name)
 	return points
 end
 
--- Have one merc give first aid to another (or to himself). He takes a medical kit in his hand for it, walks up,
--- and afterwards takes back what he held.
+-- Hover the patient with the first-aid cursor. A click treats the person the cursor names, and where people stand
+-- close together the picture on the patient's own tile can belong to a neighbour: try the places around it until the
+-- cursor names him, and still does a moment later. Returns the cursor and the place, or nil and the last cursor seen.
+local function aimFirstAid(p)
+	ja2.camera{ grid = p.gridNo, instant = true }
+	ja2.step(6)
+	local shown, x, y = pcall(ja2.gridPos, p.gridNo)
+	if not shown then return nil, { why = "off_screen", shape = "none" } end
+	local function look()
+		local c = ja2.cursor()
+		for _ = 1, 25 do
+			if c.mode ~= "busy" and c.why ~= "busy" then break end
+			ja2.wait(200)
+			c = ja2.cursor()
+		end
+		return c
+	end
+	local function onHim(c) return not c.overHud and c.shape == "firstaid" and c.target == p.name end
+	local seen
+	for _, dx in ipairs{ 0, -14, 14, -20, 20 } do
+		for _, dy in ipairs{ -10, -20, 0, -30, 6 } do
+			ja2.hover{ x = x + dx, y = y + dy }
+			ja2.wait(400)
+			local c = look()
+			-- The right button turns the mouse into the thing in his hand.
+			if c.shape ~= "firstaid" and not c.overHud then
+				ja2.click({ x = x + dx, y = y + dy }, { button = "right" })
+				ja2.wait(500)
+				c = look()
+			end
+			if onHim(c) then
+				ja2.wait(300)
+				c = look()
+				if onHim(c) then return c, x + dx, y + dy end
+			end
+			seen = c
+		end
+	end
+	return nil, seen
+end
+
+-- Have one merc give first aid to another (or to himself). He takes a medical kit in his hand for it, walks up to
+-- the tile north, east, south or west of the patient, and afterwards takes back what he held.
+-- In a fight the dressing is done at the end of the turn, with the points he has left, and he goes on by himself
+-- next turn. A medic who is treated himself, or who moves or starts on somebody else, stops his own work.
 -- Returns { ok, why, message, before, after, points, changes }: `before` and `after` are the patient's
 -- { life, lifeMax, bleeding, bandaged }, `points` what the medic's kits lost. ok means the bleeding stopped. why:
 --     bandaged     out_of_ap    he goes on next turn: order it again then (the kit stays in his hand)
 --     no_medkit    no_room      his weapon fits nowhere while he holds the kit
---     not_hurt     kit_empty    refused (see message)  no_ap  no_path  combat  timeout  stopped
+--     not_hurt     kit_empty    refused (see message)  no_ap  no_path  combat  timeout
+--     stopped      he did not begin, or left off    no_cursor  no place on the screen shows the patient
 function orders.bandage(medic, patient, opts)
 	opts = options(opts, { timeout = true })
 	local i, m = find(medic)
@@ -416,22 +467,11 @@ function orders.bandage(medic, patient, opts)
 		return r
 	end
 
-	-- The right button turns the mouse into the thing in his hand. The cursor must stand on the patient's own tile:
-	-- where two people overlap, the picture under the mouse may belong to the neighbour, who would get the bandage.
-	local cursor, x, y = aimAt(p.gridNo, { -10, -20, 0, -30, 6 }, function(c)
-		if c.tile ~= p.gridNo then return false end
-		if c.shape ~= "firstaid" then
-			local cx, cy = ja2.mouse()
-			ja2.click({ x = cx, y = cy }, { button = "right" })
-			ja2.wait(600)
-			c = ja2.cursor()
-		end
-		return c.shape == "firstaid" and c.tile == p.gridNo
-	end)
+	local cursor, x, y = aimFirstAid(p)
 	if not cursor then return finish(false, x and x.why ~= "" and x.why or "no_cursor") end
-	cursor = ja2.cursor()
 	if cursor.why == "no_ap" or cursor.why == "no_path" then return finish(false, cursor.why) end
 
+	local began, stood = state(m.name).ap, state(m.name).gridNo
 	clickOn(m.name, x, y, "firstaid")
 	local mark, same = nil, 0
 	local how = waitFor(m.name, opts.timeout or 120000, function()
@@ -445,7 +485,12 @@ function orders.bandage(medic, patient, opts)
 		mark = new
 		return same > 40 and "stopped" or "busy"
 	end)
-	if how == "still" then how = battle.tactical().inCombat and "out_of_ap" or "stopped" end
+	if how == "still" then
+		local doctor = state(m.name)
+		-- The game takes the points for it at once: with none gone and no step taken he has not even begun.
+		local begun = doctor and (doctor.ap < began or doctor.gridNo ~= stood)
+		how = battle.tactical().inCombat and begun and "out_of_ap" or "stopped"
+	end
 	return finish(how == "bandaged", how, how == "message_box" and ja2.state().messageBoxText or nil)
 end
 
