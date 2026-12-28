@@ -287,6 +287,8 @@ function orders.move(who, grid, opts)
 	elseif how == "combat" or how == "timeout" then r.why = how
 	elseif t.inCombat and not t.ourTurn then r.why = "interrupted"
 	elseif beyond then r.why = "out_of_ap"
+	-- Somebody lying in the way (a prone body covers more than its tile) is found out only when he sets off.
+	elseif r.at == r.from and r.message and r.message:find("Path Blocked", 1, true) then r.why = "no_path"
 	else r.why = "stopped" end
 	return r
 end
@@ -396,17 +398,20 @@ local function aimFirstAid(p)
 	end
 	local function onHim(c) return not c.overHud and c.shape == "firstaid" and c.target == p.name end
 	local seen
+	-- The right button turns the mouse into the thing in his hand, and a second click turns it back: once the first-aid
+	-- cursor has been seen, a place without it only means that nobody can be treated there.
+	local aiming = false
 	for _, dx in ipairs{ 0, -14, 14, -20, 20 } do
-		for _, dy in ipairs{ -10, -20, 0, -30, 6 } do
+		for _, dy in ipairs{ -10, -20, 0, -5, 5, -30 } do
 			ja2.hover{ x = x + dx, y = y + dy }
 			ja2.wait(400)
 			local c = look()
-			-- The right button turns the mouse into the thing in his hand.
-			if c.shape ~= "firstaid" and not c.overHud then
+			if not aiming and c.shape ~= "firstaid" and not c.overHud then
 				ja2.click({ x = x + dx, y = y + dy }, { button = "right" })
 				ja2.wait(500)
 				c = look()
 			end
+			aiming = aiming or c.shape == "firstaid"
 			if onHim(c) then
 				ja2.wait(300)
 				c = look()

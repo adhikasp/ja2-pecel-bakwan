@@ -28,7 +28,7 @@ for the full API.
 | `battle_player_view.lua` | A fight as the player knows it: `ja2.playerView()` (#458), what `battle.endTurn` reports - an interrupt, an enemy in view, a wounded merc (#457) - and aimed shots with a lowest chance (#456); runs at 1920x1080 |
 | `battle_lock.lua` | The lock an action of our own merc holds over the tactical screen goes when the fight ends, and a stray one goes after 25 seconds |
 | `battle_orders.lua` | Move, bandage, automatic first aid, loot and talk through `lib/orders.lua`, each with its refusals (#456), and wounds and medical kits in `ja2.state()` (#459); runs at 1920x1080 |
-| `battle_first_aid.lua` | First aid with two wounded side by side: the cursor names the patient, and `orders.bandage()` treats the one it was asked to |
+| `battle_first_aid.lua` | First aid with two wounded side by side, standing and lying down: the cursor names the patient, and `orders.bandage()` treats the one it was asked to |
 | `ground_text.lua` | The tactical ground as text: size, edge, doors and unseen rooms of `ja2.ground()`, and the screen in words from `lib/screen.lua` in tactical and on the map |
 | `map_screen_tour.lua` | Map screen: pause, inventory, options, laptop |
 | `video_switch.lua` | Runtime video changes (`ja2.setVideo`) through four modes on tactical, map and laptop |
