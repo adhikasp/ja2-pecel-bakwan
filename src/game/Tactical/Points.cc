@@ -458,10 +458,11 @@ BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, 
 		return( TRUE );
 	}
 
-	// IN realtime.. only care about BPs
+	// In real time nothing costs APs. Do not look at them at all: a debt that is left from
+	// the last fight would refuse every step and freeze the merc where he stands.
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
 	{
-		sAPCost = 0;
+		return TRUE;
 	}
 
 	// Get New points

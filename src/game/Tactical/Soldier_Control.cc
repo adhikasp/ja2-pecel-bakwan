@@ -3480,9 +3480,11 @@ BOOLEAN EVENT_InternalGetNewSoldierPath( SOLDIERTYPE *pSoldier, UINT16 sDestGrid
 	}
 
 	// ATE: Some stuff here for realtime, going through interface....
-	if ((!( gTacticalStatus.uiFlags & INCOMBAT) &&
-		( gAnimControl[pSoldier->usAnimState].uiFlags & ANIM_MOVING) && fFromUI == 1)
-		|| fFromUI == 2)
+	// Someone who was halted for APs keeps his walking animation, but it stands still:
+	// he needs a fresh start, not a new route for the walk he is on.
+	if ((!(gTacticalStatus.uiFlags & INCOMBAT) && (gAnimControl[pSoldier->usAnimState].uiFlags & ANIM_MOVING) &&
+		 !pSoldier->fNoAPToFinishMove && fFromUI == 1) ||
+		fFromUI == 2)
 	{
 		if ( pSoldier->bCollapsed )
 		{

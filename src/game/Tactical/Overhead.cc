@@ -3959,7 +3959,8 @@ void CommonEnterCombatModeCode( )
 				ChangeSoldierState( pSoldier, WKAEUP_FROM_SLEEP, 1, TRUE );
 			}
 
-			// ATE: Refresh APs
+			// ATE: Refresh APs. A debt is meant for the next turn of the same fight, not for this one.
+			pSoldier->bActionPoints = std::max<INT8>(pSoldier->bActionPoints, 0);
 			CalcNewActionPoints( pSoldier );
 
 			if ( pSoldier->ubProfile != NO_PROFILE )

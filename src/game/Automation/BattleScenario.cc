@@ -493,7 +493,8 @@ void StageBattle(sol::table const& spec)
 		FaceDirection(*e, unit.direction);
 		++spawned;
 	}
-	if (spawned == 0) throw std::runtime_error("ja2.debug(\"battle\"): could not place any enemy");
+	if (spawned == 0 && (enemies > 0 || !units.empty()))
+		throw std::runtime_error("ja2.debug(\"battle\"): could not place any enemy");
 
 	// The strategic enemy counters must match the soldiers now in the sector, or the battle
 	// end/strategic code thinks the sector's garrison is inconsistent (Queen_Command warns
