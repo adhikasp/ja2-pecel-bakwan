@@ -37,11 +37,13 @@ function worldmap.merc(name)
 	for _, m in ipairs(ja2.state().mercs) do if m.name == name then return m end end
 end
 
--- The team row (gCharactersList line) of a merc: the number the element ids use.
-function worldmap.line(name)
-	for _, r in ipairs(worldmap.vm().team) do if r.name == name then return math.tointeger(r.line) end end
+local function teamRow(name)
+	for _, r in ipairs(worldmap.vm().team) do if r.name == name then return r end end
 	error("no team row for " .. name)
 end
+
+-- The team row (gCharactersList line) of a merc: the number the element ids use.
+function worldmap.line(name) return math.tointeger(teamRow(name).line) end
 
 -- Skyrider's helicopter from ja2.state().vehicles.
 function worldmap.helicopter()
@@ -463,6 +465,15 @@ function worldmap.passItem(from, slot, to, toSlot)
 	ja2.waitIdle()
 	if not ja2.inventory(from).hand then return nil, item.name .. " does not come out of slot " .. slot end
 	openGear(to)
+	-- With something on the cursor the game only turns to a merc who may take it. Otherwise the panel still shows
+	-- @a from, and a click would put the item into a slot of theirs.
+	if not teamRow(to).selected then
+		local back = stow(from, slot)
+		ja2.key("return")
+		ja2.waitIdle()
+		if not back then return nil, item.name .. " is still on the cursor: " .. from .. " has no pocket for it" end
+		return nil, ("the game does not let %s take things from %s now: enemies in the sector, or not in one place"):format(to, from)
+	end
 	local before = content(ja2.inventory(to).pockets[toSlot])
 	ja2.click{ id = id:format(toSlot) }
 	ja2.waitIdle()
