@@ -269,6 +269,9 @@ body.t5 { width: 100%; height: 100%; background-color: transparent; font-family:
 .doll .stage { position: absolute; left: 64dp; right: 64dp; top: 0; bottom: 0; background-color: var(--c-panel-3); decorator: ninepatch(fk-well-o, fk-well-i, 10dp), image(kit-slate repeat); }
 .doll .figure { position: absolute; left: 95dp; top: 0; width: 140dp; height: 256dp; }
 .doll .slot { position: absolute; }
+.doll .apply { position: absolute; left: 95dp; top: 0; width: 140dp; height: 206dp; }
+.doll .apply.dok { background-color: #2E4A3680; }
+.doll .apply.dok:hover { background-color: #3C6A48A0; }
 /* left column: helmet, armour vest, belt, legs; right column: face 1, face 2, LBE vest, pack; hands below */
 .doll .at-0 { left: 0dp; top: 0dp; }
 .doll .at-1 { left: 0dp; top: 52dp; }

@@ -781,6 +781,82 @@ InventoryOutcome InventorySlotClick(SOLDIERTYPE* const merc, int const slot, boo
 	return right ? SlotSecondary(merc, static_cast<UINT32>(slot)) : SlotPrimary(merc, static_cast<UINT32>(slot), ctrl);
 }
 
+/** Whether @a o does anything for @a s: ApplyCamo and its siblings look at the same things. */
+static bool UsableOnBody(SOLDIERTYPE const& s, OBJECTTYPE const& o)
+{
+	switch (o.usItem)
+	{
+	case CANTEEN:
+	case JAR_ELIXIR: return TotalPoints(&o) > 0;
+	case CAMOUFLAGEKIT: return TotalPoints(&o) > 0 && s.bCamo < 100;
+	default: return GetDrugType(o.usItem) != NO_DRUG;
+	}
+}
+
+/** The action points @a s needs to use item @a item on himself; drugs are free. */
+static int ApplyCost(SOLDIERTYPE const& s, UINT16 const item)
+{
+	switch (item)
+	{
+	case CAMOUFLAGEKIT:
+	case JAR_ELIXIR: return AP_CAMOFLAGE;
+	case CANTEEN:
+		// collapsed from exhaustion alone he may drink without any (ApplyCanteen)
+		return s.bCollapsed && s.bLife >= OKLIFE && s.bSleepDrugCounter == 0 ? 0 : AP_DRINK;
+	default: return 0;
+	}
+}
+
+Equipment::InvWhy PlanApplyHeld(SOLDIERTYPE const* const s)
+{
+	if (!gpItemPointer || !s || fInMapMode) return InvWhy::HandEmpty;
+	if (s != gpSMCurrentMerc) return InvWhy::OutOfReach;
+	Equipment::InvParty party = InventoryPartyOf(s);
+	int const cost = ApplyCost(*s, gpItemPointer->usItem);
+	party.canPay = cost == 0 || EnoughPoints(s, cost, 0, FALSE);
+	return TacticalInventory().PlanApply(InventoryHand(), party, UsableOnBody(*s, *gpItemPointer));
+}
+
+InventoryOutcome InventoryApplyHeld(SOLDIERTYPE* const s)
+{
+	// as a click on a pocket: a question still open is dropped
+	TacticalInventory().Answer();
+	UINT16 const item = gpItemPointer ? gpItemPointer->usItem : NOTHING;
+	InvWhy const why = PlanApplyHeld(s);
+	if (why != InvWhy::None)
+	{
+		if (why == InvWhy::NoAPTarget)
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NOT_ENOUGH_APS_STR]);
+		if (why == InvWhy::NotUsable)
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[CANNOT_DO_INV_STUFF_STR]);
+		return Refusal(why, item);
+	}
+
+	int const cost = ApplyCost(*s, item);
+	int const count = gpItemPointer->ubNumberOfObjects;
+	Raise(BeforeInventoryMove, s, -1, item, count, "apply", 0, cost);
+
+	BOOLEAN good = TRUE;
+	bool const used = ApplyCamo(s, gpItemPointer, &good) || ApplyCanteen(s, gpItemPointer, &good) ||
+					  ApplyElixir(s, gpItemPointer, &good) || ApplyDrugs(s, gpItemPointer);
+	if (!used) return Refusal(InvWhy::NotUsable, item);
+	if (!good) return Refusal(InvWhy::NoAPTarget, item);
+
+	// Say OK acknowledge....
+	if (item != CANTEEN) DoMercBattleSound(s, BATTLE_SOUND_COOL1);
+
+	fInterfacePanelDirty = DIRTYLEVEL2;
+
+	// used up
+	if (gpItemPointer->ubNumberOfObjects == 0)
+	{
+		gbCompatibleApplyItem = FALSE;
+		EndItemPointer();
+	}
+
+	Raise(OnInventoryMoved, s, -1, item, count, "apply", 0, cost);
+	return Done("apply", item, 0, cost);
+}
 
 static bool ShopHatched(UINT32 const pos)
 {

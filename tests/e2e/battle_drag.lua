@@ -202,3 +202,54 @@ ja2.click({ id = slotId(empty) }, { button = "right" })
 ja2.wait(300)
 ja2.waitIdle()
 ja2.expect(inv("Ivan").hand == nil and pocketItem(), "the right button on an empty pocket puts it back")
+
+-- The body: a drink from the canteen, dragged onto the figure. The sip is taken and the canteen is back in its pocket.
+ja2.inventoryOp("click", { merc = "Ivan", slot = pocket })
+if inv("Ivan").hand then ja2.inventoryOp("drop_card", { to = "Ivan" }) end
+ja2.debug("hand", { merc = "Ivan", item = "CANTEEN", count = 1 })
+ja2.inventoryOp("click", { merc = "Ivan", slot = pocket })
+ja2.waitIdle()
+ja2.expect(pocketItem() and pocketItem().item == "CANTEEN", "the canteen is in a pocket")
+ja2.expect(ja2.find{ id = "tac.inv.apply" } == nil, "with an empty hand the figure takes nothing")
+local function lift()
+	local x, y = centre(slotId(pocket))
+	ja2.move(x, y)
+	ja2.mousedown()
+	ja2.move(x + 14, y + 14)
+	ja2.move(x + 28, y + 28)
+	ja2.waitIdle()
+	ja2.expect(inv("Ivan").hand, "the drag lifted the item")
+	ja2.move(centre("tac.inv.apply"))
+	ja2.wait(300)
+end
+local full = pocketItem().status
+lift()
+ja2.expect(ja2.viewModel("tactical").d_apply == "ok", "the figure is lit for a drink")
+ja2.mouseup()
+ja2.wait(300)
+ja2.waitIdle()
+ja2.expect(inv("Ivan").hand == nil and pocketItem() and pocketItem().item == "CANTEEN", "the canteen is back in its pocket")
+ja2.expect(pocketItem().status < full, "a sip lighter: " .. tostring(full) .. " to " .. tostring(pocketItem().status))
+
+-- picked up with a click and used with a click: it stays in the hand for the next sip
+full = pocketItem().status
+ja2.click{ id = slotId(pocket) }
+ja2.waitIdle()
+ja2.click{ id = "tac.inv.apply" }
+ja2.waitIdle()
+ja2.expect(inv("Ivan").hand and inv("Ivan").hand.status < full, "a click on the figure drinks and keeps the canteen in the hand")
+ja2.click{ id = slotId(pocket) }
+ja2.waitIdle()
+
+-- something of no use on a body is not lit and goes back
+ja2.inventoryOp("click", { merc = "Ivan", slot = pocket })
+ja2.inventoryOp("drop_card", { to = "Ivan" })
+ja2.debug("hand", { merc = "Ivan", item = "FIRSTAIDKIT", count = 1 })
+ja2.inventoryOp("click", { merc = "Ivan", slot = pocket })
+ja2.waitIdle()
+lift()
+ja2.expect(ja2.viewModel("tactical").d_apply == "no", "the figure is not lit for a first aid kit")
+ja2.mouseup()
+ja2.wait(300)
+ja2.waitIdle()
+ja2.expect(inv("Ivan").hand == nil and pocketItem() and pocketItem().item == "FIRSTAIDKIT", "the kit is back in its pocket")

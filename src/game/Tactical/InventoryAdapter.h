@@ -102,3 +102,11 @@ struct SlotDrop
 	int                   apTo = 0;
 };
 SlotDrop InventorySlotDrop(SOLDIERTYPE* merc, int slot);
+
+// ---- using the held item on a body: a drink from the canteen, camouflage, the elixir, a drug ------------------------
+
+/** What using the hand's item on @a merc would do: None when it works, else why not. */
+Equipment::InvWhy PlanApplyHeld(SOLDIERTYPE const* merc);
+
+/** Uses the hand's item on @a merc, the one the panel shows. What is left of it stays in the hand. */
+InventoryOutcome InventoryApplyHeld(SOLDIERTYPE* merc);

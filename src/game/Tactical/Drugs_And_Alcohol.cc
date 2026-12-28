@@ -34,8 +34,7 @@ INT32	giDrunkModifier[] =
 #define HANGOVER_BP_REDUCE	200
 #define HEART_ATTACK_STAT_REDUCE	5
 
-
-static UINT8 GetDrugType(UINT16 usItem)
+UINT8 GetDrugType(UINT16 usItem)
 {
 	if ( usItem == ADRENALINE_BOOSTER )
 	{

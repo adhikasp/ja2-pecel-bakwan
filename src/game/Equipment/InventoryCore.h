@@ -36,6 +36,7 @@ enum class InvWhy : uint8_t
 	MoneyCap,        // more than one pocket holds
 	OutOfReach,      // the merc is too far away, or out of sight, to hand things to
 	DoesNotFit,      // the pocket does not take this item (size, pocket kind, worn gear)
+	NotUsable,       // not an item to use on a body, or it would do nothing for this merc now
 };
 
 /** The refusal in plain words (English; the HUD maps the enum to its own strings). */
@@ -190,8 +191,8 @@ public:
 	PlaceVerdict PlanPlace(HeldStack const& hand, InvParty const& target, int slot, uint16_t occupant, bool hostSlot, bool ctrl) const;
 	/** The right click on a pocket: a stack opens the popup, everything else its description. */
 	ActivateKind PlanActivate(uint16_t item, int count, int slotLimit, bool popupAllowed) const;
-	/** Dropping the hand on a merc's portrait: camo, a canteen, a drug. */
-	InvWhy       PlanApply(HeldStack const& hand, InvParty const& target) const;
+	/** Using the hand on a merc's body: camo, a canteen, a drug. @a usable: the item does something for him. */
+	InvWhy PlanApply(HeldStack const& hand, InvParty const& target, bool usable) const;
 	/** The sheet's attachment position: attach the hand, or take the attachment out. */
 	SheetAttachVerdict PlanSheetAttach(SheetAttachRequest const& r) const;
 	/** The sheet's unload button. */
