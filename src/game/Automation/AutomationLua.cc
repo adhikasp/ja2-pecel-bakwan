@@ -13,6 +13,7 @@
 #include "InventoryScenario.h"
 #include "CursorScenario.h"
 #include "Civ_Quotes.h"
+#include "internals/enums.h"
 #include "OverlayAdapter.h"
 #include "Real_Time_Input.h"
 #include "Spread_Burst.h"
@@ -755,6 +756,9 @@ namespace
 			t["inSector"] = m->bInSector != 0;
 			t["gridNo"]   = m->sGridNo;
 			t["finalDestination"] = m->sFinalDestination;
+			// What he is still going to do when he gets there. He may stand still with it, while he gets up for one.
+			if (m->ubPendingAction != NO_PENDING_ACTION)
+				t["action"] = std::string{ Internals::getActionName(m->ubPendingAction) };
 			t["level"]     = static_cast<int>(m->bLevel);
 			t["direction"] = static_cast<int>(m->bDirection);
 			t["stance"]    = static_cast<int>(gAnimControl[m->usAnimState].ubEndHeight);

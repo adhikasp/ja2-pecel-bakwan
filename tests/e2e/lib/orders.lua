@@ -136,6 +136,16 @@ local function clickOn(name, x, y, shape)
 	end
 end
 
+-- Let the game finish what it is doing, up to @a ms. A menu or a box that comes up in the middle of it, such as the
+-- loot menu in the moment an enemy comes into view, keeps the game from ever being idle: that ends it as well.
+local function settle(ms)
+	for _ = 1, math.ceil(ms / 1000) do
+		if ja2.popup().kind ~= "none" or ja2.state().messageBox then return true end
+		if pcall(ja2.waitIdle, 1000) then return true end
+	end
+	return false
+end
+
 -- Wait until he stands still, a fight begins, a box or a menu comes up, or @a done names an end. While @a done
 -- returns "busy" he is at work, and standing still ends nothing.
 -- Returns "still", "combat", "message_box", "menu" or "timeout", or what @a done returned.
@@ -144,22 +154,23 @@ local function waitFor(name, timeout, done)
 	local quiet, grid = 0, nil
 	for _ = 1, math.ceil((timeout or 60000) / 200) do
 		ja2.wait(200)
-		if combat then ja2.waitIdle(300000) end
+		if combat and not settle(300000) then return "timeout" end
 		local s = ja2.state()
 		local what = done and done()
 		if what and what ~= "busy" then return what end
 		if s.messageBox then return "message_box" end
 		if ja2.popup().kind ~= "none" then return "menu" end
 		if s.tactical.inCombat and not combat then
-			ja2.waitIdle(300000)
-			return "combat"
+			settle(300000)
+			return ja2.popup().kind ~= "none" and "menu" or "combat"
 		end
 		local m = state(name)
 		if not m then return "still" end
 		quiet = m.gridNo == grid and what ~= "busy" and quiet + 1 or 0
 		grid = m.gridNo
-		-- He stands for a moment before he sets off, turns, and opens doors on the way.
-		if quiet >= 8 then return "still" end
+		-- He stands for a moment before he sets off, turns, and opens doors on the way. With something still to do
+		-- he may be getting up for it, which takes longer; one out of points keeps it in mind for good.
+		if quiet >= (m.action and 40 or 8) then return "still" end
 	end
 	return "timeout"
 end
