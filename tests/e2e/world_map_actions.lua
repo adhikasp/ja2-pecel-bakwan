@@ -217,5 +217,26 @@ if clips then
 		"both are where they were (" .. tostring(reason) .. ")")
 end
 empty_hands("a swap undone")
+-- A call without the target slot is refused before anything is picked up.
+ja2.expect(not pcall(worldmap.passItem, "Barry", hand, "Ivan"), "a pass without a target slot is an error")
+empty_hands("a wrong call")
+
+-- 8. Two stacks change places whole: a click takes one of a stack to the cursor, and the rest follows.
+ja2.debug("campaign", {
+	mercs = {
+		{ name = "Barry", sector = "A9", assignment = "squad", items = { { item = "CLIP556_30_AP", count = 3 } } },
+		{ name = "Ivan", sector = "A9", assignment = "squad", items = { { item = "CLIP556_30_HP", count = 2 } } },
+	},
+})
+ja2.step(2)
+local mine, yours = slotOf("Barry", "CLIP556_30_AP"), slotOf("Ivan", "CLIP556_30_HP")
+local mags = select(2, slotOf("Barry", "CLIP556_30_AP")).count
+ja2.expect(mags > 1, "Barry has a stack (" .. tostring(mags) .. ")")
+got, count = worldmap.passItem("Barry", mine, "Ivan", yours)
+ja2.expect(got and count == mags, "the whole stack went over (" .. tostring(got) .. ", " .. tostring(count) .. ")")
+local there, here = ja2.inventory("Ivan").pockets[yours], ja2.inventory("Barry").pockets[mine]
+ja2.expect(there and there.item == "CLIP556_30_AP" and there.count == mags, "Ivan has it in the pocket that was named")
+ja2.expect(here and here.item == "CLIP556_30_HP" and here.count == 2, "and Barry has Ivan's stack in its place")
+empty_hands("two stacks swapped")
 
 ja2.log("world map actions: native path OK")
