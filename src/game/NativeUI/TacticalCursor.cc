@@ -202,6 +202,8 @@ namespace
 			head = Fill(Str("tac.cur.punch_at"), s.target);
 		else if (!s.target.empty() && s.shape == Shape::Blade)
 			head = Fill(Str("tac.cur.stab_at"), s.target);
+		else if (!s.target.empty() && s.shape == Shape::FirstAid)
+			head = Fill(Str("tac.cur.firstaid_at"), s.target);
 		bool headFromText = false;
 		for (ChipLine const& l : s.lines)
 		{

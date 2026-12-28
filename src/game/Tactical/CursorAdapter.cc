@@ -80,7 +80,9 @@ void UpdateCursorFrame(UICursorID const uiCursor, int const heldItem)
 	in.tile2 = GetIntTileLocation2Text().to_std_string();
 	in.held = heldItem;
 	in.busy = busy;
-	if (gUIFullTarget && (spec.mode == CursorModel::Mode::Target || spec.mode == CursorModel::Mode::Melee || spec.mode == CursorModel::Mode::Throw))
+	// first aid goes to the person under the mouse, who need not stand on the tile under it
+	if (gUIFullTarget && (spec.mode == CursorModel::Mode::Target || spec.mode == CursorModel::Mode::Melee ||
+						  spec.mode == CursorModel::Mode::Throw || spec.shape == CursorModel::Shape::FirstAid))
 		in.target = gUIFullTarget->name.to_std_string();
 
 	if (sel && gUIFullTarget && (spec.mode == CursorModel::Mode::Target || spec.mode == CursorModel::Mode::Melee || spec.mode == CursorModel::Mode::Throw))
