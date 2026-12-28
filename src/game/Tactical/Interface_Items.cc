@@ -3549,7 +3549,8 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 					EndItemPointer( );
 
 					// If we are giving it to somebody not on our team, and it was not given up for want of a way....
-					if (gpItemPointerSoldier->pTempObject != nullptr && tgt->ubProfile != NO_PROFILE && !MercProfile(tgt->ubProfile).isPlayerMerc() && !RPC_RECRUITED(tgt))
+					if (gpItemPointerSoldier->pTempObject != nullptr && tgt->ubProfile != NO_PROFILE &&
+						!MercProfile(tgt->ubProfile).isPlayerMerc() && !RPC_RECRUITED(tgt))
 					{
 						SetEngagedInConvFromPCAction( gpItemPointerSoldier );
 					}
@@ -3597,15 +3598,13 @@ BOOLEAN HandleItemPointerClick( UINT16 usMapPos )
 
 				switch ( gAnimControl[ gpItemPointerSoldier->usAnimState ].ubHeight )
 				{
-					case ANIM_STAND:
-						SoldierDropItemAdjacent(gpItemPointerSoldier, gpItemPointer, usMapPos);
-						break;
+				case ANIM_STAND: SoldierDropItemAdjacent(gpItemPointerSoldier, gpItemPointer, usMapPos); break;
 
-					case ANIM_CROUCH:
-					case ANIM_PRONE:
-						AddItemToPool(usMapPos, gpItemPointer, VISIBLE, gpItemPointerSoldier->bLevel, 0 , -1);
-						NotifySoldiersToLookforItems( );
-						break;
+				case ANIM_CROUCH:
+				case ANIM_PRONE:
+					AddItemToPool(usMapPos, gpItemPointer, VISIBLE, gpItemPointerSoldier->bLevel, 0, -1);
+					NotifySoldiersToLookforItems();
+					break;
 				}
 			}
 			else

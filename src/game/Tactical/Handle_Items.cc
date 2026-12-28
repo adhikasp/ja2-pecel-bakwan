@@ -985,7 +985,6 @@ void SoldierHandleDropItem( SOLDIERTYPE *pSoldier )
 	}
 }
 
-
 void SoldierHandleDropAdjacentItem(SOLDIERTYPE* const pSoldier)
 {
 	if (pSoldier->pTempObject == nullptr) return;
@@ -1001,7 +1000,6 @@ void SoldierHandleDropAdjacentItem(SOLDIERTYPE* const pSoldier)
 	ClearTempObject(pSoldier);
 }
 
-
 void CancelGiveItem(SOLDIERTYPE* const pSoldier)
 {
 	if (pSoldier->pTempObject == nullptr) return;
@@ -1012,7 +1010,9 @@ void CancelGiveItem(SOLDIERTYPE* const pSoldier)
 	{
 		AddItemToPool(pSoldier->sGridNo, pSoldier->pTempObject, VISIBLE, pSoldier->bLevel, 0, -1);
 		NotifySoldiersToLookforItems();
-		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR], GCM->getItem(pSoldier->pTempObject->usItem)->getShortName()));
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+				  st_format_printf(TacticalStr[ITEM_HAS_BEEN_PLACED_ON_GROUND_STR],
+								   GCM->getItem(pSoldier->pTempObject->usItem)->getShortName()));
 	}
 	ClearTempObject(pSoldier);
 
@@ -1024,31 +1024,23 @@ void CancelGiveItem(SOLDIERTYPE* const pSoldier)
 	UnSetEngagedInConvFromPCAction(pSoldier);
 }
 
-
 void SettleTempObject(SOLDIERTYPE* const pSoldier)
 {
 	if (pSoldier->pTempObject == nullptr) return;
 
 	switch (pSoldier->usAnimState)
 	{
-		case DROP_ITEM:
-			SoldierHandleDropItem(pSoldier);
-			return;
+	case DROP_ITEM: SoldierHandleDropItem(pSoldier); return;
 
-		case DROP_ADJACENT_OBJECT:
-			SoldierHandleDropAdjacentItem(pSoldier);
-			return;
+	case DROP_ADJACENT_OBJECT: SoldierHandleDropAdjacentItem(pSoldier); return;
 
-		case GIVE_ITEM:
-			CancelGiveItem(pSoldier);
-			return;
+	case GIVE_ITEM: CancelGiveItem(pSoldier); return;
 	}
 
 	// Still on the way to the one who gets it: this calls CancelGiveItem.
-	Soldier soldier{pSoldier};
+	Soldier soldier{ pSoldier };
 	if (soldier.hasPendingAction(MERC_GIVEITEM)) soldier.removePendingAction();
 }
-
 
 void HandleSoldierThrowItem( SOLDIERTYPE *pSoldier, INT16 sGridNo )
 {
@@ -1145,10 +1137,12 @@ void SoldierGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE *pTargetSoldier, OBJECT
 		if ( pSoldier->sGridNo != sActionGridNo )
 		{
 			// WALK UP TO DEST FIRST
-			if (!EVENT_InternalGetNewSoldierPath( pSoldier, sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE ) && pSoldier->bTeam == OUR_TEAM)
+			if (!EVENT_InternalGetNewSoldierPath(pSoldier, sActionGridNo, pSoldier->usUIMovementMode, FALSE, TRUE) &&
+				pSoldier->bTeam == OUR_TEAM)
 			{
-				Soldier{pSoldier}.removePendingAction();
-				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[NO_PATH_FOR_MERC], pSoldier->name));
+				Soldier{ pSoldier }.removePendingAction();
+				ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE,
+						  st_format_printf(TacticalStr[NO_PATH_FOR_MERC], pSoldier->name));
 				return;
 			}
 		}
@@ -1181,7 +1175,6 @@ void SoldierDropItem(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj)
 	}
 }
 
-
 void SoldierDropItemAdjacent(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj, GridNo const grid_no)
 {
 	SettleTempObject(pSoldier);
@@ -1194,12 +1187,12 @@ void SoldierDropItemAdjacent(SOLDIERTYPE* const pSoldier, OBJECTTYPE* const pObj
 	EVENT_InitNewSoldierAnim(pSoldier, DROP_ADJACENT_OBJECT, 0, FALSE);
 
 	// as in SoldierDropItem
-	if (already_bending || (pSoldier->usAnimState != DROP_ADJACENT_OBJECT && pSoldier->usPendingAnimation != DROP_ADJACENT_OBJECT))
+	if (already_bending ||
+		(pSoldier->usAnimState != DROP_ADJACENT_OBJECT && pSoldier->usPendingAnimation != DROP_ADJACENT_OBJECT))
 	{
 		SoldierHandleDropAdjacentItem(pSoldier);
 	}
 }
-
 
 void SoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGridNo, INT8 bZLevel )
 {
@@ -2384,12 +2377,12 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 	{
 		// The other one is gone
 		CancelGiveItem(pSoldier);
-		Soldier{pSoldier}.removePendingAction();
+		Soldier{ pSoldier }.removePendingAction();
 		return;
 	}
 	ClearTempObject(pSoldier);
 	// Done, or whatever is in the hands next would pass for this give
-	Soldier{pSoldier}.removePendingAction();
+	Soldier{ pSoldier }.removePendingAction();
 
 	bInvPos = pSoldier->bPendingActionData5;
 	usItemNum = TempObject.usItem;
