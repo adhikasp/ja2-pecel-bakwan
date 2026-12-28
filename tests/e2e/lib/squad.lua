@@ -306,39 +306,54 @@ function squad.lead(name, x, y, opts)
 end
 
 -- The others come after the one who went ahead, in his footsteps: @a names in a file along @a trail, the first of them
--- opts.gap tiles (3) behind its end and each of the others as much behind the one before him. They go in short hops,
--- so that nobody leaves the tiles that were looked at. Each must stand near the trail.
+-- opts.gap tiles (3) behind its end and each of the others as much behind the one before him. Who is farthest along the
+-- trail or nearest to it goes first. They go in short hops, so that nobody leaves the tiles that were looked at. Each must
+-- stand near the trail. One who is in another's way does not end it: they try again as long as anybody gets on.
 -- Returns what squad.march does.
 function squad.follow(names, trail, opts)
 	local gap = opts and opts.gap or 3
-	local at = {}
-	for i, name in ipairs(names) do
-		local m, best = battle.merc(name), nil
-		if not m then error("squad.follow: no merc " .. name .. " here", 2) end
-		local mx, my = xy(m.gridNo)
-		for k, grid in ipairs(trail) do
-			local x, y = xy(grid)
-			local d = math.max(math.abs(x - mx), math.abs(y - my))
-			if not best or d <= best then best, at[i] = d, k end
-		end
-		-- Not on the trail yet: its nearest tile comes first.
-		if best > 0 then at[i] = at[i] - gap end
-	end
-	local why, places, who = "arrived", {}, nil
-	while true do
-		local moves = {}
+	-- Where each stands: k = the nearest tile of the trail, off = how far he is from it.
+	local function file()
+		local list, mark = {}, ""
 		for i, name in ipairs(names) do
-			local to = math.min(at[i] + gap, #trail - i * gap)
-			-- The first of the file goes first, and nobody comes closer to the one before him than the gap.
-			if i > 1 then to = math.min(to, at[i - 1] - gap) end
-			if to > at[i] and to >= 1 then
+			local m = battle.merc(name)
+			if not m then error("squad.follow: no merc " .. name .. " here", 3) end
+			local mx, my = xy(m.gridNo)
+			local e = { name = name, i = i }
+			for k, grid in ipairs(trail) do
+				local x, y = xy(grid)
+				local d = math.max(math.abs(x - mx), math.abs(y - my))
+				if not e.off or d <= e.off then e.off, e.k = d, k end
+			end
+			list[i], mark = e, mark .. m.gridNo .. ","
+		end
+		table.sort(list, function(a, b)
+			if a.k ~= b.k then return a.k > b.k end
+			if a.off ~= b.off then return a.off < b.off end
+			return a.i < b.i
+		end)
+		return list, mark
+	end
+	local why, places, who, last = "arrived", {}, nil, nil
+	while true do
+		local list, mark = file()
+		if why == "stopped" and mark == last then return why, places, who end
+		last = mark
+		local moves, ahead = {}, #trail
+		for _, e in ipairs(list) do
+			-- Not on the trail yet: its nearest tile comes first. Nobody comes closer to the one before him than the gap.
+			local to = math.min(e.off > 0 and e.k or e.k + gap, ahead - gap)
+			if to >= 1 and (to > e.k or e.off > 0) then
 				local x, y = xy(trail[to])
-				moves[#moves + 1], at[i] = { name, x, y, stance = opts and opts.stance, gait = opts and opts.gait }, to
+				moves[#moves + 1] = { e.name, x, y, stance = opts and opts.stance, gait = opts and opts.gait }
+				ahead = to
+			else
+				ahead = math.min(ahead - gap, e.k)
 			end
 		end
-		if #moves == 0 then return why, places, who end
+		if #moves == 0 then return "arrived", places end
 		why, places, who = squad.march(moves, { exact = true, secs = 20 })
-		if why ~= "arrived" then return why, places, who end
+		if why ~= "arrived" and why ~= "stopped" then return why, places, who end
 	end
 end
 
