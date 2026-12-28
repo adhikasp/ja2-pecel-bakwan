@@ -263,11 +263,16 @@ function squad.march(moves, opts)
 end
 
 -- Outside a fight, over ground that may be mined: one merc goes ahead, a tile at a time, in a line to x, y (round what is
--- in the way), and the tiles he has stood on are kept. With a metal detector on him the game finds the mines on the tiles
--- around him and asks in a box whether to mark them. The others then come after him with squad.follow.
--- opts.trail = the list to add to (from an earlier call), opts.steps = the most tiles (12).
--- Returns the reason and the trail: arrived, steps (call it again), hurt, contact, blocked (at a wall: give him a place
--- to go to that leads round it).
+-- in the way), and the tiles he has stood on are kept. With a metal detector on him the game puts a blue flag on a mine on
+-- one of the tiles around him; without one he may notice it, and the game asks in a box whether to put the flag. The
+-- detector finds only one mine at a time, so after each new flag he steps back and comes again until there is no other.
+-- He never goes to a tile with a flag. The others then come after him with squad.follow.
+-- He does not go into water (a merc who swims until his energy is gone drowns) unless opts.water is set or he is in it
+-- already.
+-- opts.trail = the list to add to (from an earlier call), opts.steps = the most tiles (12), opts.energy = the least
+-- energy he goes on with (20).
+-- Returns the reason and the trail: arrived, steps (call it again), hurt, contact, tired (let him rest), blocked (at a
+-- wall, at water or at flags: give him a place to go to that leads round it).
 function squad.lead(name, x, y, opts)
 	opts = opts or {}
 	if battle.tactical().inCombat then error("squad.lead: only outside a fight", 2) end
@@ -276,11 +281,44 @@ function squad.lead(name, x, y, opts)
 	local function sign(v) return v > 0 and 1 or v < 0 and -1 or 0 end
 	if #trail == 0 then trail[1] = battle.merc(name).gridNo end
 	for _, grid in ipairs(trail) do been[grid] = true end
+	-- The flags on the tiles around him that he has not counted yet.
+	local flagged = {}
+	local function newFlags()
+		local ground, n = ja2.ground{ grid = battle.merc(name).gridNo, radius = 1 }, 0
+		for r, row in ipairs(ground.rows) do
+			for c = 1, #row do
+				local grid = squad.at(ground.x + c - 1, ground.y + r - 1)
+				if row:sub(c, c) == "x" and not flagged[grid] then
+					flagged[grid], n = true, n + 1
+				end
+			end
+		end
+		return n
+	end
+	newFlags()
+	-- After a new flag: back to the tile he came from and here again, which makes the detector look once more.
+	local function again(back, here)
+		for _ = 1, 8 do
+			if newFlags() == 0 then return end
+			orders.move(name, back, { timeout = 5000 })
+			orders.move(name, here, { timeout = 5000 })
+			if hurt(before) or contact() or battle.merc(name).gridNo ~= here then return end
+		end
+	end
 	for _ = 1, opts.steps or 12 do
 		local from = battle.merc(name).gridNo
 		if from == goal then return "arrived", trail end
+		if battle.merc(name).energy < (opts.energy or 20) then return "tired", trail end
 		local cx, cy = xy(from)
 		local dx, dy = sign(x - cx), sign(y - cy)
+		local ground = ja2.ground{ grid = from, radius = 1 }
+		local function tile(at)
+			local tx, ty = xy(at)
+			local row = ground.rows[ty - ground.y + 1] or ""
+			return row:sub(tx - ground.x + 1, tx - ground.x + 1)
+		end
+		local function wet(at) return tile(at) == "~" or tile(at) == "%" end
+		local dry = not opts.water and not wet(from)
 		local ways = dx == 0 and { { 0, dy }, { 1, dy }, { -1, dy }, { 1, 0 }, { -1, 0 } }
 			or dy == 0 and { { dx, 0 }, { dx, 1 }, { dx, -1 }, { 0, 1 }, { 0, -1 } }
 			or { { dx, dy }, { dx, 0 }, { 0, dy }, { dx, -dy }, { -dx, dy } }
@@ -288,7 +326,8 @@ function squad.lead(name, x, y, opts)
 		for _, d in ipairs(ways) do
 			local grid = squad.at(cx + d[1], cy + d[2])
 			-- Never where he has been, or he would go round in a circle at a wall.
-			if not been[grid] then
+			-- The game's own path goes round a flag, but not when the flag is where it ends, as it is for a single step.
+			if not been[grid] and tile(grid) ~= "x" and not (dry and wet(grid)) then
 				local r = orders.move(name, grid, { timeout = 5000 })
 				local at = (battle.merc(name) or {}).gridNo
 				if at and at ~= from and at ~= trail[#trail] then trail[#trail + 1] = at end
@@ -296,6 +335,8 @@ function squad.lead(name, x, y, opts)
 				if contact() then return "contact", trail, r.message end
 				if at ~= from then
 					been[at], moved = true, true
+					again(from, at)
+					if hurt(before) then return "hurt", trail, hurt(before) end
 					break
 				end
 			end

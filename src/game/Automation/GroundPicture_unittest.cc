@@ -17,6 +17,28 @@ TEST(GroundPicture, anEmptyTileShowsItsGround)
 	EXPECT_EQ(GroundChar(t), '_');
 	t.water = true;
 	EXPECT_EQ(GroundChar(t), '~');
+	t.deep = true;
+	EXPECT_EQ(GroundChar(t), '%');
+}
+
+TEST(GroundPicture, aFenceNobodyClimbsLooksDifferent)
+{
+	GroundTile t;
+	t.fence = true;
+	t.height = 4;
+	EXPECT_EQ(GroundChar(t), 'f');
+	t.highFence = true;
+	EXPECT_EQ(GroundChar(t), 'F');
+}
+
+TEST(GroundPicture, theFlagOfAMineIsAlwaysShown)
+{
+	GroundTile t;
+	t.flagged = true;
+	t.grass = true;
+	EXPECT_EQ(GroundChar(t), 'x');
+	t.tree = true;
+	EXPECT_EQ(GroundChar(t), 'x');
 }
 
 TEST(GroundPicture, coverIsShownByItsHeight)
