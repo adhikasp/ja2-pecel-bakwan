@@ -1033,7 +1033,7 @@ function orders.aimedShot(who, target, opts)
 		cursor = read()
 	end
 	local lost = 0
-	while shot.aim < aim and cursor.why ~= "full_aim" and lost < 3 do
+	while shot.aim < aim and cursor.why ~= "full_aim" and cursor.why ~= "no_ap_aim" and lost < 3 do
 		local level = cursor.aim
 		click()
 		if cursor.aim > level then
