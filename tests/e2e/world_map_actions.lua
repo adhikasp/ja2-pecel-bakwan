@@ -165,4 +165,57 @@ ja2.expect(worldmap.hasItem("Ivan", "CANTEEN"), "Ivan took the canteen")
 ja2.expect(not worldmap.hasItem("Barry", "CANTEEN"), "and Barry no longer has it")
 ja2.click(id("map.inv.done"))
 ja2.waitIdle()
+-- 7. Passing items from merc to merc: the cursor is empty after every pass, whatever happened.
+ja2.debug("campaign", {
+	mercs = {
+		{ name = "Barry", sector = "A9", assignment = "squad",
+		  items = { { item = "MINI14", condition = 100 }, { item = "CLIP556_30_AP" }, { item = "CLIP556_30_HP" }, { item = "LASERSCOPE" }, { item = "FIRSTAIDKIT" } } },
+		{ name = "Ivan", sector = "A9", assignment = "squad" },
+	},
+})
+ja2.step(2)
+local function slotOf(name, item)
+	for s, o in pairs(ja2.inventory(name).pockets) do if o.item == item then return s, o end end
+end
+local function freePocket(name)
+	for s = 10, 17 do if not ja2.inventory(name).pockets[s] then return s end end
+end
+local function empty_hands(what)
+	for _, n in ipairs{ "Barry", "Ivan" } do ja2.expect(not ja2.inventory(n).hand, "the cursor is empty after " .. what) end
+end
+local pocket = freePocket("Ivan")
+local got, count = worldmap.passItem("Barry", slotOf("Barry", "FIRSTAIDKIT"), "Ivan", pocket)
+ja2.expect(got and count == 1, "Ivan gets the first aid kit (" .. tostring(got) .. ", " .. tostring(count) .. ")")
+ja2.expect(ja2.inventory("Ivan").pockets[pocket].item == "FIRSTAIDKIT", "it is in the pocket that was named")
+empty_hands("a pass")
+-- A rifle does not go into a small pocket: it goes back, and the reason is a sentence.
+local rifle = slotOf("Barry", "MINI14")
+local none, reason = worldmap.passItem("Barry", rifle, "Ivan", freePocket("Ivan"))
+ja2.expect(none == nil and type(reason) == "string" and reason ~= "", "a refusal has its reason (" .. tostring(reason) .. ")")
+ja2.expect(slotOf("Barry", "MINI14"), "Barry has the rifle again")
+empty_hands("a refusal")
+-- A laser scope goes onto the rifle through the description box, a magazine into it.
+ja2.expect(worldmap.passItem("Barry", slotOf("Barry", "LASERSCOPE"), "Barry", slotOf("Barry", "MINI14")), "the scope is passed onto the rifle")
+local fixed
+for _, a in ipairs(select(2, slotOf("Barry", "MINI14")).attach) do fixed = fixed or a == "LASERSCOPE" end
+ja2.expect(fixed, "the scope is on the rifle")
+ja2.expect(not worldmap.vm().desc_open, "the description is closed again")
+empty_hands("an attachment")
+local gun
+for _, clip in ipairs{ "CLIP556_30_HP", "CLIP556_30_AP" } do
+	got, reason = worldmap.passItem("Barry", slotOf("Barry", clip), "Barry", slotOf("Barry", "MINI14"))
+	gun = select(2, slotOf("Barry", "MINI14"))
+	ja2.expect(got and gun.clip == clip and gun.ammo == 30,
+		("the magazine is loaded (%s, %s: %s of %s)"):format(tostring(got), tostring(reason), tostring(gun.ammo), tostring(gun.clip)))
+	empty_hands("loading")
+end
+-- A rifle that is full takes no magazine: the game would swap the two, and the rifle fits no small pocket.
+local clips, hand = slotOf("Barry", "CLIP556_30_AP"), slotOf("Barry", "MINI14")
+if clips then
+	none, reason = worldmap.passItem("Barry", clips, "Barry", hand)
+	ja2.expect(none == nil and slotOf("Barry", "CLIP556_30_AP") == clips and slotOf("Barry", "MINI14") == hand,
+		"both are where they were (" .. tostring(reason) .. ")")
+end
+empty_hands("a swap undone")
+
 ja2.log("world map actions: native path OK")

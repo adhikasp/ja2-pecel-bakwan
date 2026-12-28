@@ -236,7 +236,7 @@ on any other screen. A screenshot is for how something looks.
 |---|---|
 | `ja2.saves()` | Loadable save names. |
 | `ja2.load(name, [timeout])` | Loads through the game's own load path (main menu or in game) and waits until done. |
-| `ja2.save(name, [description])` | From the map screen or tactical. |
+| `ja2.save(name, [description])` | From the map screen or tactical. Refused where the game itself does not let the player save, for example while the pre-battle panel waits for an answer. |
 | `ja2.saveVersion(name)` | The save version stored in a saved game's header (`SAVE_GAME_VERSION` for a save this build wrote). It exists so a test can restore the exact value it found instead of hardcoding one; `ja2.debug("saveversion")` rewrites it. |
 | `ja2.quit()` | |
 | `ja2.game.npcs()` | The native people registry ([plan/living-world-npc.md](plan/living-world-npc.md)): `{id, name, kind, homeSectors, placedAtStart, quests[{id, name, role}]}` per named character. |
@@ -276,7 +276,7 @@ on any other screen. A screenshot is for how something looks.
 | `ja2.cursor()` | The tactical cursor as data (#318): `shown`, `mode` (`move`, `target`, `item`, ...), `shape`, `tone`, `marker`, `ap` / `apLeft`, `hit`, `aim`, `why` (the reason when the tone is not ok: `no_ap`, `no_path`, `next_turn`, ...), `target` (who an attack, a throw or first aid would go to), `tile`, `id` (the legacy `UICursorID`), `lines` (the chip), `path` (`steps`, `solid`, `total`, `now`, `next`, `beyond`), `markerAt` and `destAt` in world pixels. Hover with `ja2.move(x, y)` and wait a second for the path. |
 | `ja2.popup()` | The tactical popups as data (#321): `kind` (`action`, `door`, `pickup`, `stack`, `keyring`, `talk`, `exit` or `none`), `open` (which are open), `last` (the last choice: `kind`, `action`, `what`, `ok`, `why`), and one table per open popup: `menu` (`rows` with `name`, `enabled`, `why`, `ap`), `pickup` (`rows` with `name` and `internal`, the item name `ja2.inventory()` uses), `stack`, `keyring` (`keys` with `fits`, `canUse`, `why`), `talk` (`rows`), `exit` (`single`, `all`, `load`, `jump`) and `speech`. |
 | `ja2.popupOp(op, spec)` | One choice of a popup, returning `{ ok, why, last }`: `"menu"` `{cmd = "walk"}`, `"menu_cancel"`, `"pickup"` `{action = "toggle"/"all"/"scroll"/"take"/"cancel"}`, `"stack"` `{action = "click"/"take"/"all"/"more"/"less"/"describe"/"close", i}`, `"keyring"` `{action = "use"/"take"/"put"/"describe"/"close", slot}`, `"key_on_door"` `{grid}`, `"talk"` `{action = "choose"/"who"/"done"/"skip", approach}`, `"exit"` `{action = "single"/"all"/"load"/"go"/"cancel"}`. `ja2.debug("talk", name)`, `("keys", {keys = {...}})` and `("teleport", {grid})` set a scenario up. |
-| `ja2.inventory([merc])` | The inventory core as data: `hand` (`item`, `name`, `count`, `from`, `fromSlot`, or nil), `asking` (`"merge"` or `"permanent"` while a move waits for an answer), `last` (the last move: `ok`, `action`, `why`, `item`, `apFrom`, `apTo`), the merc's `pockets` keyed by slot and the open `sheet`. |
+| `ja2.inventory([merc])` | The inventory core as data: `hand` (`item`, `name`, `count`, `from`, `fromSlot`, or nil), `asking` (`"merge"` or `"permanent"` while a move waits for an answer), `last` (the last move: `ok`, `action`, `why`, `item`, `apFrom`, `apTo`), the merc's `pockets` keyed by slot (a gun also has `ammo`, the shots left, and `clip`, the magazine type) and the open `sheet`. |
 | `ja2.inventoryOp(op, spec)` | One inventory move, returning its outcome. `"click"` `{merc, slot, right, ctrl}` on a pocket, `"answer"` `{yes}`, `"attach"` `{index, right}`, `"unload"`, `"money"` `{which, right}`, `"close"`, `"move"` `{merc, from, to}` (one merc, no cursor), `"plan_card"` `{to}` (what dropping the hand on that merc's card would do: `{ok, action = give|feet|none, why, apFrom, apTo, tiles}`), `"drop_card"` `{to}` (does it), `"plan_slot"` `{merc, slot}` (the verdict of a drop on a pocket, without the click). `"click"`, `"move"` and `"plan_slot"` work on the tactical screen and in a shop only; on any other screen they raise an error and change nothing. |
 | `ja2.debug("hand", spec)` | Hold `spec.item` (internal name, `count`) in `spec.merc`'s hand, as a click on a pocket would have. |
 | `ja2.campaign()` | Read the campaign state back: `day, hour, minute, money, difficulty, towns, sectors, mercs, quests, facts`. |
@@ -320,7 +320,7 @@ raises one.
 | `orders.move(who, grid, {stance, gait, timeout})` | Go to a tile. `stance` is `stand`, `crouch` or `prone`, `gait` `walk`, `run` or `crawl`. Stops when an enemy comes into view (`enemy_seen`, listed in `enemies`); `out_of_ap` means order it again next turn; else `no_path`, `no_ap`, `interrupted`, ... |
 | `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. The medic needs one of the four orthogonal tiles beside the patient, and in a turn-based fight the wound is dressed when the turn ends. Returns the patient `before` and `after`, and the kit `points` used. |
 | `orders.autoBandage()` | The game's own first aid for everybody after a fight. `treated` lists who was helped; `refused` carries the game's reason in `message`. |
-| `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there and what was `taken`. |
+| `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there, what was `taken` and which wanted items were `left`, for example because the pockets are full. |
 | `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. |
 | `orders.aimedShot(who, target, {aim, min})` | One shot at an enemy or a tile with up to `aim` extra aim. Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` the cursor showed, and whether it `hit`. |
 
@@ -332,6 +332,10 @@ raises one.
 `clock_stopped`. Call the same one again to go on. `worldmap.runHours(h, {stop = false})` dismisses what comes up and
 runs the hours out. `worldmap.plot(name, sector)` plots and confirms a route, and fails with what the game said when the
 merc is not bound for that sector afterwards.
+
+`worldmap.passItem(from, slot, to, toSlot)` moves an item between the pockets of two mercs in the same sector. An
+attachment goes onto the gun in `toSlot`, a magazine loads it. Returns the item and how many moved, or nil and the
+reason; the cursor is empty afterwards either way.
 
 ### What changed
 

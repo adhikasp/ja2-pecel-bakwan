@@ -17,11 +17,13 @@
 #include "Laptop.h"
 #include "Logger.h"
 #include "MainMenuScreen.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "Merc_Entering.h"
 #include "MessageBoxScreen.h"
 #include "MouseSystem.h"
 #include "Options_Screen.h"
 #include "Overhead.h"
+#include "PreBattle_Interface.h"
 #include "SaveLoadGame.h"
 #include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
@@ -969,6 +971,14 @@ void Save(std::string const& name, std::string const& description)
 	if (guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != GAME_SCREEN)
 	{
 		throw std::runtime_error("can only save from the map screen or tactical, not " + ScreenName());
+	}
+	// A player cannot save while the map is locked, above all while a battle waits for his answer: loaded
+	// again, such a game has no prompt and its clock never runs.
+	if (guiCurrentScreen == MAP_SCREEN && !AllowedToExitFromMapscreenTo(MAP_EXIT_TO_SAVE))
+	{
+		throw std::runtime_error(gfPreBattleInterfaceActive
+									 ? "cannot save while a battle waits for an answer (enter, auto resolve or retreat)"
+									 : "cannot save from the map now: the game does not let the player leave it");
 	}
 	// The save records which screen to return to after loading; like the
 	// quick save, that is the screen we are saving from.

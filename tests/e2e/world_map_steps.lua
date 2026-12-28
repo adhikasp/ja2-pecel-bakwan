@@ -77,6 +77,11 @@ ja2.expect(worldmap.vm().pb_open, "the native pre-battle panel is up")
 ja2.expect(worldmap.vm().pb_sector:find("B9") ~= nil, "the panel names B9 (" .. worldmap.vm().pb_sector .. ")")
 shots.take("world_map_encounter.png")
 
+-- A game saved here would load without the panel, with the squad stuck in front of a battle it cannot answer.
+local saved, whyNot = pcall(ja2.save, "world-map-encounter")
+ja2.expect(not saved and tostring(whyNot):find("battle waits for an answer", 1, true),
+	"no save while the panel waits for an answer (" .. tostring(whyNot) .. ")")
+
 -- The panel covers the map: a click on what lies under it is refused, within its timeout and with the reason (issue
 -- #466), and travelling stops with the panel as its reason instead of clicking the map.
 local function refused(locator, reason)
