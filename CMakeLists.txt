@@ -702,6 +702,7 @@ if (WITH_UNITTESTS)
             "shop_orders=tactical,nativeui"
             "shopkeeper_parity=campaign,nativeui"
             "squad_leave=tactical,automation"
+            "squad_march=tactical,automation"
             "tactical_commands=tactical"
             "tactical_entry_placement=tactical,mapscreen"
             "tactical_hud=tactical"

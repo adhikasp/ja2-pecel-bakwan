@@ -4637,7 +4637,16 @@ static void TeamListDestinationRegionBtnCallBackSecondary(MOUSE_REGION* pRegion,
 		return;
 	}
 
-	CancelPathsOfAllSelectedCharacters();
+	// The click is about the merc in this row and those who travel with him, whoever was selected before.
+	INT32 const iValue = MSYS_GetRegionUserData(pRegion, 0);
+	SOLDIERTYPE* const s = gCharactersList[iValue].merc;
+	if (s != nullptr)
+	{
+		ChangeSelectedInfoChar(iValue, !IsEntryInSelectedListSet(iValue));
+		DeselectSelectedListMercsWhoCantMoveWithThisGuy(s);
+		SelectUnselectedMercsWhoMustMoveWithThisGuy();
+		CancelPathsOfAllSelectedCharacters();
+	}
 	ResetAllSelectedCharacterModes();
 }
 
