@@ -312,6 +312,11 @@ BOOLEAN ValidQuickExchangePosition(void);
 
 void CheckForDisabledRegionRemove(void);
 
+// The "our own action is running" lock over the tactical screen. SetUIBusy()/UnSetUIBusy() take and give it back, but
+// only in combat, on our turn, for the selected merc: release it here when one of those stops being true.
+void ReleaseOurTurnLock();
+void HoldOurTurnLock();
+
 void HandleTacticalUILoseCursorFromOtherScreen(void);
 
 void SetInterfaceHeightLevel(void);
