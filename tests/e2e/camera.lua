@@ -196,3 +196,26 @@ ja2.expect(settledFrame == inSlideFrame,
 ja2.setVideo({ zoom = 1 })
 ja2.waitIdle()
 ja2.expect(math.abs(camera().zoom - 1) < 1e-6, "the zoom is back at 1")
+
+-- 6. A view asked for beyond the edge of the map rests at the edge, and its corners are the ones of where it rests:
+--    the exit arrows, the radar box and the sounds read them. They used to stay beyond the edge until the next pan.
+--    A cell is 2 px across and 1 px down on each axis, so the corner minus the centre is the same everywhere.
+local rest = camera()
+local function corner(c) return c.view.left - 2 * (c.x - c.y), c.view.top - (c.x + c.y) end
+local restX, restY = corner(rest)
+local middle = 160 * 10 / 2
+for name, d in pairs({ west = { -700, 700 }, east = { 700, -700 }, north = { -700, -700 }, south = { 700, 700 } }) do
+	local jumped = camera({ x = middle + d[1], y = middle + d[2], instant = true })
+	log("jumped beyond the " .. name .. " edge", jumped)
+	ja2.expect(jumped.x ~= middle + d[1] or jumped.y ~= middle + d[2], "the " .. name .. " edge stops the view")
+	local x, y = corner(jumped)
+	ja2.expect(math.abs(x - restX) <= 20 and math.abs(y - restY) <= 20,
+		("the corners are those of the view at the %s edge (%.1f, %.1f vs %.1f, %.1f)"):format(name, x, y, restX, restY))
+end
+
+-- ... so the pointer in the border offers the way out at once.
+camera({ x = middle - 700, y = middle + 700, instant = true })
+ja2.move(0, math.floor(size.h / 2))
+ja2.wait(500)
+local border = ja2.cursor()
+ja2.expect(border.mode == "exit", "the pointer in the west border is the exit arrow (" .. tostring(border.mode) .. ")")
