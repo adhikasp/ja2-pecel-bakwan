@@ -1018,6 +1018,8 @@ void GetObjFrom( OBJECTTYPE * pObj, UINT8 ubGetIndex, OBJECTTYPE * pDest )
 	}
 	else
 	{
+		// Start from an empty object: the caller's one may hold anything, and its attachments would come along.
+		*pDest = OBJECTTYPE{};
 		pDest->usItem = pObj->usItem;
 		pDest->bStatus[0] = pObj->bStatus[ubGetIndex];
 		pDest->ubNumberOfObjects = 1;

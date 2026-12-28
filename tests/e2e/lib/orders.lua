@@ -721,14 +721,15 @@ local function listen()
 end
 
 -- Walk up to somebody and talk. @a approach = "friendly" | "direct" | "threaten" | "recruit" | "repeat", or nil
--- to hear only the greeting; give = the name of an item he carries, handed over instead of an approach.
+-- to hear only the greeting; "trade" asks a dealer for his shop and leaves its screen open (lib/shop.lua works it);
+-- give = the name of an item he carries, handed over instead of an approach.
 -- Returns { ok, why, message, greeting, said, changes }: `greeting` and `said` list the lines spoken before and
 -- after the approach. The conversation is ended afterwards. why:
---     talked    gave    nobody_there    no_item    no_ap    no_path    refused (the approach is not to be had, see
---     message)  silent (no conversation came of it)    combat    message_box    stopped
+--     talked    gave    shop (its screen is up)    nobody_there    no_item    no_ap    no_path    refused (the
+--     approach is not to be had, see message)  silent (no conversation came of it)    combat    message_box    stopped
 function orders.talk(who, name, approach, opts)
 	opts = options(opts, { give = true, timeout = true })
-	local APPROACH = { friendly = true, direct = true, threaten = true, recruit = true, ["repeat"] = true }
+	local APPROACH = { friendly = true, direct = true, threaten = true, recruit = true, ["repeat"] = true, trade = true }
 	if approach and not APPROACH[approach] then error("orders.talk: unknown approach " .. tostring(approach), 2) end
 	if approach and opts.give then error("orders.talk: give is itself the approach", 2) end
 	local i, m = find(who)
@@ -807,9 +808,22 @@ function orders.talk(who, name, approach, opts)
 	end
 	if not open then return result(false, "silent") end
 	spoken = lines()
-	local r = ja2.popupOp("talk", { action = "choose", approach = approach })
+	-- In a dealer's menu the row to hand something over is the one for his shop.
+	local row = approach == "trade" and "give" or approach
+	local r = ja2.popupOp("talk", { action = "choose", approach = row })
 	if not r.ok then return result(false, "refused", r.why) end
 	listen()
+	if approach == "trade" then
+		for _ = 1, 20 do
+			if ja2.screen() == "SHOPKEEPER_SCREEN" then
+				ja2.waitIdle()
+				return result(true, "shop")
+			end
+			if ja2.popup().kind == "talk" or ja2.state().messageBox then break end
+			ja2.wait(250)
+		end
+		if not ja2.state().messageBox then return result(false, "refused") end
+	end
 	if ja2.state().messageBox then return result(false, "message_box", ja2.state().messageBoxText) end
 	return result(true, "talked")
 end
@@ -969,10 +983,16 @@ function orders.door(who, grid, want)
 	ja2.keyup("ctrl")
 	local stop = waitFor(m.name, 30000)
 	if stop ~= "still" then return result(false, stop) end
-	cursor = look()
+	-- He can stand still a moment before the door has swung.
+	local done = false
+	for _ = 1, 6 do
+		cursor = look()
+		done = cursor and doorSays(cursor) == goal
+		if done then break end
+		ja2.wait(400)
+	end
 	ja2.keyup("ctrl")
-	if cursor and doorSays(cursor) == goal then return result(true, "done") end
-	return result(false, "unchanged")
+	return result(done, done and "done" or "unchanged")
 end
 
 -- One aimed shot at the enemy on a tile. @a target is a tile or an enemy of battle.enemies(); aim = how many extra

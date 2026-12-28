@@ -6759,10 +6759,18 @@ void OfferItem(int const pocket)
 	if (gpSMCurrentMerc->inv[pocket].usItem == NOTHING) return;
 	if (ShouldSoldierDisplayHatchOnItem(gpSMCurrentMerc->ubProfile, static_cast<INT16>(pocket))) return;
 
-	// The legacy left click on a merc's slot copies one unit into the cursor and offers it to the dealer.
-	OBJECTTYPE obj;
-	GetObjFrom(&gpSMCurrentMerc->inv[pocket], 0, &obj);
-	OfferObjectToDealer(&obj, gpSMCurrentMerc->ubProfile, static_cast<INT8>(pocket));
+	// The legacy left click on a merc's slot takes one unit and offers it to the dealer.
+	OBJECTTYPE& slot = gpSMCurrentMerc->inv[pocket];
+	OBJECTTYPE const before = slot;
+	OBJECTTYPE obj{};
+	GetObjFrom(&slot, 0, &obj);
+	// An offered item that knows its pocket is copied back into it, so a pocket that still holds more of the stack
+	// must not be remembered: the copy would replace the rest. Such an item returns to any free place instead.
+	INT8 const owner_slot = slot.ubNumberOfObjects > 0 ? -1 : static_cast<INT8>(pocket);
+	if (!OfferObjectToDealer(&obj, gpSMCurrentMerc->ubProfile, owner_slot))
+	{
+		slot = before; // no room in the offer area: the merc keeps it
+	}
 	gubSkiDirtyLevel = SKI_DIRTY_LEVEL2;
 
 	g_detail_source = Inventory;
