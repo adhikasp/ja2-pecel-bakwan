@@ -74,6 +74,7 @@ ja2.expect(pb.sector == "B9", "the encounter is in B9 (" .. tostring(pb.sector) 
 ja2.expect(tonumber(pb.enemyCount) == 3, "three enemies are known in B9 (" .. tostring(pb.enemyCount) .. ")")
 ja2.expect(pb.canRetreat, "the squad can retreat")
 ja2.expect(worldmap.vm().pb_open, "the native pre-battle panel is up")
+ja2.expect(worldmap.blocker() == "battle", "the panel is what holds the clock (" .. tostring(worldmap.blocker()) .. ")")
 ja2.expect(worldmap.vm().pb_sector:find("B9") ~= nil, "the panel names B9 (" .. worldmap.vm().pb_sector .. ")")
 shots.take("world_map_encounter.png")
 

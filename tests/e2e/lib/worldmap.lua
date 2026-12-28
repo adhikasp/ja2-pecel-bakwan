@@ -181,6 +181,10 @@ function worldmap.blocker()
 	if s.messageBox then return "message_box", { text = s.messageBoxText } end
 	if s.screen ~= "MAP_SCREEN" then return "screen", { text = s.screen } end
 	local vm = worldmap.vm()
+	-- The same panel stands there for a battle that is already being fought in a sector.
+	if vm.pb_open then
+		return "battle", { sector = vm.pb_sector, text = tostring(vm.pb_title) .. " in " .. tostring(vm.pb_sector) }
+	end
 	if vm.modal == "contract" and not vm.modal_esc then
 		return "contract_offer", { text = (vm.modal_title .. " " .. (vm.modal_lead or "")):gsub("%s+$", "") }
 	end
@@ -440,10 +444,14 @@ end
 -- Pass one item on the map, as a player does it by hand: out of slot @a slot of merc @a from into slot @a toSlot of
 -- merc @a to, both in one sector (slots as the keys of ja2.inventory(name).pockets). A magazine passed onto its gun
 -- is loaded, an attachment is fixed onto the item in @a toSlot. What was there, or the part of a stack that found no
--- room, comes to the cursor and goes back into @a slot (or a free pocket of @a from).
+-- room, comes to the cursor and goes back into @a slot (or a free pocket of @a from). Two stacks change places whole.
 -- Returns the item's name and how many went over, or nil and the reason (the pocket is too small, @a slot was
 -- empty, or what lies in @a toSlot does not go into @a slot), and then the item is back with @a from. The cursor is empty afterwards; if not, the reason says so.
 function worldmap.passItem(from, slot, to, toSlot)
+	-- Checked before anything is picked up: a wrong call must not leave the item on the cursor.
+	if type(slot) ~= "number" or type(toSlot) ~= "number" then
+		error("worldmap.passItem(from, slot, to, toSlot) needs both slots as numbers", 2)
+	end
 	local id = "map.inv.slot[%d]"
 	local item = ja2.inventory(from).pockets[slot]
 	if not item then return nil, "nothing in slot " .. slot end
@@ -478,12 +486,21 @@ function worldmap.passItem(from, slot, to, toSlot)
 	if moved <= 0 and after ~= before then moved = item.count end -- the same kind of item, swapped
 	local clean = not held
 	if held and held.item ~= item.item and not stow(from, slot, true) then
-		-- What came out for it has no place there: change them back.
-		said = held.name .. " would come out for it, and does not go into slot " .. slot .. " of " .. from
+		local rest = ja2.inventory(from).hand
 		openGear(to)
 		ja2.click{ id = id:format(toSlot) }
 		ja2.waitIdle()
-		moved = 0
+		if rest and rest.item == item.item then
+			-- A click takes one item of a stack. What came out lies in @a slot now, and the rest of the stack
+			-- came to the cursor for it: that went after the first one.
+			local left = ja2.inventory(to).hand
+			moved = item.count - (left and left.count or 0)
+			clean = not left
+		else
+			-- What came out for it has no place there: they are changed back.
+			said = held.name .. " would come out for it, and does not go into slot " .. slot .. " of " .. from
+			moved = 0
+		end
 	end
 	clean = clean or stow(from, slot)
 	ja2.key("return")
@@ -572,8 +589,15 @@ function worldmap.open()
 	return false, ja2.state().screen
 end
 
--- Go from the map to the tactical screen, to the sector merc @a name stands in. Returns true, or false and the screen.
+-- Go from the map to the tactical screen, to the sector merc @a name stands in. When a battle waits for an answer or is
+-- being fought, the panel is all there is to click: this goes into that battle. Returns true, or false and the screen.
 function worldmap.enter(name)
+	if ja2.state().screen == "MAP_SCREEN" and worldmap.vm().pb_open then
+		if not ja2.exists{ id = "map.pb.enter" } then return false, "this battle cannot be entered" end
+		ja2.click{ id = "map.pb.enter" }
+		pcall(ja2.waitUntil, function() return ja2.state().screen ~= "MAP_SCREEN" end, 20000)
+		return ja2.state().screen == "GAME_SCREEN", ja2.state().screen
+	end
 	worldmap.open()
 	worldmap.closeStore()
 	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }

@@ -16,8 +16,8 @@ campaign.assertDataSource()
 map.plot("Barry", "B13")
 map.waitFor(function() return map.vm().pb_open end, 60000, "the Drassen pre-battle panel")
 ja2.expect(map.vm().pb_sector:find("B13"), "the encounter is at Drassen airport")
-ja2.click{ id = "map.pb.enter" }
-ja2.waitScreen("GAME_SCREEN")
+local entered, where = map.enter("Barry")
+ja2.expect(entered, "entering goes through the panel into the battle (" .. tostring(where) .. ")")
 ja2.step(8)
 
 local overhead = ja2.overhead()
