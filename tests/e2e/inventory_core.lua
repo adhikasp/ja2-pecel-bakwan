@@ -3,6 +3,7 @@
 -- unit-tested in Equipment/InventoryCore_unittest.cc; this drives them on live soldiers.
 package.path = (debug.getinfo(1, "S").source:match("^@(.*[/\\])") or "") .. "?.lua;" .. package.path
 local campaign = require("lib.campaign")
+local battle = require("lib.battle")
 
 campaign.startWithTeam({ "Ivan", "Barry" }, "One Week", true)
 ja2.waitIdle()
@@ -107,3 +108,82 @@ if r.action == "asked" then
 	r = ja2.inventoryOp("answer", { yes = true })
 	ja2.expect(not r.ok or r.action ~= "merge", "a late yes merges nothing")
 end
+
+-- Using the held item on the body: a drink leaves the canteen in the hand, lighter by one sip.
+local function empty(merc)
+	for i = 30, 12, -1 do if inv(merc).pockets[i] == nil and ja2.inventoryOp("plan_slot", { merc = merc, slot = i }).ok then return i end end
+end
+local function put(merc) return click({ merc = merc, slot = empty(merc) }) end
+if inv("Ivan").hand then put("Ivan") end
+r = ja2.inventoryOp("apply", { merc = "Ivan" })
+ja2.expect(not r.ok and r.why ~= "", "an empty hand has nothing to use: " .. tostring(r.why))
+ja2.debug("hand", { merc = "Ivan", item = "CANTEEN", count = 1 })
+local full = inv("Ivan").hand.status
+r = ja2.inventoryOp("apply", { merc = "Ivan" })
+ja2.expect(r.ok and r.action == "apply", "Ivan drinks (" .. tostring(r.action) .. " " .. tostring(r.why) .. ")")
+h = inv("Ivan").hand
+ja2.expect(h and h.item == "CANTEEN", "the canteen stays in the hand")
+ja2.expect(h.status < full, "with less in it: " .. tostring(full) .. " to " .. tostring(h.status))
+-- the same canteen for the merc next to him
+r = ja2.inventoryOp("apply", { merc = "Barry" })
+ja2.expect(r.ok and r.action == "apply", "Barry drinks from it too (" .. tostring(r.why) .. ")")
+ja2.expect(inv("Barry").hand.status < h.status, "and it is lighter again")
+r = put("Ivan")
+ja2.expect(r.ok and r.action == "put", "the canteen goes into a pocket")
+
+-- A camouflage kit is used up to what he still needs; painted all over he needs no more.
+for _ = 1, 4 do
+	if not inv("Ivan").hand then ja2.debug("hand", { merc = "Ivan", item = "CAMOUFLAGEKIT", count = 1 }) end
+	r = ja2.inventoryOp("apply", { merc = "Ivan" })
+	if not r.ok then break end
+end
+ja2.expect(not r.ok and r.why ~= "", "a painted merc is refused: " .. tostring(r.why))
+ja2.expect(inv("Ivan").hand and inv("Ivan").hand.item == "CAMOUFLAGEKIT", "the kit stays in the hand")
+r = ja2.inventoryOp("drop_card", { to = "Barry" })
+ja2.expect(r.ok, "Barry takes the kit: " .. tostring(r.why))
+
+-- What is not for a body is refused and stays in the hand.
+ja2.debug("hand", { merc = "Ivan", item = "CROWBAR", count = 1 })
+r = ja2.inventoryOp("apply", { merc = "Ivan" })
+ja2.expect(not r.ok and r.why ~= "", "a crowbar is of no use on a body: " .. tostring(r.why))
+ja2.expect(inv("Ivan").hand and inv("Ivan").hand.item == "CROWBAR", "the crowbar is still in the hand")
+
+-- Passing by the squad card: the price is paid when something changes hands, and only then. Outside a fight nothing
+-- costs action points, so Barry's pockets are filled first, all but one, and the price is read in a fight.
+local function crowbar(merc)
+	for i = 30, 12, -1 do
+		local p = inv(merc).pockets[i]
+		if p and p.item == "CROWBAR" then return i end
+	end
+end
+local function pass()
+	local giver, taker = inv("Ivan").ap, inv("Barry").ap
+	local o = ja2.inventoryOp("drop_card", { to = "Barry" })
+	return o, giver - inv("Ivan").ap, taker - inv("Barry").ap
+end
+for _ = 1, 30 do
+	if not inv("Ivan").hand then ja2.debug("hand", { merc = "Ivan", item = "CROWBAR", count = 1 }) end
+	r = pass()
+	if not r.ok then break end
+end
+ja2.expect(not r.ok and r.why == "no room", "with full pockets he takes no more: " .. tostring(r.why))
+r = put("Ivan")
+ja2.expect(r.ok, "Ivan keeps that one: " .. tostring(r.why))
+click({ merc = "Barry", slot = crowbar("Barry") })
+r = put("Ivan")
+ja2.expect(r.ok, "and has one of Barry's: " .. tostring(r.why))
+
+-- face to face: turning to each other would cost a point more
+battle.stage{
+	our = { { name = "Barry", grid = 4871, direction = 0 }, { name = "Ivan", grid = 4711, direction = 4 } },
+	enemies = 1, distance = 40,
+}
+local paid, got
+click({ merc = "Ivan", slot = crowbar("Ivan") })
+r, paid, got = pass()
+ja2.expect(r.ok and paid == 2 and got == 2, ("Barry takes one: 2 AP each, got %s %d/%d"):format(tostring(r.why), paid, got))
+click({ merc = "Ivan", slot = crowbar("Ivan") })
+r, paid, got = pass()
+ja2.expect(not r.ok and r.why == "no room", "he has no room for the other: " .. tostring(r.why))
+ja2.expect(paid == 0 and got == 0, ("and nobody pays for it, got %d/%d"):format(paid, got))
+ja2.expect(inv("Ivan").hand and inv("Ivan").hand.item == "CROWBAR", "the crowbar is still in the hand")

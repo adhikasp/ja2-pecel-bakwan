@@ -21,6 +21,7 @@ const char* Describe(InvWhy const why)
 		case InvWhy::MoneyShort:      return "not enough money in the pile";
 		case InvWhy::MoneyCap:        return "a pocket holds no more than that";
 		case InvWhy::OutOfReach:      return "too far away";
+		case InvWhy::NotUsable: return "it is of no use on this merc";
 		case InvWhy::DoesNotFit:      return "it does not fit there";
 	}
 	return "";
@@ -132,11 +133,13 @@ ActivateKind InventoryCore::PlanActivate(uint16_t const item, int const count, i
 	return ActivateKind::Describe;
 }
 
-InvWhy InventoryCore::PlanApply(HeldStack const& hand, InvParty const& target) const
+InvWhy InventoryCore::PlanApply(HeldStack const& hand, InvParty const& target, bool const usable) const
 {
 	if (hand.Empty()) return InvWhy::HandEmpty;
+	if (!usable) return InvWhy::NotUsable;
+	if (!target.inReach) return InvWhy::OutOfReach;
 	if (!target.conscious) return InvWhy::Unconscious;
-	return InvWhy::None;
+	return target.canPay ? InvWhy::None : InvWhy::NoAPTarget;
 }
 
 SheetAttachVerdict InventoryCore::PlanSheetAttach(SheetAttachRequest const& r) const

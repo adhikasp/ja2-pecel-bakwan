@@ -121,6 +121,7 @@ sol::table InventoryState(sol::state& L, std::string const& mercName)
 		ItemModel const* const m = GCM->getItem(hand.item, ItemSystem::nothrow);
 		h["name"]     = m ? m->getName().to_std_string() : std::string();
 		h["count"]    = hand.count;
+		h["status"] = gpItemPointer->bStatus[0];
 		h["from"]     = MercName(hand.from.merc);
 		h["fromSlot"] = hand.fromSlot;
 		t["hand"]     = h;
@@ -228,6 +229,13 @@ sol::table InventoryOp(sol::state& L, std::string const& op, sol::optional<sol::
 	if (op == "drop_card")
 	{
 		return OutcomeTable(L, DropOnCard(FindMerc(text("to"))));
+	}
+	if (op == "apply")
+	{
+		NeedPockets(op);
+		SOLDIERTYPE* const s = FindMerc(text("merc"));
+		ShowPanelFor(s);
+		return OutcomeTable(L, InventoryApplyHeld(s));
 	}
 	if (op == "plan_slot")
 	{

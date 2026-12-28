@@ -258,10 +258,18 @@ TEST(InventoryCore, ApplyNeedsAHandAndAConsciousMerc)
 {
 	InventoryCore c(Rules());
 	HeldStack hand;
-	EXPECT_EQ(c.PlanApply(hand, Merc(1)), InvWhy::HandEmpty);
+	EXPECT_EQ(c.PlanApply(hand, Merc(1), true), InvWhy::HandEmpty);
 	hand = (Hold(CANTEEN, Merc(1)));
-	EXPECT_EQ(c.PlanApply(hand, Merc(1, false)), InvWhy::Unconscious);
-	EXPECT_EQ(c.PlanApply(hand, Merc(1)), InvWhy::None);
+	EXPECT_EQ(c.PlanApply(hand, Merc(1, false), true), InvWhy::Unconscious);
+	EXPECT_EQ(c.PlanApply(hand, Merc(1), true), InvWhy::None);
+	EXPECT_EQ(c.PlanApply(hand, Merc(1), false), InvWhy::NotUsable);
+
+	InvParty far = Merc(2);
+	far.inReach = false;
+	EXPECT_EQ(c.PlanApply(hand, far, true), InvWhy::OutOfReach);
+	InvParty spent = Merc(2);
+	spent.canPay = false;
+	EXPECT_EQ(c.PlanApply(hand, spent, true), InvWhy::NoAPTarget);
 }
 
 TEST(InventoryCore, SheetAttachRules)

@@ -19,6 +19,8 @@
 #define REGEN_POINTS_PER_BOOSTER	4
 #define LIFE_GAIN_PER_REGEN_POINT	10
 
+/** The drug in an item (DRUG_TYPE_ADRENALINE and so on), NO_DRUG for anything else. */
+UINT8 GetDrugType(UINT16 usItem);
 BOOLEAN ApplyDrugs( SOLDIERTYPE *pSoldier, OBJECTTYPE *pObject );
 
 void HandleEndTurnDrugAdjustments( SOLDIERTYPE *pSoldier );

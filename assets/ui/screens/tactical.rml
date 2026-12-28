@@ -109,6 +109,8 @@
 				<div class="dot audit-skip p-head"></div><div class="dot audit-skip p-chest"></div><div class="dot audit-skip p-waist"></div><div class="dot audit-skip p-knee"></div>
 				<div class="dot audit-skip p-head2"></div><div class="dot audit-skip p-chest2"></div><div class="dot audit-skip p-hip"></div><div class="dot audit-skip p-face2"></div>
 				<div class="dot audit-skip p-handl"></div><div class="dot audit-skip p-handr"></div>
+				<!-- with an item in the hand the figure takes it: a drink, camouflage, a drug -->
+				<div class="apply" id="tac.inv.apply" data-if="d_apply != ''" data-class-dok="d_apply == 'ok'" data-event-mouseup="body(ev.button)"></div>
 				<div data-for="s : body" data-attr-class="'slot at-' + s.idx" data-attr-id="'tac.inv.slot[' + s.idx + ']'" data-class-dok="s.drop == 'ok'" data-class-dno="s.drop == 'no'" data-attr-title="s.title" data-event-mouseup="slot(s.idx, ev.button)">
 					<div class="item" data-if="!s.empty"><img class="pic" data-attr-src="s.src" data-style-width="s.w + 'px'" data-style-height="s.h + 'px'"/></div>
 					<img class="ghost" data-if="s.empty" data-attr-src="'icon-' + s.ghost"/>

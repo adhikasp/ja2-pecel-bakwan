@@ -3287,14 +3287,20 @@ BOOLEAN PassHeldItemTo(SOLDIERTYPE* const pSoldier)
 		return FALSE;
 	}
 
-	// Charge AP values...
-	DeductPoints( pSoldier, verdict.apReceiver, 0 );
-	DeductPoints( gpItemPointerSoldier, verdict.apGiver, 0 );
-
 	UINT16 const usItem = gpItemPointer->usItem;
+	UINT8 const ubHeld = gpItemPointer->ubNumberOfObjects;
 
 	// try to auto place object....
-	if ( AutoPlaceObject( pSoldier, gpItemPointer, TRUE ) )
+	BOOLEAN const fPlaced = AutoPlaceObject(pSoldier, gpItemPointer, TRUE);
+
+	// Charge AP values, unless he had no room for any of it
+	if (fPlaced || gpItemPointer->ubNumberOfObjects != ubHeld)
+	{
+		DeductPoints(pSoldier, verdict.apReceiver, 0);
+		DeductPoints(gpItemPointerSoldier, verdict.apGiver, 0);
+	}
+
+	if (fPlaced)
 	{
 		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(pMessageStrings[ MSG_ITEM_PASSED_TO_MERC ], GCM->getItem(usItem)->getShortName(), pSoldier->name) );
 

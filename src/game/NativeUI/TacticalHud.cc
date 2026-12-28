@@ -353,6 +353,7 @@ namespace
 		// detail panel
 		bool detail = false;
 		bool dMute = false;
+		std::string dApply; // over the body: "ok" / "no" for the held item, "" with an empty hand
 		std::string dDoll = "kit-doll", dName, dFull, dFace, dVitHp, dEn, dMo, dMoney, dKeys, dWeight, dCamo, dArmour;
 		int dFw = 0, dFh = 0, dHpw = 0, dLostw = 0, dEnw = 0, dMow = 0, dWeightw = 0, dCamow = 0, dArmourw = 0;
 		bool dHeavy = false;
@@ -473,6 +474,17 @@ namespace
 				if (g_swallowUp) { g_swallowUp = false; return; }
 				if (!a.empty()) InventorySlotClick(gpSMCurrentMerc, std::atoi(a[0].c_str()), Right(a), _KeyDown(CTRL));
 			});
+			// body(mouse button): the held item is used on the merc of the panel (a drink, camouflage, a drug)
+			Command("body",
+					[](Args const& a)
+					{
+						if (g_swallowUp)
+						{
+							g_swallowUp = false;
+							return;
+						}
+						if (InventoryHand().item != NOTHING && !Right(a)) InventoryApplyHeld(gpSMCurrentMerc);
+					});
 			// card_up(slot, mouse button): the hand is let go over a squad card - give, or on his own card drop at his
 			// feet; with the right button and nothing in the hand, the merc's details
 			Command("card_up", [](Args const& a) {
@@ -593,7 +605,13 @@ namespace
 			f.Rows("overlays", overlays);
 			f.Field("detail", detail);
 			f.Field("d_mute", dMute);
-			f.Field("d_doll", dDoll); f.Field("d_name", dName); f.Field("d_full", dFull); f.Field("d_face", dFace); f.Field("d_fw", dFw); f.Field("d_fh", dFh);
+			f.Field("d_doll", dDoll);
+			f.Field("d_apply", dApply);
+			f.Field("d_name", dName);
+			f.Field("d_full", dFull);
+			f.Field("d_face", dFace);
+			f.Field("d_fw", dFw);
+			f.Field("d_fh", dFh);
 			f.Field("d_hp", dVitHp); f.Field("d_en", dEn); f.Field("d_mo", dMo);
 			f.Field("d_hpw", dHpw); f.Field("d_lostw", dLostw); f.Field("d_enw", dEnw); f.Field("d_mow", dMow);
 			f.Field("d_money", dMoney); f.Field("d_keys", dKeys); f.Field("d_weight", dWeight); f.Field("d_camo", dCamo); f.Field("d_armour", dArmour);
@@ -991,6 +1009,7 @@ namespace
 			SOLDIERTYPE const& s = *gpSMCurrentMerc;
 			dName = S(s.name);
 			dDoll = DollArt(s.ubBodyType);
+			dApply = InventoryHand().item == NOTHING ? "" : PlanApplyHeld(&s) == Equipment::InvWhy::None ? "ok" : "no";
 			dMute = (s.uiStatusFlags & SOLDIER_MUTE) != 0;
 			std::string full = s.ubProfile != NO_PROFILE ? S(GetProfile(s.ubProfile).zName) : dName;
 			dFull = full;
@@ -1606,6 +1625,7 @@ namespace
 			case W::NotAttachable: return "not_attachable";
 			case W::DoesNotFit:    return "does_not_fit";
 			case W::HandFull:      return "hand_full";
+			case W::NotUsable: return "not_usable";
 			default:               return "cannot";
 		}
 	}
@@ -1672,6 +1692,16 @@ namespace
 					chip.head = Sub(Str("tac.drag.cannot_put"), item);
 					chip.why = Str(std::string("tac.drag.why.") + WhyKey(d.why));
 				}
+			}
+			else if (hover && hover->GetId() == "tac.inv.apply" && gpSMCurrentMerc)
+			{
+				Equipment::InvWhy const why = PlanApplyHeld(gpSMCurrentMerc);
+				std::string const item = S(GCM->getItem(hand.item)->getName());
+				bool const ok = why == Equipment::InvWhy::None;
+				chip.shown = true;
+				chip.tone = ok ? "ok" : "no";
+				chip.head = Sub(Str(ok ? "tac.drag.apply" : "tac.drag.cannot_apply"), item);
+				if (!ok) chip.why = Str(std::string("tac.drag.why.") + WhyKey(why));
 			}
 			else if (TacticalHudWantsMouse() || NearHud(MousePosition(), std::max(0.01f, DpScale())))
 			{

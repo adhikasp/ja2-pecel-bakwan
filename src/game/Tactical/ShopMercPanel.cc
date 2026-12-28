@@ -1119,56 +1119,8 @@ static void SMInvMoveCamoCallback(MOUSE_REGION* const pRegion, const UINT32 iRea
 
 static void SMInvClickCamoCallback(MOUSE_REGION* pRegion, UINT32 iReason)
 {
-	if (iReason & MSYS_CALLBACK_REASON_POINTER_DWN)
-	{
-		// Apply camo (if we have something in cursor...)
-		// If we do not have an item in hand, start moving it
-		OBJECTTYPE* const obj = gpItemPointer;
-		if (obj == nullptr) return;
-
-		SOLDIERTYPE* const s = gpSMCurrentMerc;
-		if (TacticalInventory().PlanApply(InventoryHand(), InventoryPartyOf(s)) != Equipment::InvWhy::None) return;
-
-		BOOLEAN fGoodAPs;
-		// Try to apply camo....
-		if (ApplyCamo(s, obj, &fGoodAPs))
-		{
-			if (!fGoodAPs) return;
-
-			// Say OK acknowledge....
-			DoMercBattleSound(s, BATTLE_SOUND_COOL1);
-		}
-		else if (ApplyCanteen(s, obj, &fGoodAPs))
-		{
-			if (!fGoodAPs) return;
-		}
-		else if (ApplyElixir(s, obj, &fGoodAPs))
-		{
-			if (!fGoodAPs) return;
-
-			// Say OK acknowledge....
-			DoMercBattleSound(s, BATTLE_SOUND_COOL1);
-		}
-		else if (ApplyDrugs(s, obj))
-		{
-			// Say OK acknowledge....
-			DoMercBattleSound(s, BATTLE_SOUND_COOL1);
-		}
-		else
-		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[CANNOT_DO_INV_STUFF_STR]);
-			return;
-		}
-
-		fInterfacePanelDirty = DIRTYLEVEL2;
-
-		// Check if it's the same now!
-		if (obj->ubNumberOfObjects == 0)
-		{
-			gbCompatibleApplyItem = FALSE;
-			EndItemPointer();
-		}
-	}
+	// a click on the body uses what the cursor holds: camouflage, a drink, a drug
+	if (iReason & MSYS_CALLBACK_REASON_POINTER_DWN && gpItemPointer) InventoryApplyHeld(gpSMCurrentMerc);
 }
 
 
