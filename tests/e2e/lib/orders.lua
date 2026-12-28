@@ -965,14 +965,16 @@ function orders.door(who, grid, want)
 end
 
 -- One aimed shot at the enemy on a tile. @a target is a tile or an enemy of battle.enemies(); aim = how many extra
--- levels of aim to take (0-3, left out: none), min = the lowest chance to hit, in percent, to shoot at.
--- Returns { ok, why, message, chance, aim, ap, hit, before, after, inSight, changes }: `chance`, `aim` and `ap` are what the
--- cursor showed for the shot, the rest is battle.fireAt's result. ok means he shot. why:
---     fired    below_min (nothing was fired)    no_target    no_ap    not_in_fight    message_box
+-- levels of aim to take (0-3, left out: none), min = the lowest chance to hit, in percent, to shoot at, tank = true to
+-- shoot at a tank all the same (bullets do nothing to it, a rocket does).
+-- Returns { ok, why, message, chance, aim, ap, hit, damage, before, after, inSight, changes }: `chance`, `aim` and `ap` are
+-- what the cursor showed for the shot, `damage` the points that floated up over somebody (nil: none), the rest is
+-- battle.fireAt's result. `hit` is nil when he is out of sight afterwards and no number showed. ok means he shot. why:
+--     fired    below_min (nothing was fired)    no_target    tank    no_ap    not_in_fight    message_box
 -- and the cursor's other reasons. A weapon that cannot aim that far, or a merc without the AP for it, shoots at the
 -- highest level there is; `aim` tells which.
 function orders.aimedShot(who, target, opts)
-	opts = options(opts, { aim = true, min = true })
+	opts = options(opts, { aim = true, min = true, tank = true })
 	local aim, min = opts.aim or 0, opts.min or 0
 	if type(aim) ~= "number" or aim < 0 or aim ~= math.floor(aim) then error("orders.aimedShot: aim is a whole number from 0", 2) end
 	if type(min) ~= "number" or min < 0 or min > 100 then error("orders.aimedShot: min is a chance in percent", 2) end
@@ -991,6 +993,7 @@ function orders.aimedShot(who, target, opts)
 	if not battle.tactical().inCombat then return result(false, "not_in_fight") end
 	local enemy = battle.byGrid(grid)
 	if not enemy then return result(false, "no_target") end
+	if enemy.tank and not opts.tank then return result(false, "tank", "a tank: bullets do nothing to it") end
 
 	-- The cursor takes a moment to work the chance out.
 	local function read()
@@ -1005,12 +1008,19 @@ function orders.aimedShot(who, target, opts)
 	end
 	-- The game keeps the aim while the pointer stays on a target, and drops it when the pointer leaves.
 	local function lowerAim()
-		local px, py = ja2.gridPos(m.gridNo)
+		-- The shooter himself may be off the screen when the target is far away.
+		local seen, px, py = pcall(ja2.gridPos, m.gridNo)
+		if not seen then
+			_, px, py = pcall(ja2.gridPos, grid)
+			if type(px) ~= "number" then return end
+			px = px > 640 and px - 200 or px + 200
+		end
 		ja2.move(px, py)
 		ja2.wait(400)
 	end
 	lowerAim()
-	local cursor, x, y = aimAt(grid, { -20, -30, -10, -40, 0 }, function(c)
+	-- Low points as well, for somebody who lies down.
+	local cursor, x, y = aimAt(grid, { -20, -30, -10, -40, -4, 0 }, function(c)
 		return c.mode == "target" and (c.shape == "fire" or c.shape == "burst" or c.why == "no_ap" or c.why == "out_of_reach")
 	end)
 	-- A weapon left on burst takes no aim: back to single shots first.
@@ -1058,14 +1068,17 @@ function orders.aimedShot(who, target, opts)
 	local was = battle.condition(enemy)
 	ja2.click{ x = x, y = y }
 	ja2.step(4)
-	battle.waitShot()
+	local points = 0
+	for _, n in ipairs(battle.watchShot()) do points = points + n end
+	if points > 0 then shot.damage = points end
 	local now = battle.condition(battle.byGrid(grid))
 	shot.before, shot.after = was, now
 	if type(was) == "number" then
 		shot.after = now or 0
 		shot.hit = shot.after < was
 	else
-		shot.hit, shot.inSight = now ~= nil and now ~= was, now ~= nil
+		shot.inSight = now ~= nil
+		if shot.damage or shot.inSight then shot.hit = shot.damage ~= nil or now ~= was end
 	end
 	if battle.card(battle.selected()).ammo == ammo and not shot.hit then return result(false, "not_fired") end
 	return result(true, "fired")

@@ -46,7 +46,7 @@ function squad.look()
 			if far < d then near, d = m.name, far end
 		end
 		out[#out + 1] = ("SEEN %s%s %s, %s, %.0f from %s"):format(place(e.gridNo), e.level > 0 and " ROOF" or "",
-			STANCE[e.stance] or tostring(e.stance), tostring(battle.condition(e)), d, near or "nobody")
+			e.tank and "TANK (bullets do nothing)" or STANCE[e.stance] or tostring(e.stance), tostring(battle.condition(e)), d, near or "nobody")
 	end
 	for _, r in ipairs(battle.remembered() or {}) do
 		out[#out + 1] = ("last %s %s%s, %s turns ago"):format(tostring(r.how), place(r.gridNo), r.level > 0 and " ROOF" or "", tostring(r.turnsAgo))
@@ -55,12 +55,14 @@ function squad.look()
 end
 
 -- The enemies in sight with the chance merc @a who has on each at aim level @a aim, best first: { enemy, chance, ap }.
--- @a most = how many of the nearest to try (5). Nothing is fired, except at a certain hit: then the second result is
+-- @a most = how many of the nearest to try (5); a tank is left out. Nothing is fired, except at a certain hit: then the second result is
 -- that shot. The third is why the last enemy tried is not on the list (orders.aimedShot's `why`).
 function squad.odds(who, aim, most)
 	local m = battle.merc(who)
 	local list = {}
-	for _, e in ipairs(battle.enemies()) do list[#list + 1] = e end
+	for _, e in ipairs(battle.enemies()) do
+		if not e.tank then list[#list + 1] = e end
+	end
 	table.sort(list, function(a, b) return battle.distance(m.gridNo, a.gridNo) < battle.distance(m.gridNo, b.gridNo) end)
 	local out, why = {}, "no_target"
 	for n = 1, math.min(most or 5, #list) do
@@ -72,6 +74,12 @@ function squad.odds(who, aim, most)
 	end
 	table.sort(out, function(a, b) return a.chance > b.chance end)
 	return out, nil, why
+end
+
+-- What came of a shot of orders.aimedShot, in words.
+function squad.shotSays(r)
+	if r.hit then return "HIT" .. (r.damage and " -" .. r.damage or "") .. (r.inSight == false and ", target gone" or "") end
+	return r.hit == nil and "target gone" or "miss"
 end
 
 -- Shoot with merc @a who at the best target in sight for as long as the odds are at least @a min percent (35).
@@ -96,7 +104,7 @@ function squad.shoot(who, opts)
 		end
 		if not r.ok then why = r.why break end
 		fired = fired + 1
-		log[#log + 1] = ("%s%s %d%% %s%s"):format(m.name, best[1] and " at " .. place(best[1].enemy.gridNo) or "", r.chance, r.hit and "HIT" or r.inSight and "miss" or "target gone",
+		log[#log + 1] = ("%s%s %d%% %s%s"):format(m.name, best[1] and " at " .. place(best[1].enemy.gridNo) or "", r.chance, squad.shotSays(r),
 			r.message and " | " .. r.message:gsub("\n", " / ") or "")
 		if ja2.state().messageBox or not battle.tactical().inCombat then why = "stopped" break end
 	end
@@ -182,7 +190,7 @@ function squad.finish(grid, opts)
 			local enemy = battle.byGrid(grid)
 			if not enemy then return log, "gone" end
 			local r = orders.aimedShot(name, enemy, { aim = opts.aim or 0, min = opts.min or 35 })
-			log[#log + 1] = ("%s %s%s"):format(name, r.ok and (r.hit and "HIT" or "shot") or r.why, r.chance and " " .. r.chance .. "%" or "")
+			log[#log + 1] = ("%s %s%s"):format(name, r.ok and squad.shotSays(r) or r.why, r.chance and " " .. r.chance .. "%" or "")
 			fired = fired or r.ok
 		end
 	until not fired
@@ -235,7 +243,7 @@ function squad.hunt(opts)
 	end
 	local function live()
 		for _, e in ipairs(battle.enemies()) do
-			if battle.condition(e) ~= "DYING" then return true end
+			if battle.condition(e) ~= "DYING" and not e.tank then return true end
 		end
 		return false
 	end
@@ -275,9 +283,9 @@ function squad.hunt(opts)
 		else
 			for _ = 1, 12 do
 				ja2.wait(1000)
-				if battle.tactical().inCombat or #battle.enemies() > 0 then break end
+				if battle.tactical().inCombat or live() then break end
 			end
-			if not battle.tactical().inCombat and #battle.enemies() == 0 then
+			if not battle.tactical().inCombat and not live() then
 				calm = calm + 1
 				if calm >= (opts.quiet or 3) then return "quiet", log end
 			end
