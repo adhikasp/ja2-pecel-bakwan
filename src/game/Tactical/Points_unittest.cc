@@ -60,3 +60,17 @@ TEST_F(DeductPointsTest, CostsNothingInRealTime)
 	gTacticalStatus.uiFlags &= ~INCOMBAT;
 	EXPECT_EQ(Left(20, 8), 20);
 }
+
+TEST_F(DeductPointsTest, DebtRefusesOnlyInCombat)
+{
+	SOLDIERTYPE soldier{};
+	soldier.bActionPoints = -23;
+	EXPECT_FALSE(EnoughPoints(&soldier, 0, 0, FALSE));
+
+	// The fight is over, he must be able to walk.
+	gTacticalStatus.uiFlags &= ~INCOMBAT;
+	EXPECT_TRUE(EnoughPoints(&soldier, 4, 0, FALSE));
+
+	soldier.bCollapsed = TRUE;
+	EXPECT_FALSE(EnoughPoints(&soldier, 4, 0, FALSE));
+}

@@ -157,6 +157,8 @@ void ApplyStats(SOLDIERTYPE& s, sol::table const& t)
 	if (AsInt(bleedingObj, bleeding)) s.bBleeding = INT8(std::clamp<int>(bleeding, 0, s.bLifeMax - s.bLife));
 	s.bBreathMax = 100;
 	s.bBreath    = 100;
+	// Below 0 is a debt, as suppression leaves one. A fight that starts refreshes the APs, so this is for quiet scenes.
+	seti("ap", s.bActionPoints, -100, 100);
 }
 
 // --- The equipment schema ---------------------------------------------------

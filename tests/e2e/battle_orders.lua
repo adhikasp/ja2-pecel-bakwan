@@ -90,6 +90,15 @@ expect("into a wall", orders.move("Ivan", 4874), false, "no_path")
 local ok, err = pcall(orders.move, "Ivan", 4711, { gate = "run" })
 ja2.expect(not ok and tostring(err):find("gate", 1, true) ~= nil, "a misspelled option is an error: " .. tostring(err))
 
+-- A debt of action points that a fight left behind does not hold anybody, and is not carried into the next fight.
+battle.stage{
+	our = { { name = "Barry", grid = 4871, stats = { ap = -23 } }, { name = "Ivan", grid = 4711 } },
+	enemies = 0, start = false,
+}
+ja2.expect(battle.merc("Barry").ap == -23 and not battle.tactical().inCombat, "Barry owes APs in a quiet sector")
+expect("a walk with a debt", orders.move("Barry", 5031), true, "arrived")
+expect("and back", orders.move("Barry", 4871, { gait = "run" }), true, "arrived")
+
 -- 5. Picking things up: one of three, then the rest.
 for _, item in ipairs({ 71, 72, 1 }) do ja2.debug("item", 4872, item) end
 ja2.step(4)
