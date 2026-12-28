@@ -106,17 +106,11 @@ shots.take("world_map_repair.png")
 worldmap.assign("Barry", "On Duty", "Squad 1")
 
 -- 5. Train: Ivan practises an attribute he can still raise.
-worldmap.assign("Ivan", "Train", "Practice")
-ja2.waitUntil(function() return #worldmap.vm().menus >= 3 end, 5000, "the attribute menu")
-vm = worldmap.vm()
-local pick
-for _, m in ipairs(vm.mlines) do
-	if m.box == #vm.menus - 1 and m.text ~= "Cancel" and not m.cls:find("shaded") then pick = m break end
-end
-ja2.expect(pick, "Ivan can practise an attribute")
-ja2.click(id("map.popup[" .. math.tointeger(pick.box) .. "].line[" .. math.tointeger(pick.line) .. "]"))
-ja2.waitIdle()
-ja2.expect(worldmap.merc("Ivan").assignmentName == "Practice", "Ivan practises (" .. tostring(pick.text) .. ")")
+local _, said, stats = worldmap.assign("Ivan", "Train", "Practice")
+local pick = stats and stats[1]
+ja2.expect(pick, "Ivan can practise an attribute (" .. tostring(said) .. ")")
+ja2.expect(worldmap.assign("Ivan", "Train", "Practice", pick), "Ivan takes up practising")
+ja2.expect(worldmap.merc("Ivan").assignmentName == "Practice", "Ivan practises (" .. pick .. ")")
 ja2.expect(worldmap.merc("Ivan").trainStat ~= 0, "the training stat is set (" .. tostring(worldmap.merc("Ivan").trainStat) .. ")")
 shots.take("world_map_train.png")
 worldmap.assign("Ivan", "On Duty", "Squad 2")

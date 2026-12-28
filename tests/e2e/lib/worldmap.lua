@@ -100,7 +100,8 @@ end
 -- ("Doctor"; "Train", "Militia"; "Repair", "Items"; ...); "Squad 2" alone finds its own way through "On Duty". Returns
 -- true and the assignment the merc has now, or false and the text of the box that came up instead (a refusal, or a price
 -- to agree to: still open). With a line that cannot be chosen (a healthy merc as Patient) or a level left out, it closes
--- the menus and returns false with "not available: Patient" or "choose one: Items, ...".
+-- the menus and returns false with "not available: Patient" or "choose one: Items, ..."; the
+-- lines to choose from are then the third result, as a list.
 function worldmap.assign(name, ...)
 	worldmap.closeMenus()
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].assignment" }
@@ -118,10 +119,10 @@ function worldmap.assign(name, ...)
 	local lines, choices = worldmap.vm().mlines, {}
 	if #lines == 0 then return true, worldmap.merc(name).assignmentName end
 	for _, l in ipairs(lines) do
-		if not before[l.box] and l.text ~= "Cancel" then choices[#choices + 1] = l.text end
+		if not before[l.box] and l.text ~= "Cancel" and not l.cls:find("shaded") then choices[#choices + 1] = l.text end
 	end
 	worldmap.closeMenus()
-	if #choices > 0 then return false, "choose one: " .. table.concat(choices, ", ") end
+	if #choices > 0 then return false, "choose one: " .. table.concat(choices, ", "), choices end
 	return false, "not available: " .. table.concat(path, ", ")
 end
 
