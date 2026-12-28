@@ -348,9 +348,10 @@ end
 
 -- The others come after the one who went ahead, in his footsteps: @a names in a file along @a trail, the first of them
 -- opts.gap tiles (3) behind its end and each of the others as much behind the one before him. Who is farthest along the
--- trail or nearest to it goes first. They go in short hops, so that nobody leaves the tiles that were looked at. Each must
--- stand near the trail. One who is in another's way does not end it: they try again as long as anybody gets on.
--- Returns what squad.march does.
+-- trail or nearest to it goes first. They go in short hops, so that nobody leaves the tiles that were looked at. One who
+-- stands more than opts.near tiles (2) from the trail would cross ground that nobody has looked at: then nobody goes,
+-- and it returns "off_trail", the places and the name. One who is in another's way does not end it: they try again as
+-- long as anybody gets on. Returns what squad.march does otherwise.
 function squad.follow(names, trail, opts)
 	local gap = opts and opts.gap or 3
 	-- Where each stands: k = the nearest tile of the trail, off = how far he is from it.
@@ -376,6 +377,9 @@ function squad.follow(names, trail, opts)
 		return list, mark
 	end
 	local why, places, who, last = "arrived", {}, nil, nil
+	for _, e in ipairs((file())) do
+		if e.off > (opts and opts.near or 2) then return "off_trail", places, e.name end
+	end
 	while true do
 		local list, mark = file()
 		if why == "stopped" and mark == last then return why, places, who end

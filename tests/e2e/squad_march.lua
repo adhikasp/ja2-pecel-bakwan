@@ -42,6 +42,13 @@ why = squad.follow({ "Ivan" }, trail, { gap = 2 })
 ja2.expect(why == "arrived" and battle.merc("Ivan").gridNo == trail[#trail - 2],
 	("Ivan is two tiles behind: %s, at %d"):format(why, battle.merc("Ivan").gridNo))
 
+-- Who stands away from the trail would walk over ground that nobody has looked at, so he stays where he is.
+local far = trail[1] + 4 * 160
+put("Ivan", far)
+local off, _, who = squad.follow({ "Ivan" }, trail, { gap = 2 })
+ja2.expect(off == "off_trail" and who == "Ivan" and battle.merc("Ivan").gridNo == far,
+	("Ivan stays: %s, %s, at %d"):format(off, tostring(who), battle.merc("Ivan").gridNo))
+
 -- 2. Two mines beside each other on the way. The metal detector finds one at a time, and Barry goes round both.
 put("Ivan", 4711)
 put("Barry", 4551)
