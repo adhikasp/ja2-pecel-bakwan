@@ -336,6 +336,7 @@ raises one.
 | `squad.stance(stance, names)` | The stance for everybody or for `names`. Returns the lines of those who did not take it, and whether all did. |
 | `squad.march({{name, x, y, gait = ...}, ...}, {secs})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it. Returns `arrived`, `stopped`, `contact` or `time`, and who is where. |
 | `squad.waitUntil(hour, minute)` | Outside a fight: let the clock run. Returns `time`, or `contact` when an enemy, a fight or a box comes up. |
+| `squad.leave(side, {squads})` | Outside a fight: every squad here leaves by the `north`, `east`, `south` or `west` edge, where they must stand already. Nobody goes unless everybody can. Returns `left` with `to` and `minutes`, or `not_all`, `no_exit`, `nobody_ready`, `contact`, `combat`, `message_box`. |
 
 ### Trading
 

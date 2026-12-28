@@ -242,6 +242,98 @@ function squad.waitUntil(hour, minute)
 	return contact() and "contact" or "time"
 end
 
+-- The squads that stand in this sector, as the numbers on their tabs.
+local function squadsHere()
+	local list, seen = {}, {}
+	for _, m in ipairs(battle.mercs()) do
+		local n = tonumber(tostring(m.assignmentName):match("^Squad (%d+)$"))
+		if n and not seen[n] then
+			seen[n], list[#list + 1] = true, n
+		end
+	end
+	table.sort(list)
+	return list
+end
+
+-- Bring up squad @a n and open its menu for leaving by the edge @a side. Returns the menu, or nil and why not.
+local function exitMenu(n, side)
+	local view = ja2.tactical.pointer().viewport
+	local spot = ({
+		north = { x = view.w // 2, y = 0 },
+		south = { x = view.w // 2, y = view.h - 1 },
+		west = { x = 0, y = view.h // 2 },
+		east = { x = view.w - 1, y = view.h // 2 },
+	})[side]
+	local why, message = "nobody_ready", nil
+	-- The arrow shows only where the map ends, and only for a selected merc who is close to it: try each of them.
+	for _, m in ipairs(battle.mercs()) do
+		if m.assignmentName == "Squad " .. n and m.life >= DYING and battle.select(m.name) then
+			ja2.hover{ x = view.w // 2, y = view.h // 2 }
+			ja2.camera{ grid = m.gridNo, instant = true }
+			ja2.wait(300)
+			ja2.hover(spot)
+			ja2.wait(1500) -- the view scrolls on to the end of the map
+			local c = ja2.cursor()
+			if c.shape == "exit" then
+				for _ = 1, 2 do
+					ja2.click(spot)
+					ja2.wait(1000)
+					local p = ja2.popup()
+					if p.exit then return p.exit end
+				end
+			end
+			why, message = "no_exit", c.why
+		end
+	end
+	return nil, why, message
+end
+
+-- Outside a fight: every squad here leaves the sector by the edge @a side ("north", "east", "south" or "west"). They
+-- must stand at that edge already (squad.march). Nobody goes unless everybody can: a squad that is split over two
+-- sectors is hard to bring together again, above all when one of them is hostile. opts.squads = the numbers of the
+-- squads that go, when others are to stay behind.
+-- Returns { ok, why, to, minutes, squad }: left, nobody_ready, no_exit (the edge gives no way out from there),
+-- not_all (somebody of squad number `squad` is too far from the edge), combat, message_box or wrong_screen.
+function squad.leave(side, opts)
+	if not ({ north = true, east = true, south = true, west = true })[side] then
+		error("squad.leave: north, east, south or west", 2)
+	end
+	local s = ja2.state()
+	if s.screen ~= "GAME_SCREEN" then return { ok = false, why = "wrong_screen" } end
+	if s.messageBox then return { ok = false, why = "message_box", message = s.messageBoxText } end
+	if s.tactical.inCombat then return { ok = false, why = "combat" } end
+	local list, out = opts and opts.squads or squadsHere(), nil
+	if #list == 0 then return { ok = false, why = "nobody_ready" } end
+	-- First only ask, for all of them, then go.
+	for _, go in ipairs{ false, true } do
+		for _, n in ipairs(list) do
+			local menu, why, message = exitMenu(n, side)
+			if not menu then return { ok = false, why = why, squad = n, message = message } end
+			if menu.allOff then
+				ja2.popupOp("exit", { action = "cancel" })
+				ja2.waitIdle()
+				return { ok = false, why = "not_all", squad = n, to = menu.to, message = menu.allWhy }
+			end
+			out = { ok = true, why = "left", to = menu.to, minutes = menu.minutes }
+			if go then
+				ja2.popupOp("exit", { action = "all" })
+				ja2.step(2)
+				ja2.popupOp("exit", { action = "go" })
+				ja2.wait(3000)
+				ja2.waitIdle()
+			else
+				ja2.popupOp("exit", { action = "cancel" })
+				ja2.waitIdle()
+			end
+			if contact() and not (go and n == list[#list]) then
+				return { ok = false, why = ja2.state().messageBox and "message_box" or "contact", squad = n,
+					message = ja2.state().messageBoxText }
+			end
+		end
+	end
+	return out
+end
+
 -- Shoot at the enemy on tile @a grid with one merc after the other (opts.who, a list of names; all of them), one shot
 -- each per round, until he is gone from there or nobody has a shot of opts.min percent (35) left. opts.aim = levels (0).
 -- Returns the log lines and why it ended: gone, no_shot, stopped.
