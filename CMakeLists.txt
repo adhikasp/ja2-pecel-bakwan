@@ -650,6 +650,7 @@ if (WITH_UNITTESTS)
             "battle_campaign=tactical,mapscreen,campaign"
             "battle_cursor=tactical"
             "battle_drag=tactical,equipment"
+            "battle_first_aid=tactical,automation"
             "battle_loadout_arc=tactical,equipment"
             "battle_los=tactical"
             "battle_militia=tactical"
