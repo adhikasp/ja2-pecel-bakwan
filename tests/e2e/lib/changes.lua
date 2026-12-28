@@ -57,13 +57,14 @@ function changes.snapshot()
 end
 
 -- The lines of @a after that came after the ones in @a before. The log drops its oldest lines when it is
--- full, so this looks for the longest end of the old one that the new one starts with.
+-- full, so this looks for the longest end of the old one that the new one starts with. It drops them by the
+-- printed line, so the first message may have lost its beginning.
 function changes.newMessages(before, after)
 	for drop = 0, #before do
 		local n, same = #before - drop, #before - drop <= #after
 		for i = n, 1, -1 do
 			if not same then break end
-			same = before[drop + i] == after[i]
+			same = before[drop + i] == after[i] or (i == 1 and after[1] ~= "" and before[drop + 1]:sub(-#after[1]) == after[1])
 		end
 		if same then
 			local out = {}

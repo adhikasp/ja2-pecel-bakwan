@@ -27,6 +27,7 @@ for the full API.
 | `automation_args.lua` | Unknown names in locators and options are errors that say what is known (#460) |
 | `battle_player_view.lua` | A fight as the player knows it: `ja2.playerView()` (#458), what `battle.endTurn` reports - an interrupt, an enemy in view, a wounded merc (#457) - and aimed shots with a lowest chance (#456); runs at 1920x1080 |
 | `battle_orders.lua` | Move, bandage, automatic first aid, loot and talk through `lib/orders.lua`, each with its refusals (#456), and wounds and medical kits in `ja2.state()` (#459); runs at 1920x1080 |
+| `ground_text.lua` | The tactical ground as text: size, edge, doors and unseen rooms of `ja2.ground()`, and the screen in words from `lib/screen.lua` in tactical and on the map |
 | `map_screen_tour.lua` | Map screen: pause, inventory, options, laptop |
 | `video_switch.lua` | Runtime video changes (`ja2.setVideo`) through four modes on tactical, map and laptop |
 | `video_options.lua` | The Video options screen: change and apply resolution without a restart |

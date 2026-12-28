@@ -7,6 +7,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/BattleScenario.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/BindingsScenario.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/CampaignScenario.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/GroundScenario.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/InventoryScenario.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/MapScenario.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/CursorScenario.cc
@@ -24,6 +25,7 @@ if (WITH_UNITTESTS)
         ${LOCAL_JA2_SOURCES}
         ${CMAKE_CURRENT_SOURCE_DIR}/Automation_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/CampaignScenario_unittest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/GroundPicture_unittest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/ScrollMotion_unittest.cc
     )
 endif()

@@ -45,20 +45,49 @@ local function said(before)
 	return #out > 0 and table.concat(out, "\n") or nil
 end
 
+-- The place of his card in the squad bar, or nil.
+local function cardOf(name)
+	for i, c in ipairs(ja2.viewModel("tactical").cards) do
+		if c.name == name then return i end
+	end
+	return nil
+end
+
+-- Bring up the squad he is in, by its tab: the bar shows one squad at a time, and its cards are counted within
+-- that squad, not within battle.mercs(). Returns the place of his card, or nil.
+local function showSquad(name)
+	local card = cardOf(name)
+	if card then return card end
+	local n = tostring(state(name).assignmentName):match("^Squad (%d+)$")
+	local tab = n and ("tac.squadtab[%s]"):format(n)
+	if not tab or not ja2.exists{ id = tab } then return nil end
+	ja2.click{ id = tab }
+	ja2.waitIdle()
+	return cardOf(name)
+end
+
 -- Make him the selected merc with nothing in the way of the mouse. Returns nil, or why he takes no orders.
 local function take(i, name)
 	local s = ja2.state()
 	if s.messageBox then return "message_box", s.messageBoxText end
 	if s.screen ~= "GAME_SCREEN" then return "wrong_screen", s.screen end
+	if s.tactical.autoBandage then return "first_aid", s.tactical.autoBandage end
 	if s.tactical.inCombat and not s.tactical.ourTurn then return "not_our_turn" end
 	if ja2.popup().kind ~= "none" then return "menu_open", ja2.popup().kind end
 	if state(name).life < 15 then return "unconscious" end
 	if ja2.viewModel("tactical").detail then ja2.key("`") ja2.step(4) end
-	if battle.selected() ~= i then
-		ja2.click{ id = ("tac.squad[%d]"):format(i - 1) }
+	local card = showSquad(name)
+	if not card then
+		-- A doctor, a patient, a trainer: he is in no squad, so he has no portrait to pick.
+		local job = tostring(state(name).assignmentName)
+		if not job:match("^Squad") then return "on_assignment", job end
+		return "cannot_select"
+	end
+	if battle.selected() ~= card then
+		ja2.click{ id = ("tac.squad[%d]"):format(card - 1) }
 		ja2.step(4)
 		ja2.waitIdle()
-		if battle.selected() ~= i then return "cannot_select" end
+		if battle.selected() ~= card then return "cannot_select" end
 	end
 	return nil
 end
@@ -68,13 +97,26 @@ end
 local function aimAt(grid, heights, accept)
 	ja2.camera{ grid = grid, instant = true }
 	ja2.step(6)
-	local x, y = ja2.gridPos(grid)
+	local shown, x, y = pcall(ja2.gridPos, grid)
+	-- The view stops at the edge of the map, so tiles in its corners never come up.
+	if not shown then return nil, { why = "off_screen", shape = "none", mode = "off_screen" } end
 	local cursor
 	for _, dy in ipairs(heights) do
 		ja2.hover{ x = x, y = y + dy }
 		ja2.wait(600)
 		cursor = ja2.cursor()
-		if not cursor.overHud and accept(cursor) then return cursor, x, y + dy end
+		-- Right after somebody else's order the mouse is an hourglass for a while.
+		for _ = 1, 25 do
+			if cursor.mode ~= "busy" and cursor.why ~= "busy" then break end
+			ja2.wait(200)
+			cursor = ja2.cursor()
+		end
+		if not cursor.overHud and accept(cursor) then
+			-- The words can still be those of the tile the mouse has just left: believe them when they stay.
+			ja2.wait(300)
+			cursor = ja2.cursor()
+			if not cursor.overHud and accept(cursor) then return cursor, x, y + dy end
+		end
 	end
 	return nil, cursor
 end
@@ -140,7 +182,7 @@ end
 --     out_of_ap    he goes on next turn: order it again then
 --     no_path      no_ap        he did not set off
 --     interrupted  message_box  combat  stopped  timeout
--- and the reasons he takes no orders at all: not_our_turn, unconscious, menu_open, ...
+-- and the reasons he takes no orders at all: not_our_turn, unconscious, on_assignment (message: which), menu_open, ...
 function orders.move(who, grid, opts)
 	opts = options(opts, { stance = true, gait = true, timeout = true })
 	local stance, gait = opts.stance, opts.gait
@@ -179,6 +221,12 @@ function orders.move(who, grid, opts)
 
 	local function tile(c) return c.tile == grid and (c.mode == "move" or c.mode == "move_confirm") end
 	local cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
+	-- After a shot at a place the crosshair can stay: put the gun down first, a click there would fire it.
+	if not cursor and x and x.mode == "target" and not battle.byGrid(grid) then
+		ja2.key("escape")
+		ja2.wait(400)
+		cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
+	end
 	if cursor and (gait == "run" or gait == "walk") and (cursor.shape == "run") ~= (gait == "run") and cursor.shape ~= "blocked" then
 		if gait == "run" then
 			ja2.tactical.run("move.run")
@@ -272,6 +320,43 @@ local function swapHand(name, slot)
 	return true
 end
 
+-- Take an item out of his pockets into his hand (@a item is an internal name such as "M870"); what he held goes
+-- where it lay. Returns { ok, why, held }; why: ready, have_not, no_room, or what stopped him from being selected.
+function orders.ready(who, item)
+	local i, m = find(who)
+	local function result(ok, why, message)
+		local now = ja2.inventory(m.name).pockets[HAND]
+		return { ok = ok, why = why, message = message, held = now and now.item }
+	end
+	local held = ja2.inventory(m.name).pockets[HAND]
+	if held and held.item == item then return result(true, "ready") end
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	local slot = slotWith(m.name, function(n, it) return n ~= HAND and it.item == item end)
+	if not slot then return result(false, "have_not") end
+	if not swapHand(m.name, slot) then return result(false, "no_room") end
+	ja2.waitIdle()
+	return result(true, "ready")
+end
+
+-- Reload the weapon in his hand with the game's own key (alt+r). Returns { ok, why, before, after, ap } with the
+-- rounds before and after and the action points it took; why: reloaded, unchanged (full, no clip, too few points),
+-- or what stopped him from being selected. The game takes the first clip that fits, so `after` can be a part clip.
+function orders.reload(who)
+	local i, m = find(who)
+	local before = ja2.loadout(m.name).rounds
+	local why, text = take(i, m.name)
+	if why then return { ok = false, why = why, message = text, before = before, after = before, ap = 0 } end
+	ja2.keydown("alt")
+	ja2.key("r")
+	ja2.keyup("alt")
+	ja2.wait(600)
+	ja2.waitIdle()
+	local after = ja2.loadout(m.name).rounds
+	local ok = after ~= before
+	return { ok = ok, why = ok and "reloaded" or "unchanged", before = before, after = after, ap = m.ap - state(m.name).ap }
+end
+
 local function wounds(name)
 	local m = state(name)
 	return { life = m.life, lifeMax = m.lifeMax, bleeding = m.bleeding, bandaged = m.bandaged }
@@ -287,7 +372,7 @@ end
 -- and afterwards takes back what he held.
 -- Returns { ok, why, message, before, after, points, changes }: `before` and `after` are the patient's
 -- { life, lifeMax, bleeding, bandaged }, `points` what the medic's kits lost. ok means the bleeding stopped. why:
---     bandaged     out_of_ap    he goes on next turn: order it again then
+--     bandaged     out_of_ap    he goes on next turn: order it again then (the kit stays in his hand)
 --     no_medkit    no_room      his weapon fits nowhere while he holds the kit
 --     not_hurt     kit_empty    refused (see message)  no_ap  no_path  combat  timeout  stopped
 function orders.bandage(medic, patient, opts)
@@ -310,13 +395,20 @@ function orders.bandage(medic, patient, opts)
 	-- The kit goes into his hand, and what he held into a pocket.
 	local pocket, held = m.medkits[1].slot, ja2.inventory(m.name).pockets[HAND]
 	if pocket ~= HAND then
-		if not swapHand(m.name, pocket) then return result(false, "no_room") end
+		-- A rifle fits only in a large pocket: with the first kit in a small one, the next kit may still do.
+		pocket = nil
+		for _, kit in ipairs(m.medkits) do
+			if swapHand(m.name, kit.slot) then pocket = kit.slot break end
+		end
+		if not pocket then return result(false, "no_room") end
 		ja2.waitIdle()
 		log = lines() -- what the game said about the pockets he tried is not about the first aid
 	end
 	local function finish(ok, why, message)
 		local r = result(ok, why, message)
 		local t = battle.tactical()
+		-- With the bandage half done he keeps the kit out: changing over and back would eat the next turn as well.
+		if why == "out_of_ap" or why == "no_ap" then return r end
 		if pocket ~= HAND and held and state(m.name) and not ja2.state().messageBox and (not t.inCombat or t.ourTurn) then
 			local slot = slotWith(m.name, function(n, item) return n ~= HAND and item.item == held.item end)
 			if slot then swapHand(m.name, slot) end
@@ -324,15 +416,17 @@ function orders.bandage(medic, patient, opts)
 		return r
 	end
 
-	-- The right button turns the mouse into the thing in his hand.
-	local cursor, x, y = aimAt(p.gridNo, { -10, -20, 0, -30 }, function(c)
+	-- The right button turns the mouse into the thing in his hand. The cursor must stand on the patient's own tile:
+	-- where two people overlap, the picture under the mouse may belong to the neighbour, who would get the bandage.
+	local cursor, x, y = aimAt(p.gridNo, { -10, -20, 0, -30, 6 }, function(c)
+		if c.tile ~= p.gridNo then return false end
 		if c.shape ~= "firstaid" then
 			local cx, cy = ja2.mouse()
 			ja2.click({ x = cx, y = cy }, { button = "right" })
 			ja2.wait(600)
 			c = ja2.cursor()
 		end
-		return c.shape == "firstaid"
+		return c.shape == "firstaid" and c.tile == p.gridNo
 	end)
 	if not cursor then return finish(false, x and x.why ~= "" and x.why or "no_cursor") end
 	cursor = ja2.cursor()
@@ -425,7 +519,8 @@ end
 -- ({ "MEDICKIT", "CLIP9_30" } as ja2.inventory() names them, or as the menu shows them), or "none" to only look.
 -- Returns { ok, why, message, items, taken, at, changes }: `items` is what the menu listed, { name, item, count };
 -- `taken` is what he has now and had not before, { ITEM = count }. One item alone is picked up without a menu,
--- as the game does it, so `items` is nil then, and "none" cannot stop it. why:
+-- as the game does it, so `items` is nil then, and "none" cannot stop it. A cupboard that asks how to open it is
+-- opened by hand, which a locked one refuses. why:
 --     taken    looked    nothing_there    not_listed (none of the names is there)    no_room
 --     no_ap    no_path   out_of_ap    combat    message_box    stopped    timeout
 function orders.loot(who, grid, opts)
@@ -459,6 +554,12 @@ function orders.loot(who, grid, opts)
 	ja2.click{ x = x, y = y }
 	ja2.keyup("ctrl")
 	local how = waitFor(m.name, opts.timeout or 120000)
+	if how == "menu" and ja2.popup().kind == "door" then
+		-- A cupboard with a lock asks first how to open it: by hand.
+		ja2.popupOp("menu", { cmd = "open" })
+		ja2.wait(500)
+		how = waitFor(m.name, 15000)
+	end
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	if how ~= "menu" then
 		local r = result(false, how)
@@ -466,6 +567,8 @@ function orders.loot(who, grid, opts)
 		elseif how == "still" then
 			r.why = battle.tactical().inCombat and r.at ~= grid and "out_of_ap" or r.at == grid and "nothing_there" or "stopped"
 		end
+		-- The walk can end beside a crate before he reaches into it: from there one more click does it.
+		if r.why == "stopped" and r.at ~= m.gridNo then return orders.loot(who, grid, opts) end
 		return r
 	end
 
@@ -520,15 +623,18 @@ local function words(name, before)
 end
 
 -- Wait until the other one has finished speaking. Returns whether the conversation goes on, and the last line the
--- menu showed: some greetings are not written to the log.
+-- menu showed: some greetings are not written to the log. Between two lines of one speech there is a short silence,
+-- and closing the menu in it loses the rest and what was to come of it: so wait for a second of quiet.
 local function listen()
 	local line
+	local quiet = 0
 	for _ = 1, 200 do
 		ja2.wait(200)
 		local popup = ja2.popup()
 		if popup.kind ~= "talk" then return false, line end
 		if popup.talk.line ~= "" then line = popup.talk.line end
-		if not popup.talk.speaking then break end
+		quiet = popup.talk.speaking and 0 or quiet + 1
+		if quiet >= 5 then break end
 	end
 	return true, line
 end
@@ -580,19 +686,26 @@ function orders.talk(who, name, approach, opts)
 	local want = opts.give and "give" or "talk"
 	local function putBack() if slot and ja2.inventory().hand then clickSlot(m.name, slot) end end
 	-- Only ever click on the cursor for it: with a weapon's cursor the same click is a shot.
-	-- People walk about, so look again where they are now.
-	local cursor, x, y
-	for _ = 1, 4 do
-		cursor, x, y = aimAt(person.gridNo, { -30, -25, -35, -20, -15, -40 }, function(c) return c.shape == want end)
-		if cursor then break end
+	-- People walk about, so look again where they are now. A merc who happens to turn round by himself at that very
+	-- moment forgets the order without a word: then ask once more.
+	local how
+	for try = 1, 2 do
+		local cursor, x, y
+		for _ = 1, 4 do
+			cursor, x, y = aimAt(person.gridNo, { -30, -25, -35, -20, -15, -40 }, function(c) return c.shape == want end)
+			if cursor then break end
+			person = nearest() or person
+		end
+		if not cursor or cursor.why == "no_ap" or cursor.why == "no_path" then
+			if try == 2 then break end -- `still`, from the first time
+			putBack()
+			return result(false, cursor and cursor.why or x and x.why ~= "" and x.why or "no_cursor")
+		end
+		clickOn(m.name, x, y, want)
+		how = waitFor(m.name, opts.timeout or 120000)
+		if how ~= "still" or battle.tactical().inCombat or (opts.give and not ja2.inventory().hand) then break end
 		person = nearest() or person
 	end
-	if not cursor or cursor.why == "no_ap" or cursor.why == "no_path" then
-		putBack()
-		return result(false, cursor and cursor.why or x and x.why ~= "" and x.why or "no_cursor")
-	end
-	clickOn(m.name, x, y, want)
-	local how = waitFor(m.name, opts.timeout or 120000)
 	if how ~= "menu" or ja2.popup().kind ~= "talk" then
 		if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 		-- Some hand it back or take it without a word.
@@ -618,6 +731,167 @@ function orders.talk(who, name, approach, opts)
 	listen()
 	if ja2.state().messageBox then return result(false, "message_box", ja2.state().messageBoxText) end
 	return result(true, "talked")
+end
+
+-- Shoot at somebody who is not hostile (yet), in real time or in a turn: he stands on tile @a grid, in sight. The
+-- cursor offers to talk to him first; a right click turns that into the attack cursor. Returns { ok, why, message,
+-- target, changes }: `target` is the name the cursor gave him, and ok means that the shot was fired. why:
+--     fired    no_target    not_fired    message_box
+-- and the cursor's other reasons. A shot in real time that hits usually starts the fight.
+function orders.attack(who, grid)
+	if type(grid) ~= "number" then error("orders.attack: the target is a tile", 2) end
+	local i, m = find(who)
+	local before, log = changes.snapshot(), lines()
+	local target
+	local function result(ok, why, message)
+		return { ok = ok, why = why, message = message or said(log), target = target, changes = changes.diff(before) }
+	end
+
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	local function person(c) return c.mode == "talk" or c.mode == "melee" or (c.mode == "target" and c.target ~= "") end
+	local cursor, x, y = aimAt(grid, { -20, -30, -10, -40, 0 }, person)
+	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
+	if cursor.mode == "talk" then
+		ja2.click({ x = x, y = y }, { button = "right" })
+		ja2.wait(700)
+		cursor = ja2.cursor()
+	end
+	local blade = cursor.mode == "melee"
+	if not blade and (cursor.mode ~= "target" or cursor.shape ~= "fire") then
+		return result(false, cursor.why ~= "" and cursor.why or "no_target")
+	end
+	target = cursor.target
+	local ammo = battle.card(battle.selected()).ammo
+	ja2.click{ x = x, y = y }
+	-- In a turn the first click with a blade only takes aim.
+	if blade and battle.tactical().inCombat then
+		ja2.wait(500)
+		if ja2.cursor().aim > 0 then ja2.click{ x = x, y = y } end
+	end
+	ja2.step(4)
+	battle.waitShot()
+	if ja2.state().messageBox then return result(false, "message_box", ja2.state().messageBoxText) end
+	if blade then return result(true, "struck") end
+	local card = battle.card(battle.selected() or 1)
+	if card.name == m.name and card.ammo == ammo then return result(false, "not_fired") end
+	return result(true, "fired")
+end
+
+-- Shoot at a place where nobody is in sight: the spot a shot came from, or where an enemy went down behind cover.
+-- The cursor offers to walk there; a right click turns that into the attack cursor, and in a turn
+-- the chance shows once the first click has taken aim. Returns { ok, why, message, ap, chance, changes }: `ap` and
+-- `chance` (nil in real time) are what the cursor showed. why:
+--     fired    seen (somebody is in sight there: use aimedShot)    no_ap    no_target    not_fired    message_box
+-- and the cursor's other reasons.
+function orders.shootPlace(who, grid)
+	if type(grid) ~= "number" then error("orders.shootPlace: the target is a tile", 2) end
+	local i, m = find(who)
+	local before, log, ap, chance = changes.snapshot(), lines(), 0, nil
+	local function result(ok, why, message)
+		return { ok = ok, why = why, message = message or said(log), ap = ap, chance = chance, changes = changes.diff(before) }
+	end
+
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	if battle.byGrid(grid) then return result(false, "seen") end
+	local cursor, x, y = aimAt(grid, { 0 }, function() return true end)
+	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
+	if cursor.mode ~= "target" then
+		ja2.click({ x = x, y = y }, { button = "right" })
+		ja2.wait(700)
+		cursor = ja2.cursor()
+	end
+	if cursor.mode ~= "target" then return result(false, cursor.why ~= "" and cursor.why or "no_target") end
+	ap = cursor.ap
+	if cursor.why == "no_ap" or (battle.tactical().inCombat and cursor.apLeft < cursor.ap) then
+		ja2.key("escape") -- back to the walking cursor
+		return result(false, "no_ap")
+	end
+	local ammo = battle.card(battle.selected()).ammo
+	ja2.click{ x = x, y = y }
+	-- In a turn the first click only takes aim, and then the cursor does show a chance.
+	if battle.tactical().inCombat then
+		ja2.wait(500)
+		cursor = ja2.cursor()
+		if cursor.mode == "target" and cursor.aim > 0 then
+			chance = cursor.hit
+			ja2.click{ x = x, y = y }
+		end
+	end
+	ja2.step(4)
+	battle.waitShot()
+	if ja2.state().messageBox then return result(false, "message_box", ja2.state().messageBoxText) end
+	if not battle.tactical().inCombat and ja2.cursor().mode == "target" then ja2.key("escape") end
+	local card = battle.card(battle.selected() or 1)
+	if card.name == m.name and card.ammo == ammo then return result(false, "not_fired") end
+	return result(true, "fired")
+end
+
+-- What the cursor over a door says about it: "opened", "closed" or nil.
+local function doorSays(cursor)
+	for _, line in ipairs(cursor.lines or {}) do
+		local word = tostring(line.text):lower()
+		-- A door he has tried and found locked, or knows is trapped, says that instead of "closed".
+		if word:find("^open") then return "opened" end
+		if word:find("^clos") or word:find("^locked") or word:find("^trapped") then return "closed" end
+	end
+	return nil
+end
+
+-- Send a merc to open or shut a door: @a grid is the doorway's tile or the one beside it, @a want "open" or
+-- "close". An open door only answers to the hand cursor, so ctrl is held for as long as the mouse is on it.
+-- He goes to whichever side is the shorter walk. To shut somebody in, shut it from outside and then order him to a
+-- tile inside: out of combat he passes a shut door, and it is shut behind him.
+-- Returns { ok, why, message, door, enemies, changes }; `door` is what the cursor read before. why:
+--     done   already   it was so before
+--     no_door          nothing to use there
+--     menu             the door is locked and its menu is up
+--     no_ap  unchanged  enemy_seen  combat  message_box  timeout
+-- A locked door stays shut when a try at the lock fails: order it again for the menu.
+function orders.door(who, grid, want)
+	if want ~= "open" and want ~= "close" then error("orders.door: open or close", 2) end
+	local i, m = find(who)
+	local before, log = changes.snapshot(), lines()
+	local door
+	local function result(ok, why, message)
+		return { ok = ok, why = why, message = message or said(log), door = door,
+			enemies = battle.enemies(), changes = changes.diff(before) }
+	end
+
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	local goal = want == "open" and "opened" or "closed"
+	local function look()
+		ja2.keydown("ctrl")
+		ja2.wait(200)
+		local cursor, x, y = aimAt(grid, { 0, -10, -20, -30 }, function(c) return doorSays(c) ~= nil end)
+		return cursor, x, y
+	end
+
+	local cursor, x, y = look()
+	if not cursor then
+		ja2.keyup("ctrl")
+		return result(false, "no_door")
+	end
+	door = doorSays(cursor)
+	if door == goal then
+		ja2.keyup("ctrl")
+		return result(true, "already")
+	end
+	local fight = battle.tactical().inCombat
+	ja2.click{ x = x, y = y }
+	if fight then
+		ja2.wait(500)
+		if ja2.cursor().mode == "use" and state(m.name).gridNo == m.gridNo then ja2.click{ x = x, y = y } end
+	end
+	ja2.keyup("ctrl")
+	local stop = waitFor(m.name, 30000)
+	if stop ~= "still" then return result(false, stop) end
+	cursor = look()
+	ja2.keyup("ctrl")
+	if cursor and doorSays(cursor) == goal then return result(true, "done") end
+	return result(false, "unchanged")
 end
 
 -- One aimed shot at the enemy on a tile. @a target is a tile or an enemy of battle.enemies(); aim = how many extra
@@ -667,8 +941,16 @@ function orders.aimedShot(who, target, opts)
 	end
 	lowerAim()
 	local cursor, x, y = aimAt(grid, { -20, -30, -10, -40, 0 }, function(c)
-		return c.mode == "target" and (c.shape == "fire" or c.why == "no_ap" or c.why == "out_of_reach")
+		return c.mode == "target" and (c.shape == "fire" or c.shape == "burst" or c.why == "no_ap" or c.why == "out_of_reach")
 	end)
+	-- A weapon left on burst takes no aim: back to single shots first.
+	for _ = 1, 3 do
+		if not cursor or cursor.shape ~= "burst" then break end
+		ja2.key("b")
+		ja2.wait(700)
+		cursor = ja2.cursor()
+	end
+	if cursor and cursor.shape == "burst" then return result(false, "burst") end
 	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
 	cursor = read()
 	if cursor.why == "no_ap" or cursor.why == "out_of_reach" then return result(false, cursor.why) end
@@ -702,7 +984,7 @@ function orders.aimedShot(who, target, opts)
 		return result(false, cursor.why == "no_ap" and "no_ap" or "below_min")
 	end
 
-	local ammo = battle.card(i).ammo
+	local ammo = battle.card(battle.selected()).ammo
 	local was = battle.condition(enemy)
 	ja2.click{ x = x, y = y }
 	ja2.step(4)
@@ -715,7 +997,7 @@ function orders.aimedShot(who, target, opts)
 	else
 		shot.hit, shot.inSight = now ~= nil and now ~= was, now ~= nil
 	end
-	if battle.card(i).ammo == ammo and not shot.hit then return result(false, "not_fired") end
+	if battle.card(battle.selected()).ammo == ammo and not shot.hit then return result(false, "not_fired") end
 	return result(true, "fired")
 end
 
