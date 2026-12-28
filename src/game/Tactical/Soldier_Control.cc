@@ -1650,7 +1650,8 @@ void EVENT_InitNewSoldierAnim(SOLDIERTYPE* const pSoldier, UINT16 usNewState, UI
 	}
 
 	// Something ends a drop or a give before the object left the hands
-	if ((pSoldier->usAnimState == DROP_ITEM || pSoldier->usAnimState == DROP_ADJACENT_OBJECT || pSoldier->usAnimState == GIVE_ITEM) &&
+	if ((pSoldier->usAnimState == DROP_ITEM || pSoldier->usAnimState == DROP_ADJACENT_OBJECT ||
+		 pSoldier->usAnimState == GIVE_ITEM) &&
 		usNewState != DROP_ITEM && usNewState != DROP_ADJACENT_OBJECT && usNewState != GIVE_ITEM)
 	{
 		SettleTempObject(pSoldier);
@@ -6585,7 +6586,7 @@ void EVENT_SoldierBeginGiveItem( SOLDIERTYPE *pSoldier )
 	{
 		UnSetEngagedInConvFromPCAction( pSoldier );
 		CancelGiveItem(pSoldier);
-		Soldier{pSoldier}.removePendingAction();
+		Soldier{ pSoldier }.removePendingAction();
 	}
 }
 
