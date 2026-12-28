@@ -98,6 +98,19 @@ function worldmap.closeMenus()
 	end
 end
 
+-- Several rows stay selected after a route for a squad, and the game gives an assignment or a route to all of them:
+-- select this merc alone.
+local function selectOnly(name)
+	local line = worldmap.line(name)
+	for _, row in ipairs(worldmap.vm().team) do
+		if row.multi then
+			ja2.click{ id = "map.team[" .. line .. "].name" }
+			ja2.waitIdle()
+			return
+		end
+	end
+end
+
 -- The assignment menu: click the cell, then one line per level
 -- ("Doctor"; "Train", "Militia"; "Repair", "Items"; ...); "Squad 2" alone finds its own way through "On Duty". Returns
 -- true and the assignment the merc has now, or false and the text of the box that came up instead (a refusal, or a price
@@ -106,6 +119,7 @@ end
 -- lines to choose from are then the third result, as a list.
 function worldmap.assign(name, ...)
 	worldmap.closeMenus()
+	selectOnly(name)
 	ja2.click{ id = "map.team[" .. worldmap.line(name) .. "].assignment" }
 	ja2.waitIdle()
 	local path = { ... }
@@ -707,10 +721,16 @@ function worldmap.plot(name, sector, opts)
 		ja2.waitIdle()
 	end
 
+	selectOnly(name)
 	local cell = { id = "map.team[" .. worldmap.line(name) .. "].destination" }
 	if not (opts and opts.append) and #(worldmap.merc(name).path or {}) > 0 then
+		local old = table.concat(worldmap.merc(name).path, " ")
 		ja2.click(cell, { button = "right" })
 		ja2.waitIdle()
+		-- Plotting on would add the new sector to the old route: he would go there first.
+		if old:find(" ") and table.concat(worldmap.merc(name).path or {}, " ") == old then
+			error(("cannot cancel the route %s of %s: %s"):format(old, name, tostring(worldmap.vm().ui_message)), 0)
+		end
 		-- "Travel route canceled." is a map hint too: it takes the next click on the map.
 		for _ = 1, 3 do
 			if (worldmap.vm().ui_message or "") == "" then break end

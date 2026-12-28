@@ -334,7 +334,10 @@ raises one.
 |---|---|
 | `squad.look()` | The mercs, the enemies in sight and the places where others were last seen, a line each. |
 | `squad.stance(stance, names)` | The stance for everybody or for `names`. Returns the lines of those who did not take it, and whether all did. |
-| `squad.march({{name, x, y, gait = ...}, ...}, {secs})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it. Returns `arrived`, `stopped`, `contact` or `time`, and who is where. |
+| `squad.march({{name, x, y, gait = ...}, ...}, {secs, exact})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it (not with `exact`). When somebody loses life all of them stop. Returns `arrived`, `stopped`, `contact`, `hurt` or `time`, who is where, and who was hurt. |
+| `squad.lead(name, x, y, {trail, steps})` | Outside a fight, over ground that may be mined: one merc goes ahead tile by tile. Returns `arrived`, `steps`, `hurt`, `contact` or `blocked`, and the trail of his tiles. |
+| `squad.follow(names, trail, {gap, gait})` | The others come after him in a file, on the tiles of the trail. Returns what `squad.march` does. |
+| `squad.halt(names)` | Outside a fight: those who are still walking stop. |
 | `squad.waitUntil(hour, minute)` | Outside a fight: let the clock run. Returns `time`, or `contact` when an enemy, a fight or a box comes up. |
 | `squad.leave(side, {squads})` | Outside a fight: every squad here leaves by the `north`, `east`, `south` or `west` edge, where they must stand already. Nobody goes unless everybody can. Returns `left` with `to` and `minutes`, or `not_all`, `no_exit`, `nobody_ready`, `contact`, `combat`, `message_box`. |
 

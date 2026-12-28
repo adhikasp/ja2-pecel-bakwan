@@ -176,16 +176,46 @@ end
 
 local function contact() return battle.tactical().inCombat or #battle.enemies() > 0 or ja2.state().messageBox end
 
+-- The life of everybody here, and who has less of it than in such a list: "Fox 80->62".
+local function lives()
+	local list = {}
+	for _, m in ipairs(battle.mercs()) do list[m.name] = m.life end
+	return list
+end
+local function hurt(before)
+	local list, now = {}, lives()
+	for name, life in pairs(before) do
+		if (now[name] or 0) < life then list[#list + 1] = ("%s %d->%d"):format(name, life, now[name] or 0) end
+	end
+	table.sort(list)
+	return #list > 0 and table.concat(list, ", ") or nil
+end
+
+-- Outside a fight: stop those of @a names who are still walking (Escape, one after the other).
+function squad.halt(names)
+	for _, name in ipairs(names) do
+		local m = battle.merc(name)
+		if contact() then return end
+		if m and m.life >= DYING and m.finalDestination ~= m.gridNo and battle.select(name) then
+			ja2.key("escape")
+			ja2.wait(100)
+		end
+	end
+end
+
 -- Outside a fight: walk several mercs at the same time, moves = { { "Fox", x, y, gait = "walk" }, ... }. A tile that is
 -- taken or out of reach is changed for a free one beside it. Everybody goes on until all have arrived, nobody moves any
--- more, or there is contact: an enemy in sight, a fight or a box. opts.secs = the longest wait (90).
--- Returns the reason (arrived, stopped, contact, time) and a list of { name, at, there }.
+-- more, there is contact (an enemy in sight, a fight or a box), or somebody loses life: then all of them stop where they
+-- are, for where one stepped on a mine there are more. opts.secs = the longest wait (90); opts.exact = true: nobody is
+-- sent to another tile than his own.
+-- Returns the reason (arrived, stopped, contact, hurt, time), a list of { name, at, there }, and who was hurt.
 local BESIDE = { { 0, 0 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 2, 0 }, { 0, 2 },
 	{ -2, 0 }, { 0, -2 } }
 function squad.march(moves, opts)
 	opts = opts or {}
 	if battle.tactical().inCombat then error("squad.march: only outside a fight, see squad.move", 2) end
-	local goal, taken = {}, {}
+	local goal, taken, names, before = {}, {}, {}, lives()
+	for _, o in ipairs(moves) do names[#names + 1] = o[1] end
 	local function where()
 		local list, all, mark = {}, true, ""
 		for _, o in ipairs(moves) do
@@ -196,9 +226,16 @@ function squad.march(moves, opts)
 		end
 		return list, all, mark
 	end
+	local function trouble()
+		local who = hurt(before)
+		if who then squad.halt(names) end
+		if who or contact() then return who and "hurt" or "contact", (where()), who end
+	end
 	for _, o in ipairs(moves) do
-		for _, d in ipairs(BESIDE) do
-			if contact() then return "contact", (where()) end
+		for i, d in ipairs(BESIDE) do
+			if opts.exact and i > 1 then break end
+			local why, list, who = trouble()
+			if why then return why, list, who end
 			local grid = squad.at(o[2] + d[1], o[3] + d[2])
 			if not taken[grid] then
 				-- He is only sent off here: the others set off while he walks.
@@ -213,8 +250,9 @@ function squad.march(moves, opts)
 	end
 	local last, still = "", 0
 	for _ = 1, (opts.secs or 90) * 2 do
+		local why, at, who = trouble()
+		if why then return why, at, who end
 		local list, all, mark = where()
-		if contact() then return "contact", list end
 		if all then return "arrived", list end
 		still = mark == last and still + 1 or 0
 		last = mark
@@ -222,6 +260,86 @@ function squad.march(moves, opts)
 		ja2.wait(500)
 	end
 	return "time", (where())
+end
+
+-- Outside a fight, over ground that may be mined: one merc goes ahead, a tile at a time, in a line to x, y (round what is
+-- in the way), and the tiles he has stood on are kept. With a metal detector on him the game finds the mines on the tiles
+-- around him and asks in a box whether to mark them. The others then come after him with squad.follow.
+-- opts.trail = the list to add to (from an earlier call), opts.steps = the most tiles (12).
+-- Returns the reason and the trail: arrived, steps (call it again), hurt, contact, blocked (at a wall: give him a place
+-- to go to that leads round it).
+function squad.lead(name, x, y, opts)
+	opts = opts or {}
+	if battle.tactical().inCombat then error("squad.lead: only outside a fight", 2) end
+	local trail, before = opts.trail or {}, lives()
+	local goal, been = squad.at(x, y), {}
+	local function sign(v) return v > 0 and 1 or v < 0 and -1 or 0 end
+	if #trail == 0 then trail[1] = battle.merc(name).gridNo end
+	for _, grid in ipairs(trail) do been[grid] = true end
+	for _ = 1, opts.steps or 12 do
+		local from = battle.merc(name).gridNo
+		if from == goal then return "arrived", trail end
+		local cx, cy = xy(from)
+		local dx, dy = sign(x - cx), sign(y - cy)
+		local ways = dx == 0 and { { 0, dy }, { 1, dy }, { -1, dy }, { 1, 0 }, { -1, 0 } }
+			or dy == 0 and { { dx, 0 }, { dx, 1 }, { dx, -1 }, { 0, 1 }, { 0, -1 } }
+			or { { dx, dy }, { dx, 0 }, { 0, dy }, { dx, -dy }, { -dx, dy } }
+		local moved = false
+		for _, d in ipairs(ways) do
+			local grid = squad.at(cx + d[1], cy + d[2])
+			-- Never where he has been, or he would go round in a circle at a wall.
+			if not been[grid] then
+				local r = orders.move(name, grid, { timeout = 5000 })
+				local at = (battle.merc(name) or {}).gridNo
+				if at and at ~= from and at ~= trail[#trail] then trail[#trail + 1] = at end
+				if hurt(before) then return "hurt", trail, hurt(before) end
+				if contact() then return "contact", trail, r.message end
+				if at ~= from then
+					been[at], moved = true, true
+					break
+				end
+			end
+		end
+		if not moved then return "blocked", trail end
+	end
+	return battle.merc(name).gridNo == goal and "arrived" or "steps", trail
+end
+
+-- The others come after the one who went ahead, in his footsteps: @a names in a file along @a trail, the first of them
+-- opts.gap tiles (3) behind its end and each of the others as much behind the one before him. They go in short hops,
+-- so that nobody leaves the tiles that were looked at. Each must stand near the trail.
+-- Returns what squad.march does.
+function squad.follow(names, trail, opts)
+	local gap = opts and opts.gap or 3
+	local at = {}
+	for i, name in ipairs(names) do
+		local m, best = battle.merc(name), nil
+		if not m then error("squad.follow: no merc " .. name .. " here", 2) end
+		local mx, my = xy(m.gridNo)
+		for k, grid in ipairs(trail) do
+			local x, y = xy(grid)
+			local d = math.max(math.abs(x - mx), math.abs(y - my))
+			if not best or d <= best then best, at[i] = d, k end
+		end
+		-- Not on the trail yet: its nearest tile comes first.
+		if best > 0 then at[i] = at[i] - gap end
+	end
+	local why, places, who = "arrived", {}, nil
+	while true do
+		local moves = {}
+		for i, name in ipairs(names) do
+			local to = math.min(at[i] + gap, #trail - i * gap)
+			-- The first of the file goes first, and nobody comes closer to the one before him than the gap.
+			if i > 1 then to = math.min(to, at[i - 1] - gap) end
+			if to > at[i] and to >= 1 then
+				local x, y = xy(trail[to])
+				moves[#moves + 1], at[i] = { name, x, y, stance = opts and opts.stance, gait = opts and opts.gait }, to
+			end
+		end
+		if #moves == 0 then return why, places, who end
+		why, places, who = squad.march(moves, { exact = true, secs = 20 })
+		if why ~= "arrived" then return why, places, who end
+	end
 end
 
 -- Outside a fight: let the clock run until @a hour:@a minute of today or tomorrow, whichever comes first. Returns

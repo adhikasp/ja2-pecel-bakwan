@@ -66,6 +66,24 @@ end
 ja2.expect(ja2.state().time.totalMinutes > minutes, "the clock ran while travelling")
 shots.take("world_map_arrived.png")
 
+-- 2b. Two squads on their way: a right click on a merc's destination cancels the route of his squad, also when the other
+-- squad is the selected one. Then both turn back.
+worldmap.assign("Ivan", "Squad 2")
+worldmap.plot("Ivan", "A9")
+worldmap.plot("Barry", "B10")
+ja2.expect(worldmap.merc("Ivan").destination == "A9", "Ivan goes to A9 (" .. worldmap.merc("Ivan").destination .. ")")
+ja2.click(id("map.team[" .. worldmap.line("Ivan") .. "].destination"), { button = "right" })
+ja2.waitIdle()
+barry = worldmap.merc("Barry")
+ja2.expect(barry.destination == "B10", "Barry's route stays (" .. barry.destination .. ")")
+ja2.expect(worldmap.merc("Ivan").destination ~= "A9", "Ivan's route is cancelled (" .. worldmap.merc("Ivan").destination .. ")")
+worldmap.plot("Barry", "A10")
+worldmap.waitLanded()
+for _, name in ipairs({ "Barry", "Ivan" }) do
+	ja2.expect(worldmap.merc(name).sector == "A10", name .. " is back in A10 (" .. worldmap.merc(name).sector .. ")")
+end
+worldmap.assign("Ivan", "Squad 1")
+
 -- 3. Trigger an encounter: walk into the enemy-held B9.
 worldmap.plot("Barry", "B9")
 worldmap.waitFor(function() return ja2.state().preBattle.active end, 120000, "the pre-battle panel")
