@@ -91,6 +91,18 @@ static void CheckForAndHandleSoldierIncompacitated(SOLDIERTYPE* pSoldier);
 static BOOLEAN CheckForImproperFireGunEnd(SOLDIERTYPE* pSoldier);
 static BOOLEAN HandleUnjamAnimation(SOLDIERTYPE* pSoldier);
 
+/** Entering or leaving deep water interrupts a step between the edge and the
+ * middle of a tile. The animation that follows has to finish that step: as a new
+ * move it would take the same step from the path again, one tile too far. */
+static void FinishStepAfterWaterTransition(SOLDIERTYPE& s)
+{
+	bool const water_transition = s.usAnimState == LOW_TO_DEEP_WATER || s.usAnimState == DEEP_TO_LOW_WATER;
+	bool const between_tiles = s.dXPos != s.sDestXPos || s.dYPos != s.sDestYPos;
+	if (water_transition && between_tiles && gAnimControl[s.usPendingAnimation].uiFlags & ANIM_MOVING)
+	{
+		s.usDontUpdateNewGridNoOnMoveAnimChange = TRUE;
+	}
+}
 
 BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 {
@@ -1729,6 +1741,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 					// If we have a pending animation, play it, else continue
 					if ( pSoldier->usPendingAnimation != NO_PENDING_ANIMATION )
 					{
+						FinishStepAfterWaterTransition(*pSoldier);
 						ChangeSoldierState( pSoldier, pSoldier->usPendingAnimation, 0, FALSE );
 						pSoldier->usPendingAnimation = NO_PENDING_ANIMATION;
 						return( TRUE );
@@ -1872,6 +1885,7 @@ BOOLEAN AdjustToNextAnimationFrame( SOLDIERTYPE *pSoldier )
 						// Check if we should contine into a moving animation
 						if ( pSoldier->usPendingAnimation != NO_PENDING_ANIMATION )
 						{
+							FinishStepAfterWaterTransition(*pSoldier);
 							UINT16 usPendingAnimation = pSoldier->usPendingAnimation;
 
 							pSoldier->usPendingAnimation = NO_PENDING_ANIMATION;
