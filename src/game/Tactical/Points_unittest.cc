@@ -1,0 +1,62 @@
+#include "gtest/gtest.h"
+
+#include "Overhead.h"
+#include "Points.h"
+#include "Soldier_Control.h"
+
+namespace
+{
+// What DeductPoints leaves a mercenary with in turn based combat.
+class DeductPointsTest : public testing::Test
+{
+  protected:
+	void SetUp() override
+	{
+		mFlags = gTacticalStatus.uiFlags;
+		gTacticalStatus.uiFlags |= INCOMBAT;
+	}
+
+	void TearDown() override { gTacticalStatus.uiFlags = mFlags; }
+
+	int Left(INT8 const before, INT16 const cost, bool const deepensDebt = false)
+	{
+		mSoldier.bActionPoints = before;
+		DeductPoints(&mSoldier, cost, 0, deepensDebt);
+		return mSoldier.bActionPoints;
+	}
+
+  private:
+	SOLDIERTYPE mSoldier{};
+	decltype(gTacticalStatus.uiFlags) mFlags{};
+};
+}
+
+TEST_F(DeductPointsTest, StopsAtZero)
+{
+	EXPECT_EQ(Left(20, 8), 12);
+	EXPECT_EQ(Left(3, 8), 0);
+}
+
+TEST_F(DeductPointsTest, ForcedStepsLeaveNoDebt)
+{
+	// The walk over the map edge goes on after the last point.
+	EXPECT_EQ(Left(0, 4), 0);
+	EXPECT_EQ(Left(0, 4, true), 0);
+}
+
+TEST_F(DeductPointsTest, KeepsTheDebtOfSuppression)
+{
+	EXPECT_EQ(Left(-10, 4), -10);
+}
+
+TEST_F(DeductPointsTest, WoundsDeepenTheDebtWithinItsLimit)
+{
+	EXPECT_EQ(Left(-10, 4, true), -14);
+	EXPECT_EQ(Left(-98, 20, true), -MAX_AP_DEBT);
+}
+
+TEST_F(DeductPointsTest, CostsNothingInRealTime)
+{
+	gTacticalStatus.uiFlags &= ~INCOMBAT;
+	EXPECT_EQ(Left(20, 8), 20);
+}

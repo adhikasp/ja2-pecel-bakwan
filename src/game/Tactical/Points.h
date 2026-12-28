@@ -294,7 +294,9 @@ INT16 ActionPointCost(const SOLDIERTYPE* s, INT16 sGridNo, INT8 bDir, UINT16 usM
 INT16 EstimateActionPointCost( SOLDIERTYPE *pSoldier, INT16 sGridNo, INT8 bDir, UINT16 usMovementMode, INT8 bPathIndex, INT8 bPathLength );
 
 BOOLEAN EnoughPoints(const SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, BOOLEAN fDisplayMsg);
-void DeductPoints( SOLDIERTYPE *pSoldier, INT16 sAPCost, INT16 sBPCost );
+// Takes APs and breath. The APs stop at 0; a debt left by suppression is kept, and only
+// grows with fDeepensDebt (wounds).
+void DeductPoints(SOLDIERTYPE* pSoldier, INT16 sAPCost, INT16 sBPCost, bool fDeepensDebt = false);
 void UnusedAPsToBreath(SOLDIERTYPE *pSold);
 INT16 TerrainBreathPoints(SOLDIERTYPE * pSoldier, INT16 sGridno,INT8 bDir, UINT16 usMovementMode);
 UINT8 MinAPsToAttack(SOLDIERTYPE *, GridNo, bool add_turning_cost);
