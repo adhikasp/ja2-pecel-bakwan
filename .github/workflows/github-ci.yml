@@ -222,7 +222,10 @@ jobs:
         add-to-environment: true
         version: 3-latest
 
+    # Takes under a minute. A package mirror that stops answering would otherwise hold the
+    # job until GitHub's own limit of six hours.
     - name: Set up environment
+      timeout-minutes: 10
       shell: bash
       run: |
         . ${{ github.workspace }}/.ci/ci-setup.sh 2>&1
