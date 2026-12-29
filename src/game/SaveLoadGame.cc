@@ -30,6 +30,7 @@
 #include "GameRes.h"
 #include "GameSettings.h"
 #include "GameVersion.h"
+#include "Handle_UI.h"
 #include "HelpScreen.h"
 #include "History.h"
 #include "IMP_Compile_Character.h"
@@ -666,6 +667,10 @@ void LoadSavedGame(const ST::string &saveName)
 		}
 		DoDeadIsDeadSave();
 	}
+	// A lock the current game holds over the screen (an explosion, the enemy's turn) has nobody left to release it
+	// in the loaded one.
+	CheckForDisabledRegionRemove();
+
 	TrashAllSoldiers();
 	RemoveAllGroups();
 

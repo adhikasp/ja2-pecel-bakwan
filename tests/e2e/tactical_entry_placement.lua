@@ -41,3 +41,8 @@ ja2.waitUntil(function() return not ja2.exists{ id = "tac.speech.bubble" } end, 
 shots.take("tactical-ready.png")
 ja2.key("m")
 ja2.waitScreen("MAP_SCREEN")
+
+-- Back into the sector, with the enemies still there: the click on it brings the battle panel up, and map.enter goes on
+-- through it.
+entered, where = map.enter("Barry")
+ja2.expect(entered, "back into the sector (" .. tostring(where) .. ")")

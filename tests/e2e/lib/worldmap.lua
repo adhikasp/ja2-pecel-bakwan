@@ -686,15 +686,18 @@ function worldmap.open()
 	return false, ja2.state().screen
 end
 
+-- Into the battle of the panel that is up.
+local function enterBattle()
+	if not ja2.exists{ id = "map.pb.enter" } then return false, "this battle cannot be entered" end
+	ja2.click{ id = "map.pb.enter" }
+	pcall(ja2.waitUntil, function() return ja2.state().screen ~= "MAP_SCREEN" end, 20000)
+	return ja2.state().screen == "GAME_SCREEN", ja2.state().screen
+end
+
 -- Go from the map to the tactical screen, to the sector merc @a name stands in. When a battle waits for an answer or is
 -- being fought, the panel is all there is to click: this goes into that battle. Returns true, or false and the screen.
 function worldmap.enter(name)
-	if ja2.state().screen == "MAP_SCREEN" and worldmap.vm().pb_open then
-		if not ja2.exists{ id = "map.pb.enter" } then return false, "this battle cannot be entered" end
-		ja2.click{ id = "map.pb.enter" }
-		pcall(ja2.waitUntil, function() return ja2.state().screen ~= "MAP_SCREEN" end, 20000)
-		return ja2.state().screen == "GAME_SCREEN", ja2.state().screen
-	end
+	if ja2.state().screen == "MAP_SCREEN" and worldmap.vm().pb_open then return enterBattle() end
 	worldmap.open()
 	worldmap.closeStore()
 	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
@@ -705,6 +708,8 @@ function worldmap.enter(name)
 		ja2.click{ id = "map.move.cancel" }
 		ja2.waitIdle()
 	end
+	-- With enemies in that sector the click on it brings the battle panel up.
+	if worldmap.vm().pb_open then return enterBattle() end
 	worldmap.closeStore()
 	ja2.click{ id = "map.tactical" }
 	pcall(ja2.waitUntil, function() return ja2.state().screen == "GAME_SCREEN" end, 20000)

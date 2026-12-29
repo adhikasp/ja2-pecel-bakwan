@@ -59,3 +59,24 @@ for _, tile in ipairs{ { 47, 49 }, { 50, 52 } } do
 	ja2.expect(ja2.popup().kind == "none", "no menu is left open")
 end
 ja2.expect(not pcall(squad.through, 47), "a tile needs x and y")
+
+-- In a fight nobody leaves unless told so (opts.fight), and then in our turn.
+battle.stage{
+	our = {
+		{ name = "Barry", grid = squad.at(119, 43), direction = 6 },
+		{ name = "Ivan", grid = squad.at(118, 42), direction = 6 },
+	},
+	enemies = { count = 1, class = "administrator", weapon = "GLOCK_17", grids = { squad.at(112, 43) } },
+	clear = true,
+}
+ja2.expect(ja2.state().tactical.inCombat, "a fight is on")
+from = ja2.state().sector
+r = told(squad.leave("east"))
+ja2.expect(not r.ok and r.why == "combat", "not in a fight, got " .. r.why)
+r = told(squad.leave("east", { fight = true }))
+ja2.expect(r.ok and r.why == "left", "both leave the fight, got " .. r.why)
+for _ = 1, 60 do
+	if ja2.state().sector ~= from then break end
+	ja2.wait(1000)
+end
+ja2.expect(ja2.state().sector ~= from, "they are out of the sector")

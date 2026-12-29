@@ -31,6 +31,17 @@ ja2.step(2)
 ja2.expect(busy(), "a stray lock holds the screen")
 ja2.waitUntil(function() return not busy() end, 40000, "the safety net to let go of it")
 
+-- Loading a game drops the lock of the one it replaces.
+ja2.save("lock")
+ja2.wait(1000)
+ja2.debug("uilock")
+ja2.step(2)
+ja2.expect(busy(), "the lock is on again")
+ja2.load("lock", 60000)
+ja2.move(700, 400)
+ja2.wait(1500)
+ja2.expect(not busy(), "the loaded game is free of it")
+
 battle.select("Barry")
 ja2.expect(battle.merc("Barry").gridNo ~= nil, "Barry is there")
 ja2.log("battle_lock: ok")
