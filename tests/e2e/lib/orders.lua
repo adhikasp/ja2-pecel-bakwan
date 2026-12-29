@@ -623,14 +623,32 @@ local function carried(name)
 	return out
 end
 
+-- Put what is on the cursor down at the feet of @a name, up to @a times: another item can come up in its place.
+local function putDownHeld(name, times)
+	for _ = 1, times do
+		if not ja2.inventory().hand then break end
+		ja2.inventoryOp("drop_card", { to = name })
+		ja2.wait(2000) -- until it lies there
+		ja2.waitIdle()
+	end
+end
+
+-- The cupboard on @a grid: "shut", "open", or nil when none stands there.
+local function cupboardAt(grid)
+	for _, t in ipairs(ja2.ground{ grid = grid, radius = 1 }.things) do
+		if t.kind == "container" and t.gridNo == grid then return t.open and "open" or "shut" end
+	end
+	return nil
+end
+
 -- Send a merc to pick up what lies on a tile. @a take = "all" (the default), a list of item names
 -- ({ "MEDICKIT", "CLIP9_30" } as ja2.inventory() names them, or as the menu shows them), or "none" to only look.
 -- Returns { ok, why, message, items, taken, left, at, changes }: `items` is what the menu listed, { name, item, count };
 -- `left` is how many of the wanted ones he did not get, { ITEM = count } (no room, no AP);
 -- `taken` is what he has now and had not before, { ITEM = count }. One item alone is picked up without a menu,
--- as the game does it, so `items` is nil then, and "none" cannot stop it. A cupboard that asks how to open it is
--- opened by hand, which a locked one refuses. why:
---     taken    looked    nothing_there    not_listed (none of the names is there)    no_room
+-- as the game does it, and "none" cannot stop it: `items` is nil then, or that item when he had no room for it and
+-- put it down again. A cupboard that asks how to open it is opened by hand. why:
+--     taken    looked    nothing_there    not_listed (none of the names is there)    no_room    locked
 --     no_ap    no_path   out_of_ap    combat    message_box    stopped    timeout
 function orders.loot(who, grid, opts)
 	opts = options(opts, { take = true, timeout = true })
@@ -660,11 +678,14 @@ function orders.loot(who, grid, opts)
 		ja2.keyup("ctrl")
 		return result(false, cursor and cursor.why or x and x.why ~= "" and x.why or "nothing_there")
 	end
+	local cupboard = cupboardAt(grid)
 	ja2.click{ x = x, y = y }
 	ja2.keyup("ctrl")
 	local how = waitFor(m.name, opts.timeout or 120000)
+	local asked
 	if how == "menu" and ja2.popup().kind == "door" then
 		-- A cupboard with a lock asks first how to open it: by hand.
+		asked = true
 		ja2.popupOp("menu", { cmd = "open" })
 		ja2.wait(500)
 		how = waitFor(m.name, 15000)
@@ -672,7 +693,17 @@ function orders.loot(who, grid, opts)
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	if how ~= "menu" then
 		local r = result(false, how)
+		-- One item he has no pocket for stays on the cursor.
+		local held = how == "still" and ja2.inventory().hand
 		if next(r.taken) then r.ok, r.why = true, "taken"
+		elseif held then
+			r.why, r.items = "no_room", { { name = held.name, item = held.item, count = held.count, wanted = wanted ~= "none" } }
+			putDownHeld(m.name, 1)
+		elseif how == "still" and cupboard ~= cupboardAt(grid) then
+			-- It opened, or an open one closed, and no menu came up: it is empty.
+			r.why = "nothing_there"
+		elseif how == "still" and asked then
+			r.why = "locked"
 		elseif how == "still" then
 			r.why = battle.tactical().inCombat and r.at ~= grid and "out_of_ap" or r.at == grid and "nothing_there" or "stopped"
 		end
@@ -719,12 +750,7 @@ function orders.loot(who, grid, opts)
 	how = waitFor(m.name, 5000)
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	-- What fits in no pocket ends on the cursor, and there it would keep every merc from taking orders: put it down.
-	for _ = 1, #listed do
-		if not ja2.inventory().hand then break end
-		ja2.inventoryOp("drop_card", { to = m.name })
-		ja2.wait(2000) -- until it lies there
-		ja2.waitIdle()
-	end
+	putDownHeld(m.name, #listed)
 	local r = result(true, "taken")
 	if not next(r.taken) then r.ok, r.why = false, "no_room" end
 	r.left = {}

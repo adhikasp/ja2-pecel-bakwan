@@ -174,6 +174,13 @@ loot = told("more than he can carry", orders.loot("Barry", 4872))
 ja2.expect(next(loot.left) ~= nil, "some of it is left")
 ja2.expect(ja2.inventory().hand == nil, "the cursor is empty")
 expect("and he still takes orders", orders.move("Barry", 4871), true, "arrived")
+-- The same with one item alone, which comes up without a menu.
+ja2.debug("item", 5031, 14)
+ja2.step(4)
+loot = expect("one more, alone", orders.loot("Barry", 5031), false, "no_room")
+ja2.expect(loot.items and #loot.items == 1, "it is named")
+ja2.expect(ja2.inventory().hand == nil, "and it is not left on the cursor")
+expect("so he takes orders", orders.move("Barry", 4871), true, "arrived")
 
 -- 6. Talking: an approach, a thing handed over, somebody who is not there.
 ja2.debug("npcs", { profiles = { "Fatima" } })
