@@ -58,7 +58,9 @@ Equipment::InvParty InventoryPartyOf(SOLDIERTYPE const* const s)
 	Equipment::InvParty p;
 	if (!s) return p;
 	p.merc      = s->ubID;
-	p.conscious = s->bLife >= CONSCIOUSNESS;
+	// who lies there and cannot act pays nothing: his team mates take what they need from him (a dying merc is
+	// collapsed long before he loses consciousness)
+	p.conscious = s->bLife >= OKLIFE && !s->bCollapsed;
 	// out of combat EnoughPoints always passes; in combat it is the 3 AP check
 	p.canPay    = !p.conscious || EnoughPoints(s, Equipment::PASS_CHECK_AP, 0, FALSE);
 	p.inReach   = gpSMCurrentMerc != s || !gfSMDisableForItems;
