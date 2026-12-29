@@ -337,10 +337,11 @@ raises one.
 | `squad.stance(stance, names)` | The stance for everybody or for `names`. Returns the lines of those who did not take it, and whether all did. |
 | `squad.march({{name, x, y, gait = ...}, ...}, {secs, exact})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it (not with `exact`). When somebody loses life all of them stop. Returns `arrived`, `stopped`, `contact`, `hurt` or `time`, who is where, and who was hurt. |
 | `squad.lead(name, x, y, {trail, steps, water, energy})` | Outside a fight, over ground that may be mined: one merc goes ahead tile by tile, never onto a flagged mine and, unless `water` is set, not into water. Returns `arrived`, `steps`, `hurt`, `contact`, `tired` (less than `energy`, 20) or `blocked`, and the trail of his tiles. A metal detector finds only bombs with a trap level of 10 or less, so a trail is proven only once he has walked it. |
-| `squad.follow(names, trail, {gap, gait, near})` | The others come after him in a file, on the tiles of the trail. Returns what `squad.march` does, or `off_trail` and a name when somebody stands more than `near` (2) tiles from the trail: then nobody goes. |
+| `squad.follow(names, trail, {gap, gait, near})` | The others come after him in a file, one tile of the trail at a time. Returns what `squad.march` does, or `off_trail` and a name when somebody stands more than `near` (2) tiles from the trail: then nobody goes. |
 | `squad.halt(names)` | Outside a fight: those who are still walking stop. |
 | `squad.waitUntil(hour, minute)` | Outside a fight: let the clock run. Returns `time`, or `contact` when an enemy, a fight or a box comes up. |
 | `squad.leave(side, {squads})` | Outside a fight: every squad here leaves by the `north`, `east`, `south` or `west` edge, where they must stand already. Nobody goes unless everybody can. Returns `left` with `to` and `minutes`, or `not_all`, `no_exit`, `nobody_ready`, `contact`, `combat`, `message_box`. |
+| `squad.through(x, y, {squads})` | The same through a way out on a tile, such as a hatch or stairs, where they must stand beside it already. `no_exit` means that the tile leads nowhere. |
 
 ### Trading
 
@@ -368,7 +369,8 @@ from the end of it, the way clicks on the map do.
 
 `worldmap.passItem(from, slot, to, toSlot)` moves an item between the pockets of two mercs in the same sector. An
 attachment goes onto the gun in `toSlot`, a magazine loads it. Returns the item and how many moved, or nil and the
-reason; the cursor is empty afterwards either way.
+reason; the cursor is empty afterwards either way. `worldmap.putDown(name, slots)` puts items down in the sector, from one
+pocket or a list of them.
 
 ### What changed
 

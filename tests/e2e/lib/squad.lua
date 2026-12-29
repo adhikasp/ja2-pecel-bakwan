@@ -349,12 +349,14 @@ end
 
 -- The others come after the one who went ahead, in his footsteps: @a names in a file along @a trail, the first of them
 -- opts.gap tiles (3) behind its end and each of the others as much behind the one before him. Who is farthest along the
--- trail or nearest to it goes first. They go in short hops, so that nobody leaves the tiles that were looked at. One who
+-- trail or nearest to it goes first. They go one tile at a time: on a longer hop the game's own path cuts the corners of
+-- the trail, or leaves it for ground that is easier to walk on, over tiles that nobody has looked at. One who
 -- stands more than opts.near tiles (2) from the trail would cross ground that nobody has looked at: then nobody goes,
 -- and it returns "off_trail", the places and the name. One who is in another's way does not end it: they try again as
 -- long as anybody gets on. Returns what squad.march does otherwise.
 function squad.follow(names, trail, opts)
 	local gap = opts and opts.gap or 3
+	if #trail == 0 then error("squad.follow: the trail is empty", 2) end
 	-- Where each stands: k = the nearest tile of the trail, off = how far he is from it.
 	local function file()
 		local list, mark = {}, ""
@@ -388,7 +390,7 @@ function squad.follow(names, trail, opts)
 		local moves, ahead = {}, #trail
 		for _, e in ipairs(list) do
 			-- Not on the trail yet: its nearest tile comes first. Nobody comes closer to the one before him than the gap.
-			local to = math.min(e.off > 0 and e.k or e.k + gap, ahead - gap)
+			local to = math.min(e.off > 0 and e.k or e.k + 1, ahead - gap)
 			if to >= 1 and (to > e.k or e.off > 0) then
 				local x, y = xy(trail[to])
 				moves[#moves + 1] = { e.name, x, y, stance = opts and opts.stance, gait = opts and opts.gait }
@@ -467,16 +469,32 @@ local function exitMenu(n, side)
 	return nil, why, message
 end
 
--- Outside a fight: every squad here leaves the sector by the edge @a side ("north", "east", "south" or "west"). They
--- must stand at that edge already (squad.march). Nobody goes unless everybody can: a squad that is split over two
--- sectors is hard to bring together again, above all when one of them is hostile. opts.squads = the numbers of the
--- squads that go, when others are to stay behind.
--- Returns { ok, why, to, minutes, squad }: left, nobody_ready, no_exit (the edge gives no way out from there),
--- not_all (somebody of squad number `squad` is too far from the edge), combat, message_box or wrong_screen.
-function squad.leave(side, opts)
-	if not ({ north = true, east = true, south = true, west = true })[side] then
-		error("squad.leave: north, east, south or west", 2)
+-- Bring up squad @a n and open the menu of the way out on tile @a x, @a y (a hatch, stairs). Returns the menu, or nil and
+-- why not.
+local function tileMenu(n, x, y)
+	local why, message = "nobody_ready", nil
+	for _, m in ipairs(battle.mercs()) do
+		if m.assignmentName == "Squad " .. n and m.life >= DYING and battle.select(m.name) then
+			ja2.camera{ grid = squad.at(x, y), instant = true }
+			ja2.wait(300)
+			local px, py = ja2.gridPos(squad.at(x, y))
+			ja2.hover{ x = px, y = py }
+			ja2.wait(800)
+			local c = ja2.cursor()
+			if c.shape == "exit" then
+				ja2.click{ x = px, y = py }
+				ja2.wait(1500)
+				local p = ja2.popup()
+				if p.exit then return p.exit end
+			end
+			why, message = "no_exit", c.why
+		end
 	end
+	return nil, why, message
+end
+
+-- All squads of @a opts.squads (every squad here) go through the menu that open(n) brings up, or nobody does.
+local function goThrough(open, opts)
 	local s = ja2.state()
 	if s.screen ~= "GAME_SCREEN" then return { ok = false, why = "wrong_screen" } end
 	if s.messageBox then return { ok = false, why = "message_box", message = s.messageBoxText } end
@@ -486,7 +504,7 @@ function squad.leave(side, opts)
 	-- First only ask, for all of them, then go.
 	for _, go in ipairs{ false, true } do
 		for _, n in ipairs(list) do
-			local menu, why, message = exitMenu(n, side)
+			local menu, why, message = open(n)
 			if not menu then return { ok = false, why = why, squad = n, message = message } end
 			if menu.allOff then
 				ja2.popupOp("exit", { action = "cancel" })
@@ -511,6 +529,27 @@ function squad.leave(side, opts)
 		end
 	end
 	return out
+end
+
+-- Outside a fight: every squad here leaves the sector by the edge @a side ("north", "east", "south" or "west"). They
+-- must stand at that edge already (squad.march). Nobody goes unless everybody can: a squad that is split over two
+-- sectors is hard to bring together again, above all when one of them is hostile. opts.squads = the numbers of the
+-- squads that go, when others are to stay behind.
+-- Returns { ok, why, to, minutes, squad }: left, nobody_ready, no_exit (the edge gives no way out from there),
+-- not_all (somebody of squad number `squad` is too far from the edge), combat, message_box or wrong_screen.
+function squad.leave(side, opts)
+	if not ({ north = true, east = true, south = true, west = true })[side] then
+		error("squad.leave: north, east, south or west", 2)
+	end
+	return goThrough(function(n) return exitMenu(n, side) end, opts)
+end
+
+-- Outside a fight: every squad here takes the way out on tile @a x, @a y, such as a hatch or stairs. They must stand
+-- beside it already (squad.march). The options and what it returns are those of squad.leave; no_exit = that tile leads
+-- nowhere.
+function squad.through(x, y, opts)
+	if type(x) ~= "number" or type(y) ~= "number" then error("squad.through: x, y", 2) end
+	return goThrough(function(n) return tileMenu(n, x, y) end, opts)
 end
 
 -- Shoot at the enemy on tile @a grid with one merc after the other (opts.who, a list of names; all of them), one shot

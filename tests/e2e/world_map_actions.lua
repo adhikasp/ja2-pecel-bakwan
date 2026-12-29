@@ -55,9 +55,8 @@ end
 ja2.expect(#groups == 2, "both squads are listed (" .. table.concat(groups, ", ") .. ")")
 ja2.expect(#mercs == 2, "both mercs are listed")
 shots.take("world_map_squads.png")
-ja2.click(id("map.move.cancel"))
-ja2.waitIdle()
-ja2.expect(worldmap.vm().modal == "", "Cancel closes the move box")
+worldmap.dismiss()
+ja2.expect(worldmap.vm().modal == "", "dismiss closes the move box")
 
 -- 2. Rest: Ivan sleeps, his breath recovers, he wakes up rested.
 local before = worldmap.merc("Ivan").energy
@@ -114,6 +113,11 @@ ja2.expect(worldmap.merc("Ivan").assignmentName == "Practice", "Ivan practises (
 ja2.expect(worldmap.merc("Ivan").trainStat ~= 0, "the training stat is set (" .. tostring(worldmap.merc("Ivan").trainStat) .. ")")
 shots.take("world_map_train.png")
 worldmap.assign("Ivan", "On Duty", "Squad 2")
+-- A line that the menu does not have is no error: it says what there is, and no menu stays open to hold the clock.
+local took, missing, lines = worldmap.assign("Ivan", "Train", "Juggling")
+ja2.expect(took == false and missing:find("Juggling", 1, true) and #lines > 0, "no such line (" .. tostring(missing) .. ")")
+ja2.expect(#worldmap.vm().mlines == 0, "the menu is closed again")
+ja2.expect(worldmap.merc("Ivan").assignmentName == "Squad 2", "Ivan stays on his squad")
 
 -- 6. Inventory: Barry drops a canteen in the sector; Ivan picks it up.
 ja2.debug("campaign", {
@@ -238,6 +242,17 @@ local there, here = ja2.inventory("Ivan").pockets[yours], ja2.inventory("Barry")
 ja2.expect(there and there.item == "CLIP556_30_AP" and there.count == mags, "Ivan has it in the pocket that was named")
 ja2.expect(here and here.item == "CLIP556_30_HP" and here.count == 2, "and Barry has Ivan's stack in its place")
 empty_hands("two stacks swapped")
+
+-- Barry lays the whole stack down in the sector and picks it up again.
+local down, whyNot = worldmap.putDown("Barry", mine)
+ja2.expect(down and #down == 1, "the stack is put down (" .. tostring(whyNot) .. ")")
+ja2.expect(not ja2.inventory("Barry").pockets[mine], "the pocket is empty")
+empty_hands("putting down")
+down, whyNot = worldmap.putDown("Barry", mine)
+ja2.expect(down == nil and whyNot:find("nothing in slot", 1, true), "an empty pocket is refused (" .. tostring(whyNot) .. ")")
+worldmap.takeItems("Barry", { "CLIP556_30_HP" })
+ja2.expect(slotOf("Barry", "CLIP556_30_HP"), "Barry has the magazines again")
+mine = slotOf("Barry", "CLIP556_30_HP")
 
 -- Somebody in another sector cannot be handed anything: the item goes back, and does not land in Barry's own pocket.
 ja2.debug("campaign", { mercs = { { name = "Ivan", sector = "B9", assignment = "squad" } }, sectors = { ["B9"] = { enemy = false } } })

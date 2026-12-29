@@ -49,6 +49,31 @@ local off, _, who = squad.follow({ "Ivan" }, trail, { gap = 2 })
 ja2.expect(off == "off_trail" and who == "Ivan" and battle.merc("Ivan").gridNo == far,
 	("Ivan stays: %s, %s, at %d"):format(off, tostring(who), battle.merc("Ivan").gridNo))
 
+-- With a wide gap he does not cut the corner of a trail either: nobody has walked the ground beside it.
+put("Barry", 4551)
+why, trail = squad.lead("Barry", x - 6, y)
+ja2.expect(why == "arrived", "Barry walks the first leg, got " .. why)
+why, trail = squad.lead("Barry", x - 6, y + 6, { trail = trail })
+ja2.expect(why == "arrived", "and the second, got " .. why)
+ja2.log("bent trail " .. table.concat(trail, " "))
+put("Ivan", trail[1])
+local on, wait, beside = {}, ja2.wait, nil
+for _, grid in ipairs(trail) do on[grid] = true end
+ja2.wait = function(ms)
+	repeat
+		wait(math.min(ms, 50))
+		ms = ms - 50
+		local grid = battle.merc("Ivan").gridNo
+		if not on[grid] then beside = grid end
+	until ms <= 0
+end
+why = squad.follow({ "Ivan" }, trail, { gap = 4 })
+ja2.wait = wait
+ja2.expect(why == "arrived" and battle.merc("Ivan").gridNo == trail[#trail - 4],
+	("Ivan is four tiles behind: %s, at %d"):format(why, battle.merc("Ivan").gridNo))
+ja2.expect(not beside, "Ivan walks on the trail only, but he was on " .. tostring(beside))
+ja2.expect(not pcall(squad.follow, { "Ivan" }, {}), "an empty trail is an error")
+
 -- 2. Two mines beside each other on the way. The metal detector finds one at a time, and Barry goes round both.
 put("Ivan", 4711)
 put("Barry", 4551)
