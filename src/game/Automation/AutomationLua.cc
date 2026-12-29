@@ -107,6 +107,7 @@
 #include "Items.h"
 #include "NativeUI.h"
 #include "Keys.h"
+#include "Structure.h"
 #include "Random.h"
 #include "Interface.h"
 #include "Interface_Items.h"
@@ -1941,6 +1942,26 @@ namespace
 					o.bTrap = 5;
 					AddItemToPool(grid, &o, BURIED, 0, WORLD_ITEM_ARMED_BOMB, 0);
 					gpWorldLevelData[grid].uiFlags |= MAPELEMENT_ENEMY_MINE_PRESENT;
+				}
+				else if (what == "lock")
+				{
+					// a lock on the cupboard or door at grid a, and a trap of level b (default none) behind it
+					if (!a || !a->is<int>()) throw std::runtime_error("ja2.debug(\"lock\", grid, [trap])");
+					INT16 const grid = INT16(a->as<int>());
+					if (!FindStructure(grid, STRUCTURE_OPENABLE))
+						throw std::runtime_error("nothing to lock at " + std::to_string(grid));
+					DOOR door{};
+					door.sGridNo = grid;
+					door.fLocked = TRUE;
+					door.ubLockID = 1;
+					door.bPerceivedLocked = DOOR_PERCEIVED_UNKNOWN;
+					door.bPerceivedTrapped = DOOR_PERCEIVED_UNKNOWN;
+					if (b && b->is<int>())
+					{
+						door.ubTrapID = EXPLOSION;
+						door.ubTrapLevel = UINT8(b->as<int>());
+					}
+					AddDoorInfoToTable(&door);
 				}
 				else if (what == "uilock")
 				{

@@ -74,6 +74,10 @@ end
 ja2.expect(not worldmap.merc("Ivan").asleep, "Ivan is awake again")
 
 -- 3. Doctor and patient: Barry treats Ivan's wound.
+-- Ivan has no medical kit: the refusal is told, and neither its box nor the menu is left open.
+local able, told = worldmap.assign("Ivan", "Doctor")
+ja2.expect(able == false and type(told) == "string" and #told > 0, "Ivan cannot be the doctor (" .. tostring(told) .. ")")
+ja2.expect(not ja2.state().messageBox and not worldmap.vm().menu_open, "the refusal and the menu are closed")
 worldmap.assign("Barry", "Doctor")
 worldmap.assign("Ivan", "Patient")
 ja2.expect(worldmap.merc("Barry").assignmentName == "Doctor", "Barry is the doctor")
