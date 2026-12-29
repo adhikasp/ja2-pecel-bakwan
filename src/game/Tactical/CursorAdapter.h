@@ -27,6 +27,7 @@ struct CursorFrame
 	bool                  destAttack = false;        // ... and it is for an attack
 	CursorPoint           destAt{};
 	std::vector<CursorPoint> path;                   // tile centres: the merc's tile, then each step, destination last
+	std::vector<GridNo> pathTiles;                   // the steps of path as tiles, without the merc's own
 };
 
 /** The ground point of a tile's centre, in world pixels (the place a merc standing there has his feet). */

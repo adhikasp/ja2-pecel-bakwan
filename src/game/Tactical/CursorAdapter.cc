@@ -116,6 +116,7 @@ void UpdateCursorFrame(UICursorID const uiCursor, int const heldItem)
 		for (PathTrailStep const& t : trail)
 		{
 			f.path.push_back(GridNoToWorldPixels(t.gridNo, level));
+			f.pathTiles.push_back(t.gridNo);
 			cum.push_back(t.ap);
 		}
 		int const total = gfUIDisplayActionPoints && gsCurrentActionPoints >= 0 ? gsCurrentActionPoints : cum.back();

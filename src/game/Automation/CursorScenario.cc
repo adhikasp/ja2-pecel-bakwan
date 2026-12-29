@@ -50,6 +50,9 @@ sol::table CursorState(sol::state& L)
 		p["now"]    = f.plan.now;
 		p["next"]   = f.plan.next;
 		p["beyond"] = f.plan.beyond;
+		sol::table tiles = L.create_table();
+		for (GridNo const g : f.pathTiles) tiles.add(int(g));
+		p["tiles"] = tiles;
 		t["path"] = p;
 	}
 	if (f.marker)
