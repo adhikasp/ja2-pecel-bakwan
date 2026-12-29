@@ -196,6 +196,17 @@ function orders.stance(who, stance)
 	return r
 end
 
+-- Who stands on a tile, as far as battle.lua sees people: a merc other than @a me, a militiaman or an enemy, on the
+-- same level (ground or roof). No path ends there, and the pointer only says that he cannot go.
+local function standsOn(grid, me)
+	local function there(p) return p and p.gridNo == grid and p.level == me.level end
+	for _, m in ipairs(battle.mercs()) do
+		if there(m) and m.name ~= me.name and m.life > 0 then return m.name end
+	end
+	if there(battle.militiaByGrid(grid)) then return "militia" end
+	return there(battle.byGrid(grid)) and "an enemy" or nil
+end
+
 -- Send a merc to a tile.
 --     stance = "stand" | "crouch" | "prone"  taken first (left out: as he is)
 --     gait = "walk" | "run" | "crawl"        crawl goes prone first (left out: as he is set)
@@ -204,6 +215,7 @@ end
 --     arrived      enemy_seen   he stopped because an enemy came into view (`enemies` lists them)
 --     out_of_ap    he goes on next turn: order it again then
 --     no_path      no_ap        he did not set off
+--     occupied     somebody in sight stands there (message: who)
 --     interrupted  message_box  combat  stopped  timeout
 -- and the reasons he takes no orders at all: not_our_turn, unconscious, on_assignment (message: which), menu_open, ...
 function orders.move(who, grid, opts)
@@ -241,6 +253,8 @@ function orders.move(who, grid, opts)
 		if not ok then return result(false, reason) end
 	end
 	if start.gridNo == grid then return result(true, "arrived") end
+	local other = standsOn(grid, start)
+	if other then return result(false, "occupied", other) end
 
 	local function tile(c) return c.tile == grid and (c.mode == "move" or c.mode == "move_confirm") end
 	local cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)

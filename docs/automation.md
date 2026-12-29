@@ -317,7 +317,7 @@ raises one.
 
 | | |
 |---|---|
-| `orders.move(who, grid, {stance, gait, timeout})` | Go to a tile. `stance` is `stand`, `crouch` or `prone`, `gait` `walk`, `run` or `crawl`. Stops when an enemy comes into view (`enemy_seen`, listed in `enemies`); `out_of_ap` means order it again next turn; else `no_path`, `no_ap`, `interrupted`, ... |
+| `orders.move(who, grid, {stance, gait, timeout})` | Go to a tile. `stance` is `stand`, `crouch` or `prone`, `gait` `walk`, `run` or `crawl`. Stops when an enemy comes into view (`enemy_seen`, listed in `enemies`); `out_of_ap` means order it again next turn; `occupied` that somebody in sight stands there (`message` says who); else `no_path`, `no_ap`, `interrupted`, ... |
 | `orders.stance(who, stance)` | Take a stance on the spot; `in_stance` when he has it, `stance` when the game refuses, with its reason in `message`. |
 | `orders.reload(who)` | Reload the weapon in his hand. `why` is `reloaded`, `full`, `no_ap`, `no_clip` (nothing he could load) or `no_gun`; `before` and `after` are the rounds, `ap` what it took. |
 | `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. The medic needs one of the four orthogonal tiles beside the patient, and in a turn-based fight the wound is dressed when the turn ends. Returns the patient `before` and `after`, and the kit `points` used. |
@@ -333,7 +333,7 @@ raises one.
 
 | | |
 |---|---|
-| `squad.look()` | The mercs, the enemies in sight and the places where others were last seen, a line each. |
+| `squad.look()` | The mercs, the enemies in sight and the places where others were last seen, a line each. `DOWN` marks a dying merc, `NO BREATH` one too short of energy to get up again. |
 | `squad.stance(stance, names)` | The stance for everybody or for `names`. Returns the lines of those who did not take it, and whether all did. |
 | `squad.march({{name, x, y, gait = ...}, ...}, {secs, exact})` | Outside a fight: all walk at the same time; a taken tile is changed for one beside it (not with `exact`). When somebody loses life all of them stop. Returns `arrived`, `stopped`, `contact`, `hurt` or `time`, who is where, and who was hurt. |
 | `squad.lead(name, x, y, {trail, steps, water, energy})` | Outside a fight, over ground that may be mined: one merc goes ahead tile by tile, never onto a flagged mine and, unless `water` is set, not into water. Returns `arrived`, `steps`, `hurt`, `contact`, `tired` (less than `energy`, 20) or `blocked`, and the trail of his tiles. A metal detector finds only bombs with a trap level of 10 or less, so a trail is proven only once he has walked it. |
