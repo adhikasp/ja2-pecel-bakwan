@@ -1,5 +1,5 @@
 -- Orders to one merc, given the way a player gives them - with the mouse, the keys and the menus - and
--- read back as data (issue #456): move, bandage, autoBandage, loot, talk, aimedShot, plant.
+-- read back as data (issue #456): move, stance, face, bandage, autoBandage, loot, talk, aimedShot, plant.
 -- Load with: local orders = require("lib.orders")
 --
 -- Every order returns a table. `ok` says whether it did what was asked; when it did not, `why` is the reason
@@ -204,6 +204,58 @@ function orders.stance(who, stance)
 	return r
 end
 
+-- Turn a merc towards a tile, without a step. In a fight that costs a point or two, more lying down.
+-- Returns { ok, why, message, direction, ap, spent, changes }: `direction` is where he looks now (0 = north, clockwise
+-- to 7), `ap` the points he has left. why:
+--     turned    facing (he looks that way already)    no_target (his own tile, or off the screen)
+--     no_ap     not_turned (see message)
+-- and the reasons he takes no orders at all.
+function orders.face(who, grid)
+	if type(grid) ~= "number" then error("orders.face: the place is a tile", 2) end
+	local i, m = find(who)
+	local before, log = changes.snapshot(), lines()
+	local function result(ok, why, message)
+		local now = state(m.name) or m
+		return { ok = ok, why = why, message = message or said(log), direction = now.direction, ap = now.ap,
+			spent = m.ap - now.ap, changes = changes.diff(before) }
+	end
+
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	if grid == m.gridNo then return result(false, "no_target") end
+	local function looking() return ja2.cursor().shape == "look" end
+	-- Right after another order the key or the click can go by without effect: the pointer still looks then, or never did.
+	local clicked = false
+	for _ = 1, 3 do
+		if not looking() then
+			local r = ja2.tactical.run("act.look")
+			if not r.ran then return result(false, r.why) end
+			ja2.wait(300)
+		end
+		local cursor, x, y = aimAt(grid, { 0, -4, 4 }, function(c) return c.tile == grid and c.shape == "look" end)
+		if cursor then
+			ja2.click{ x = x, y = y }
+			ja2.wait(500)
+			-- Lying down he gets up, turns and lies down again; the pointer is an hourglass until that is done.
+			for _ = 1, 50 do
+				if ja2.cursor().mode ~= "busy" then break end
+				ja2.wait(200)
+			end
+			settle(10000)
+			clicked = not looking()
+			if clicked then break end
+		end
+	end
+	if looking() then ja2.tactical.run("act.look") end -- the same key puts it away again
+	if not clicked then return result(false, "no_target") end
+	local now, message = state(m.name), said(log)
+	if now.direction ~= m.direction then return result(true, "turned") end
+	-- With too few points the game says so; without a word there was nothing to turn.
+	if not message then return result(true, "facing") end
+	local short = battle.tactical().inCombat and message:lower():find("action points", 1, true)
+	return result(false, short and "no_ap" or "not_turned", message)
+end
+
 -- Who stands on a tile, as far as battle.lua sees people: a merc other than @a me, a militiaman or an enemy, on the
 -- same level (ground or roof). No path ends there, and the pointer only says that he cannot go.
 local function standsOn(grid, me)
@@ -228,6 +280,8 @@ end
 --     detour       the way there breaks `max` or `within`, he did not set off (message: how)
 --     no_preview   `max` or `within` was asked for, but no way is shown: the game shows it only in a fight
 --     occupied     somebody in sight stands there (message: who)
+--     items        things lie there, and a click would go for them: take the tile beside it, or orders.loot
+--     no_move      the pointer is no walking pointer there (message: what it shows)
 --     interrupted  message_box  combat  stopped  timeout
 -- and the reasons he takes no orders at all: not_our_turn, unconscious, on_assignment (message: which), menu_open, ...
 function orders.move(who, grid, opts)
@@ -310,7 +364,12 @@ function orders.move(who, grid, opts)
 		cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
 		if cursor and cursor.shape ~= "blocked" and (cursor.shape == "run") ~= (gait == "run") then return result(false, "gait", cursor.shape) end
 	end
-	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_move") end
+	if not cursor then
+		if x and x.why ~= "" then return result(false, x.why) end
+		-- Over things in sight the pointer is always the hand: a click there walks and then looks through them.
+		if x and x.tile == grid and x.mode == "use" and x.shape == "hand" then return result(false, "items") end
+		return result(false, "no_move", x and ("the pointer shows %s/%s on tile %s"):format(x.mode, x.shape, tostring(x.tile)))
+	end
 	if cursor.shape == "blocked" then return result(false, cursor.why ~= "" and cursor.why or "no_path") end
 	local beyond = cursor.why == "next_turn"
 	if cursor.why == "no_ap" then return result(false, "no_ap") end
@@ -532,10 +591,12 @@ end
 -- next turn. A medic who is treated himself, or who moves or starts on somebody else, stops his own work.
 -- Returns { ok, why, message, before, after, points, changes }: `before` and `after` are the patient's
 -- { life, lifeMax, bleeding, bandaged }, `points` what the medic's kits lost. ok means the bleeding stopped. why:
---     bandaged     out_of_ap    he goes on next turn: order it again then (the kit stays in his hand)
+--     bandaged     out_of_ap    he is at it and goes on by himself: end the turn (the kit stays in his hand)
 --     no_medkit    no_room      his weapon fits nowhere while he holds the kit
 --     not_hurt     kit_empty    refused (see message)  no_ap  no_path  combat  timeout
 --     stopped      he did not begin, or left off    no_cursor  no place on the screen shows the patient
+--     already_bandaging    he is at it, in a fight: end the turn. The same order again would start him over, and
+--                          cost the points once more
 function orders.bandage(medic, patient, opts)
 	opts = options(opts, { timeout = true })
 	local i, m = find(medic)
@@ -552,6 +613,7 @@ function orders.bandage(medic, patient, opts)
 	if why then return result(false, why, text) end
 	if #m.medkits == 0 then return result(false, "no_medkit") end
 	if p.bleeding == 0 then return result(false, "not_hurt") end
+	if battle.tactical().inCombat and m.treating == p.name then return result(false, "already_bandaging") end
 
 	-- The kit goes into his hand, and what he held into a pocket.
 	local pocket, held = m.medkits[1].slot, ja2.inventory(m.name).pockets[HAND]
@@ -737,6 +799,7 @@ end
 --     no_ap    no_path   out_of_ap    combat    message_box    stopped    timeout
 function orders.loot(who, grid, opts)
 	opts = options(opts, { take = true, timeout = true, lock = true })
+	if type(grid) ~= "number" then error("orders.loot: the place is a tile", 2) end
 	local wanted = opts.take or "all"
 	if type(wanted) ~= "table" and wanted ~= "all" and wanted ~= "none" then
 		error("orders.loot: take is \"all\", \"none\" or a list of names", 2)
@@ -1053,6 +1116,7 @@ end
 -- the chance shows once the first click has taken aim. Returns { ok, why, message, ap, chance, changes }: `ap` and
 -- `chance` (nil in real time) are what the cursor showed. why:
 --     fired    seen (somebody is in sight there: use aimedShot)    no_ap    no_target    not_fired    message_box
+--     friend (one of ours is under the pointer, message: who)    no_gun (his hand is empty)
 --     jammed (no shot: the gun jammed, or still is; the next try can clear it)
 -- and the cursor's other reasons.
 function orders.shootPlace(who, grid)
@@ -1066,6 +1130,7 @@ function orders.shootPlace(who, grid)
 	local why, text = take(i, m.name)
 	if why then return result(false, why, text) end
 	if battle.byGrid(grid) then return result(false, "seen") end
+	if not ja2.inventory(m.name).pockets[HAND] then return result(false, "no_gun") end
 	local cursor, x, y = aimAt(grid, { 0 }, function() return true end)
 	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
 	if cursor.mode ~= "target" then
@@ -1074,6 +1139,12 @@ function orders.shootPlace(who, grid)
 		cursor = ja2.cursor()
 	end
 	if cursor.mode ~= "target" then return result(false, cursor.why ~= "" and cursor.why or "no_target") end
+	for _, friend in ipairs(battle.mercs()) do
+		if friend.name == cursor.target then
+			ja2.key("escape")
+			return result(false, "friend", friend.name)
+		end
+	end
 	ap = cursor.ap
 	if cursor.why == "no_ap" or (battle.tactical().inCombat and cursor.apLeft < cursor.ap) then
 		ja2.key("escape") -- back to the walking cursor
@@ -1230,6 +1301,7 @@ end
 -- `hit` is nil when he is out of sight afterwards and no number showed. ok means he shot. why:
 --     fired    below_min (nothing was fired)    no_target    no_part (somebody lying down, say)    tank    no_ap
 --     no_burst (the weapon fires single shots only)    not_in_fight    message_box    not_fired
+--     no_gun (his hand is empty)
 --     jammed (no shot: the gun jammed, or still is; the next try can clear it)
 -- and the cursor's other reasons. A weapon that cannot aim that far, or a merc without the AP for it, shoots at the
 -- highest level there is; `aim` tells which.
@@ -1253,6 +1325,7 @@ function orders.aimedShot(who, target, opts)
 	local why, text = take(i, m.name)
 	if why then return result(false, why, text) end
 	if not battle.tactical().inCombat then return result(false, "not_in_fight") end
+	if not ja2.inventory(m.name).pockets[HAND] then return result(false, "no_gun") end
 	local enemy = battle.byGrid(grid)
 	if not enemy then return result(false, "no_target") end
 	if enemy.tank and not opts.tank then return result(false, "tank", "a tank: bullets do nothing to it") end

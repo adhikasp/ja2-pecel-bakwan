@@ -52,7 +52,7 @@ expect("Barry, who is not hurt", orders.bandage("Barry", "Barry"), false, "not_h
 local aid
 for _ = 1, 6 do
 	aid = told("first aid", orders.bandage("Barry", "Ivan"))
-	if aid.why ~= "out_of_ap" then break end
+	if aid.why ~= "out_of_ap" and aid.why ~= "already_bandaging" then break end
 	ja2.expect(battle.endTurn{ answer = true }, "the next turn comes")
 end
 ja2.expect(aid.ok and aid.why == "bandaged", "Ivan is bandaged, got " .. aid.why)
@@ -85,6 +85,22 @@ local function armed(ap)
 	}
 	ja2.log(("Barry: %d AP, %d of %d rounds"):format(battle.merc("Barry").ap, ja2.loadout("Barry").rounds, ja2.loadout("Barry").capacity))
 end
+-- Turning on the spot: it costs points, and nothing when he looks that way already.
+armed(60)
+told("a look ahead", orders.face("Barry", 4711))
+local turn = expect("a look behind him", orders.face("Barry", 5031), true, "turned")
+ja2.expect(turn.direction == 4 and turn.spent > 0 and battle.merc("Barry").gridNo == 4871,
+	("he looks south from where he stands: direction %d for %d AP"):format(turn.direction, turn.spent))
+turn = expect("the same again", orders.face("Barry", 5031), true, "facing")
+ja2.expect(turn.spent == 0, "which costs nothing")
+turn = expect("the other way", orders.face("Barry", 4711), true, "turned")
+ja2.expect(turn.direction == 0, "north, got " .. turn.direction)
+ja2.expect(ja2.cursor().shape ~= "look", "the pointer walks again")
+expect("his own tile", orders.face("Barry", 4871), false, "no_target")
+-- A wrong call is a mistake in the script.
+ja2.expect(not pcall(orders.loot, "Barry", "4872"), "a place that is no tile is an error")
+ja2.expect(not pcall(orders.face, "Barry"), "and so is none at all")
+
 armed(60)
 expect("a crouch", orders.stance("Barry", "crouch"), true, "in_stance")
 ja2.expect(battle.merc("Barry").stance == 3, "he crouches")
@@ -105,6 +121,22 @@ armed(cost + 1)
 shoot()
 local short = expect("no points for it", orders.reload("Barry"), false, "no_ap")
 ja2.expect(short.message ~= nil and short.after == 14, "the game says so: " .. tostring(short.message))
+
+-- One point is too few to turn round.
+armed(1)
+local stuck = orders.face("Barry", battle.merc("Barry").direction == 0 and 5031 or 4711)
+told("a turn without the points", stuck)
+ja2.expect(not stuck.ok and stuck.why == "no_ap" or stuck.spent == 1, "no points, no turn: " .. stuck.why)
+-- One of ours on the tile is no place to shoot at.
+armed(60)
+local mate = expect("a shot at Ivan's tile", orders.shootPlace("Barry", 4711), false, "friend")
+ja2.expect(mate.message == "Ivan" and ja2.loadout("Barry").rounds == 15, "no round left the gun")
+-- Nothing in his hand: nothing to shoot with.
+local bare = orders.drop("Barry", "GLOCK_17")
+ja2.expect(bare.ok, "Barry drops the gun: " .. bare.why)
+expect("a shot without a gun", orders.shootPlace("Barry", 4876), false, "no_gun")
+expect("an aimed shot without a gun", orders.aimedShot("Barry", 4911), false, "no_gun")
+ja2.expect(squad.look():find("Barry[^\n]*EMPTY HANDS"), "the look says so: " .. squad.look())
 
 -- A gun that jams costs a round and does not fire; the next shots try to clear it first.
 armed(60)
@@ -151,7 +183,8 @@ battle.stage{
 }
 ja2.expect(battle.merc("Barry").ap == -23 and not battle.tactical().inCombat, "Barry owes APs in a quiet sector")
 expect("a walk with a debt", orders.move("Barry", 5031), true, "arrived")
-expect("and back", orders.move("Barry", 4871, { gait = "run" }), true, "arrived")
+expect("onto the gun he dropped", orders.move("Barry", 4871, { gait = "run" }), false, "items")
+expect("a run with a debt", orders.move("Barry", 5191, { gait = "run" }), true, "arrived")
 
 -- Both at once, one of them to a tile in a wall: he takes one beside it. Then some minutes of the clock.
 local how, places = squad.march({ { "Barry", 4551 % 160, 4551 // 160, gait = "run" }, { "Ivan", 4874 % 160, 4874 // 160 } })

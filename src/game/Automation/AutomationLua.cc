@@ -755,6 +755,8 @@ namespace
 			t["bleeding"] = bleeding;
 			t["bandaged"] = std::max(m->bLifeMax - m->bLife - bleeding, 0);
 			t["medkits"] = MedkitsTable(*m);
+			// whom he gives first aid to now, which his portrait shows as well
+			if (m->service_partner) t["treating"] = m->service_partner->name.to_std_string();
 			t["inSector"] = m->bInSector != 0;
 			t["gridNo"]   = m->sGridNo;
 			t["finalDestination"] = m->sFinalDestination;

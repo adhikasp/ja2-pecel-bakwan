@@ -351,6 +351,8 @@ ja2.expect(p.exit.direction == "east" and p.exit.from == "A9" and p.exit.to == "
 ja2.expect(p.exit.single or p.exit.all, "one of the radios is on")
 ja2.expect(p.exit.canGo and p.exit.jump ~= "none", "Go is on and knows what it will do, got " .. tostring(p.exit.jump))
 ja2.expect(ja2.exists{ id = "tac.exit" } and ja2.exists{ id = "tac.exit.go" }, "the menu is on screen")
+local words = require("lib.screen").read()
+ja2.expect(words:find("MENU: exit to A10", 1, true), "and the screen in words names it: " .. words:sub(1, 80))
 shots.take("popup_exit.png")
 local loadWas = p.exit.load
 if not p.exit.loadOff then

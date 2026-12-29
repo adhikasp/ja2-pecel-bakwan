@@ -39,6 +39,14 @@ whole("kit in hand")
 local aid = orders.bandage("Ivan", "Grunty")
 ja2.expect(aid.ok or aid.why == "out_of_ap", "Ivan begins on Grunty, got " .. aid.why)
 whole("first aid begun")
+-- He goes on by himself at the end of the turn. The same order again would start him over and cost the points once more.
+if not aid.ok then
+	local ap = battle.merc("Ivan").ap
+	ja2.expect(battle.merc("Ivan").treating == "Grunty", "Ivan is at work on Grunty")
+	local again = orders.bandage("Ivan", "Grunty")
+	ja2.expect(again.why == "already_bandaging", "the same order again is refused, got " .. again.why)
+	ja2.expect(battle.merc("Ivan").ap == ap, "and costs nothing")
+end
 swap = orders.ready("Ivan", "MP5K")
 ja2.expect(swap.ok and swap.held == "MP5K", "Ivan takes the gun back: " .. swap.why)
 whole("gun in hand")

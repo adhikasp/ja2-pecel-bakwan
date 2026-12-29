@@ -659,6 +659,7 @@ if (WITH_UNITTESTS)
             "battle_ncth=tactical"
             "battle_orders=tactical,automation"
             "battle_player_view=tactical,automation"
+            "battle_talk=tactical,automation"
             "battle_smoke=tactical"
             "camera=world-renderer,tactical"
             "campaign_soak=campaign,mapscreen,automation"

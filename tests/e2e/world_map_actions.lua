@@ -247,6 +247,23 @@ ja2.expect(there and there.item == "CLIP556_30_AP" and there.count == mags, "Iva
 ja2.expect(here and here.item == "CLIP556_30_HP" and here.count == 2, "and Barry has Ivan's stack in its place")
 empty_hands("two stacks swapped")
 
+-- Into an empty pocket goes what the click took, and that is what the call says.
+local before_pass = here.count
+local free
+for s = 13, 21 do
+	if not ja2.inventory("Ivan").pockets[s] then free = s break end
+end
+ja2.expect(free, "Ivan has an empty pocket")
+got, count = worldmap.passItem("Barry", mine, "Ivan", free)
+local rest = ja2.inventory("Barry").pockets[mine]
+local arrived = ja2.inventory("Ivan").pockets[free]
+ja2.log(("one of a stack: %s %s, %d left, %d arrived"):format(tostring(got), tostring(count), rest and rest.count or 0,
+	arrived and arrived.count or 0))
+ja2.expect(got and arrived and count == arrived.count, "the count is what arrived")
+ja2.expect(count == before_pass - (rest and rest.count or 0), "and what Barry has less")
+empty_hands("a part of a stack")
+ja2.expect(worldmap.passItem("Ivan", free, "Barry", mine), "and it goes back")
+
 -- Barry lays the whole stack down in the sector and picks it up again.
 local down, whyNot = worldmap.putDown("Barry", mine)
 ja2.expect(down and #down == 1, "the stack is put down (" .. tostring(whyNot) .. ")")
