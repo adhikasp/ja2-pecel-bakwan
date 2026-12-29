@@ -14,6 +14,7 @@ local changes = require("lib.changes")
 local orders = {}
 
 local HAND = 5 -- the main hand's slot
+local LAST = 21 -- the last pocket (InventorySlots.h)
 
 local STANCE = { stand = 6, crouch = 3, prone = 1 }
 
@@ -375,11 +376,27 @@ local function clickSlot(name, slot)
 	return r
 end
 
--- Put what is on the cursor into an empty pocket: the pack first, and what he wears and his other hand last, since a
--- two-handed gun needs both hands free. Returns whether the cursor is empty.
+-- Add what is on the cursor to the stacks of the same item he already has. A click on a full stack, or on a gun of the
+-- same kind, changes the two over instead; a second click puts that right.
+local function stackHeld(name)
+	for slot = HAND + 1, LAST do
+		local held, there = ja2.inventory().hand, ja2.inventory(name).pockets[slot]
+		if not held then return end
+		if there and there.item == held.item
+			and ja2.inventoryOp("plan_slot", { merc = name, slot = slot }).kind == "put" then
+			clickSlot(name, slot)
+			local now = ja2.inventory(name).pockets[slot]
+			if ja2.inventory().hand and (now and now.count or 0) <= there.count then clickSlot(name, slot) end
+		end
+	end
+end
+
+-- Put what is on the cursor away: onto stacks of the same item, then into an empty pocket, the pack first, and what he
+-- wears and his other hand last, since a two-handed gun needs both hands free. Returns whether the cursor is empty.
 local function putAway(name)
-	for n = HAND + 2, 64 + HAND + 1 do
-		local slot = n <= 64 and n or n - 64
+	stackHeld(name)
+	for n = HAND + 2, LAST + HAND + 1 do
+		local slot = n <= LAST and n or n - LAST
 		if not ja2.inventory().hand then return true end
 		if slot ~= HAND and not ja2.inventory(name).pockets[slot] then clickSlot(name, slot) end
 	end

@@ -218,6 +218,28 @@ ja2.expect(loot.items and #loot.items == 1, "it is named")
 ja2.expect(ja2.inventory().hand == nil, "and it is not left on the cursor")
 expect("so he takes orders", orders.move("Barry", 4871), true, "arrived")
 
+-- With every pocket taken, what is left of a stack goes onto another stack of the same item.
+local free = {}
+for slot = 10, 21 do -- the pockets of what he wears
+	local there = ja2.inventory("Barry").pockets[slot]
+	if #free < 2 and there and there.item ~= "LETTER" and there.item ~= "FIRSTAIDKIT" then -- both are used below
+		expect("pocket " .. slot, orders.drop("Barry", slot), true, "dropped")
+		ja2.debug("hand", { merc = "Barry", item = "CLIP38_6", count = 2 - #free })
+		ja2.expect(ja2.inventoryOp("click", { merc = "Barry", slot = slot }).ok and not ja2.inventory().hand, "magazines in pocket " .. slot)
+		free[#free + 1] = slot
+	end
+end
+-- Another magazine in his hand: the MP5K would not fit into the pocket that the small one comes out of.
+expect("the gun out of his hand", orders.drop("Barry", 5), true, "dropped")
+ja2.debug("hand", { merc = "Barry", item = "CLIP9_15" })
+ja2.expect(ja2.inventoryOp("click", { merc = "Barry", slot = 5 }).ok, "a magazine in his hand")
+local ready = orders.ready("Barry", "CLIP38_6")
+ja2.expect(ready.ok and ready.why == "ready", "a magazine out of a full pack: " .. ready.why)
+local pack = ja2.inventory("Barry").pockets
+ja2.expect(ready.held == "CLIP38_6" and pack[5].count == 1, "one magazine is in his hand")
+ja2.expect(pack[free[2]].item == "CLIP38_6" and pack[free[2]].count == 2, "the other one is on the second stack")
+ja2.expect(ja2.inventory().hand == nil, "nothing is on the cursor")
+
 -- 6. Talking: an approach, a thing handed over, somebody who is not there.
 ja2.debug("npcs", { profiles = { "Fatima" } })
 ja2.step(4)
