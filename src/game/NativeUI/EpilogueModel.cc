@@ -8,6 +8,15 @@ namespace NativeUI
 namespace EpilogueModel
 {
 
+Fate FateOf(Service const& s)
+{
+	if (s.diedOnTeam) return Fate::Fell;
+	if (s.onTeam) return s.dead ? Fate::Fell : Fate::CameHome;
+	if (s.leftTeam) return Fate::CameHome;
+	if (s.recruited) return s.dead ? Fate::Fell : Fate::CameHome;
+	return Fate::NeverServed;
+}
+
 std::vector<Stat> Stats(Raw const& r)
 {
 	return {

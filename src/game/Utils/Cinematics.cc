@@ -20,6 +20,7 @@
 #include "Timer.h"
 #include "Debug.h"
 #include "HImage.h"
+#include "Video.h"
 #include "VObject.h"
 #include "VSurface.h"
 #include "SoundMan.h"
@@ -80,6 +81,7 @@ BOOLEAN SmkPollFlics(void)
 		{
 			is_playing = TRUE;
 			SmkBlitVideoFrame(sf, FRAME_BUFFER);
+			InvalidateScreen(); // only what is marked dirty is uploaded: without this the first frame stays up
 		}
 	}
 

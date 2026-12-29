@@ -28,8 +28,8 @@ it reports), and §9 is its verification map.
   | Sectors liberated | the surface sectors with `!StrategicMap[i].fEnemyControlled` (`Campaign_Types.h`) |
   | Enemies killed | `gStrategicStatus.usEnemiesKilled[ENEMY_KILLED_TOTAL][ADMIN/TROOP/ELITE]` (`Strategic_Status.h`), with the rank breakdown as the subline |
   | War effort | `CurrentPlayerProgressPercentage()` (`src/game/Tactical/Campaign.cc`), 0–100 |
-  | Those who served | `gMercProfiles` with `ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED` |
-  | The fallen | the same, with `bMercStatus == MERC_IS_DEAD` |
+  | Those who served | `EpilogueModel::FateOf`: the team now, the personnel page's three lists of former employees (`LaptopSaveInfo.ub{Dead,Left,Other}CharactersList`), and locals with `PROFILE_MISC_FLAG_RECRUITED` (hired mercs never get that flag) |
+  | The fallen | of them, those on the list of the dead, or `MERC_IS_DEAD` while on the team; a merc who left and died on another job came home |
 - **No popups, no sound of its own.** The chain around it (the tactical end sequence, the videos) is unchanged.
 
 ## 2. Information shown
@@ -43,8 +43,8 @@ it reports), and §9 is its verification map.
 | I5 | Sectors liberated | the count of player-controlled surface sectors | stat card | always | |
 | I6 | Enemies killed | `usEnemiesKilled[ENEMY_KILLED_TOTAL][*]` | stat card + "N admins · N troops · N elites" | always | |
 | I7 | War effort | `CurrentPlayerProgressPercentage()` | a progress bar with the percentage | always | the game's own 0–100 estimate |
-| I8 | Those who served | recruited profiles | portrait chips (name + portrait), "N mercs" | when any | |
-| I9 | The fallen | recruited profiles with `bMercStatus == MERC_IS_DEAD` | portrait chips, dimmed with the `dead` icon and a "fallen" badge | when any | a memoriam row; hidden when nobody fell |
+| I8 | Those who served | everyone who was ever on the team | portrait chips (name + portrait), "N mercs" | when any | |
+| I9 | The fallen | of them, those who died on the team | portrait chips, dimmed with the `dead` icon and a "fallen" badge | when any | a memoriam row; hidden when nobody fell |
 | I10 | Buttons | `Str("epilogue.continue")`, `Str("epilogue.menu")` | primary + ghost button with key hints (`Enter` / `Esc`) | always | |
 
 ## 3. Actions

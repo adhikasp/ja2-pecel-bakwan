@@ -42,6 +42,43 @@ TEST(EpilogueModel, killedTotalCountsEveryRank)
 	EXPECT_EQ(EpilogueModel::KilledTotal(r), 612);
 }
 
+TEST(EpilogueModel, everyoneWhoWasOnTheTeamServed)
+{
+	using EpilogueModel::Fate;
+	using EpilogueModel::FateOf;
+	using EpilogueModel::Service;
+
+	EXPECT_EQ(FateOf(Service{}), Fate::NeverServed);
+
+	// a hired merc never gets the recruited flag
+	Service hired;
+	hired.onTeam = true;
+	EXPECT_EQ(FateOf(hired), Fate::CameHome);
+
+	Service local;
+	local.recruited = true;
+	EXPECT_EQ(FateOf(local), Fate::CameHome);
+	local.dead = true;
+	EXPECT_EQ(FateOf(local), Fate::Fell);
+
+	Service killed;
+	killed.diedOnTeam = killed.dead = true;
+	EXPECT_EQ(FateOf(killed), Fate::Fell);
+
+	Service left;
+	left.leftTeam = true;
+	EXPECT_EQ(FateOf(left), Fate::CameHome);
+}
+
+TEST(EpilogueModel, aDeathOnSomebodyElsesJobIsNotOneOfTheFallen)
+{
+	EpilogueModel::Service s;
+	s.dead = true;
+	EXPECT_EQ(EpilogueModel::FateOf(s), EpilogueModel::Fate::NeverServed);
+	s.leftTeam = true;
+	EXPECT_EQ(EpilogueModel::FateOf(s), EpilogueModel::Fate::CameHome);
+}
+
 TEST(EpilogueModel, effortIsClamped)
 {
 	EpilogueModel::Raw r;

@@ -101,6 +101,38 @@ ja2.expect(m.kind == "splash" and #m.scenes == 1, "the splash is one scene")
 ja2.expect(m.scenes[1].id == "splashscreen", "the splash video")
 ja2.expect(m.exit == "INIT_SCREEN", "and it starts the game too")
 
+-- the real videos: the picture on the screen follows the flic, and the next scene replaces the last one. A data
+-- set without them shows still cards, which leave nothing to compare.
+if ja2.screen() == "INTRO_SCREEN" then ja2.debug("epilogue") end
+ja2.waitUntil(function() return ja2.screen() ~= "INTRO_SCREEN" end, 15000, "the intro screen to close")
+ja2.debug("intro", "ending")
+waitIntro()
+if not vm().card then
+	local function picture()
+		local px = {}
+		for y = 1, 14 do
+			for x = 1, 24 do px[#px + 1] = tostring(ja2.pixel(s.w * x // 25, s.h * y // 16)) end
+		end
+		return px
+	end
+	local function changed(a, b)
+		local n = 0
+		for i = 1, #a do if a[i] ~= b[i] then n = n + 1 end end
+		return n
+	end
+	ja2.wait(2000)
+	local throne = picture()
+	ja2.key("SPACE")
+	ja2.waitUntil(function() return vm().index == 1 end, 5000, "the second scene")
+	ja2.wait(2000)
+	local flyby = picture()
+	local n = changed(throne, flyby)
+	ja2.expect(n > 40, "the second video replaces the first on the screen: " .. n .. " of 336 points changed")
+	ja2.wait(4000)
+	n = changed(flyby, picture())
+	ja2.expect(n > 40, "the video moves: " .. n .. " of 336 points changed in four seconds")
+end
+
 -- ui_mode legacy: the same screen id runs the legacy video player
 ja2.setUiMode("intro", "legacy")
 openIntro("ending")

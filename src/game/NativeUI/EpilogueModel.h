@@ -21,8 +21,8 @@ namespace EpilogueModel
 		int killedTroop = 0;
 		int killedElite = 0;
 		int effort = 0;       // CurrentPlayerProgressPercentage(), 0-100
-		int served = 0;       // profiles recruited into the player's team
-		int fell = 0;         // of them, MERC_IS_DEAD
+		int served = 0;       // everyone who was ever on the player's team (FateOf)
+		int fell = 0;         // of them, those who died on it
 	};
 
 	/** One stat card: what it reports and the number under the big value (0: nothing extra to say). */
@@ -32,6 +32,26 @@ namespace EpilogueModel
 		int value = 0;
 		int subValue = 0; // sectors: of how many; served: how many fell
 	};
+
+	/** What the game remembers of one profile's time with the player. */
+	struct Service
+	{
+		bool onTeam = false;     // on the team now
+		bool recruited = false;  // PROFILE_MISC_FLAG_RECRUITED: only locals get it, never a hired merc
+		bool diedOnTeam = false; // the personnel page's list of the dead
+		bool leftTeam = false;   // its lists of those who left, were let go or went missing
+		bool dead = false;       // MERC_IS_DEAD: also set when a merc dies on somebody else's job
+	};
+
+	enum class Fate
+	{
+		NeverServed,
+		CameHome,
+		Fell
+	};
+
+	/** Whether this profile served, and what became of them. */
+	Fate FateOf(Service const&);
 
 	/** The cards, in the order the page shows them. */
 	std::vector<Stat> Stats(Raw const&);

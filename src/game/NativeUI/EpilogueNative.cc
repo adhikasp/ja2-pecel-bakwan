@@ -9,6 +9,7 @@
 #include "Epilogue.h"
 #include "Game_Clock.h"
 #include "Input.h"
+#include "LaptopSave.h"
 #include "Overhead.h"
 #include "Soldier_Profile.h"
 #include "StrategicMap.h"
@@ -18,8 +19,10 @@
 #include <string_theory/format>
 
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <optional>
+#include <set>
 
 namespace NativeUI
 {
@@ -55,6 +58,15 @@ void EpilogueViewModel::Describe(Fields& f)
 	f.Field("menu_label", menuLabel);
 }
 
+namespace
+{
+/** Whether one of the personnel page's lists of former employees names this profile. */
+bool Listed(INT16 const (&list)[256], int const profile)
+{
+	return std::find(std::begin(list), std::end(list), profile) != std::end(list);
+}
+}
+
 void EpilogueViewModel::Load()
 {
 	EpilogueModel::Raw raw;
@@ -74,11 +86,24 @@ void EpilogueViewModel::Load()
 
 	survivors.clear();
 	fallen.clear();
+	std::set<int> onTeam;
+	CFOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (!(s->uiStatusFlags & SOLDIER_VEHICLE)) onTeam.insert(s->ubProfile);
+	}
 	for (int p = 0; p < NUM_PROFILES; ++p)
 	{
 		MERCPROFILESTRUCT const& prof = gMercProfiles[p];
-		if (!(prof.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED)) continue;
-		bool const fell = prof.bMercStatus == MERC_IS_DEAD;
+		EpilogueModel::Service service;
+		service.onTeam = onTeam.count(p) != 0;
+		service.recruited = (prof.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED) != 0;
+		service.diedOnTeam = Listed(LaptopSaveInfo.ubDeadCharactersList, p);
+		service.leftTeam =
+			Listed(LaptopSaveInfo.ubLeftCharactersList, p) || Listed(LaptopSaveInfo.ubOtherCharactersList, p);
+		service.dead = prof.bMercStatus == MERC_IS_DEAD;
+		EpilogueModel::Fate const fate = EpilogueModel::FateOf(service);
+		if (fate == EpilogueModel::Fate::NeverServed) continue;
+		bool const fell = fate == EpilogueModel::Fate::Fell;
 		EpilogueChipRow chip;
 		chip.profile = p;
 		chip.name = !prof.zNickname.empty() ? prof.zNickname.to_std_string() : prof.zName.to_std_string();

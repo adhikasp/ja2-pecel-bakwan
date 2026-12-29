@@ -165,6 +165,8 @@ namespace
 			m_vm.card = false;
 			m_card = false;
 			m_flic = nullptr;
+			FRAME_BUFFER->Fill(0); // nothing of the last scene shows around a smaller video or behind a still card
+			InvalidateScreen();
 			if (!IntroStillCards())
 			{
 				ST::string const path = ST::format(INTRODIR "/{}", m_chain[m_index].file.c_str());
