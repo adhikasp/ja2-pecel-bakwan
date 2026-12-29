@@ -4053,6 +4053,13 @@ void CheckForDisabledRegionRemove( )
 		UnLockPauseState();
 		UnPauseGame();
 	}
+
+	// The event that took the lock is still the current one, and comes back in the first frame without input: a pause, or
+	// the pointer off the map. It would take the lock again with nobody left to release it.
+	if (guiCurrentEvent == LU_BEGINUILOCK || guiCurrentEvent == LA_BEGINUIOURTURNLOCK)
+	{
+		guiCurrentEvent = I_DO_NOTHING;
+	}
 }
 
 
