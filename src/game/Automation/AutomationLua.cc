@@ -98,6 +98,7 @@
 #include "Interactive_Tiles.h"
 #include "LOS.h"
 #include "OppList.h"
+#include "Weapons.h"
 #include "Animation_Control.h"
 #include "AI.h"
 #include "Lighting.h"
@@ -1967,6 +1968,11 @@ namespace
 				{
 					// the lock an action of our own merc holds over the tactical screen, without the action
 					HoldOurTurnLock();
+				}
+				else if (what == "jam")
+				{
+					// the next shot of a merc with a gun jams it
+					gfNextFireJam = TRUE;
 				}
 				else if (what == "endcombat")
 				{

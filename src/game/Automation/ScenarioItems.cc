@@ -426,6 +426,8 @@ sol::table LoadoutTable(sol::state_view L, SOLDIERTYPE const& s)
 	if (GCM->getItem(s.inv[HANDPOS].usItem)->getItemClass() == IC_GUN)
 	{
 		t["capacity"] = static_cast<int>(GCM->getWeapon(s.inv[HANDPOS].usItem)->ubMagSize);
+		// the inventory writes it across the gun: his next shots try to clear it first
+		t["jammed"] = s.inv[HANDPOS].bGunAmmoStatus < 0;
 	}
 	t["condition"] = static_cast<int>(s.inv[HANDPOS].bGunStatus);
 
