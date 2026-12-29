@@ -726,6 +726,7 @@ void SpawnNpcs(sol::object const& spec)
 
 	int count = 3;
 	int cash = -1;
+	bool enemy = false;
 	std::vector<ProfileID> profiles;
 	if (spec.is<int>()) count = spec.as<int>();
 	else if (spec.is<sol::table>())
@@ -733,6 +734,7 @@ void SpawnNpcs(sol::object const& spec)
 		sol::table const t = spec.as<sol::table>();
 		count = Scenario::IntField(t, "count", 3);
 		cash = Scenario::IntField(t, "cash", -1);
+		enemy = t["enemy"].get_or(false);
 		sol::object const list = t["profiles"];
 		if (list.is<sol::table>())
 		{
@@ -763,7 +765,7 @@ void SpawnNpcs(sol::object const& spec)
 		if (grid == NOWHERE) grid = anchor->sGridNo;
 
 		SOLDIERCREATE_STRUCT cs{};
-		cs.bTeam            = CIV_TEAM;
+		cs.bTeam = enemy && i < int(profiles.size()) ? ENEMY_TEAM : CIV_TEAM;
 		cs.sSector          = gWorldSector;
 		cs.sInsertionGridNo = grid;
 		cs.bDirection       = SOUTH;

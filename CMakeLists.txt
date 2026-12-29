@@ -652,6 +652,7 @@ if (WITH_UNITTESTS)
             "battle_drag=tactical,equipment"
             "battle_first_aid=tactical,automation"
             "battle_lock=tactical,automation"
+            "battle_talk_lock=tactical,automation"
             "battle_loadout_arc=tactical,equipment"
             "battle_los=tactical"
             "battle_militia=tactical"
