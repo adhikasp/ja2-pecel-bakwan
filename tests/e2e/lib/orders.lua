@@ -45,6 +45,13 @@ local function said(before)
 	return #out > 0 and table.concat(out, "\n") or nil
 end
 
+-- What became of a shot: "fired", "not_fired" when no round left the gun (@a spent = one did), or "jammed". A gun that
+-- jams loses that round; every later shot first tries to clear it, and fires when he manages to.
+local function shotEnd(name, spent)
+	if state(name) and ja2.loadout(name).jammed then return "jammed" end
+	return spent and "fired" or "not_fired"
+end
+
 -- The place of his card in the squad bar, or nil.
 local function cardOf(name)
 	for i, c in ipairs(ja2.viewModel("tactical").cards) do
@@ -640,6 +647,42 @@ local function putDownHeld(name, times)
 	end
 end
 
+-- Put things down at his feet: @a what is an item name ("CLIP9_30") or a slot of ja2.inventory(), @a count how many of
+-- them (left out: all). A stack goes one by one, and what he cannot put down goes back where it was.
+-- Returns { ok, why, message, dropped, changes }: `dropped` is how many he put down. why:
+--     dropped    have_not (fewer than asked for: he put down what there was)    refused (`message` says why: no AP, ...)
+-- and what stopped him from being selected.
+function orders.drop(who, what, count)
+	if type(what) ~= "string" and type(what) ~= "number" then error("orders.drop: what is an item name or a slot", 2) end
+	if count ~= nil and (type(count) ~= "number" or count < 1 or count ~= math.floor(count)) then
+		error("orders.drop: count is a whole number from 1", 2)
+	end
+	local i, m = find(who)
+	local before, log, dropped = changes.snapshot(), lines(), 0
+	local function result(ok, why, message)
+		return { ok = ok, why = why, message = message or said(log), dropped = dropped, changes = changes.diff(before) }
+	end
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	while not count or dropped < count do
+		local slot = slotWith(m.name, function(n, it) return n == what or it.item == what end)
+		if not slot then break end
+		local r = clickSlot(m.name, slot)
+		local held = ja2.inventory().hand
+		if not held then return result(false, "refused", r.why) end
+		r = ja2.inventoryOp("drop_card", { to = m.name })
+		ja2.wait(1000)
+		ja2.waitIdle()
+		if ja2.inventory().hand then
+			clickSlot(m.name, slot)
+			return result(false, "refused", r.why)
+		end
+		dropped = dropped + (held.count or 1)
+	end
+	if dropped == 0 or count and dropped < count then return result(false, "have_not") end
+	return result(true, "dropped")
+end
+
 -- The cupboard on @a grid: "shut", "open", or nil when none stands there.
 local function cupboardAt(grid)
 	for _, t in ipairs(ja2.ground{ grid = grid, radius = 1 }.things) do
@@ -977,6 +1020,7 @@ end
 -- the chance shows once the first click has taken aim. Returns { ok, why, message, ap, chance, changes }: `ap` and
 -- `chance` (nil in real time) are what the cursor showed. why:
 --     fired    seen (somebody is in sight there: use aimedShot)    no_ap    no_target    not_fired    message_box
+--     jammed (no shot: the gun jammed, or still is; the next try can clear it)
 -- and the cursor's other reasons.
 function orders.shootPlace(who, grid)
 	if type(grid) ~= "number" then error("orders.shootPlace: the target is a tile", 2) end
@@ -1018,8 +1062,8 @@ function orders.shootPlace(who, grid)
 	if ja2.state().messageBox then return result(false, "message_box", ja2.state().messageBoxText) end
 	if not battle.tactical().inCombat and ja2.cursor().mode == "target" then ja2.key("escape") end
 	local card = battle.card(battle.selected() or 1)
-	if card.name == m.name and card.ammo == ammo then return result(false, "not_fired") end
-	return result(true, "fired")
+	local how = shotEnd(m.name, card.name ~= m.name or card.ammo ~= ammo)
+	return result(how == "fired", how)
 end
 
 -- What the cursor over a door says about it: "opened", "closed" or nil.
@@ -1152,7 +1196,8 @@ end
 -- that floated up over somebody (nil: none), the rest is battle.fireAt's result.
 -- `hit` is nil when he is out of sight afterwards and no number showed. ok means he shot. why:
 --     fired    below_min (nothing was fired)    no_target    no_part (somebody lying down, say)    tank    no_ap
---     no_burst (the weapon fires single shots only)    not_in_fight    message_box
+--     no_burst (the weapon fires single shots only)    not_in_fight    message_box    not_fired
+--     jammed (no shot: the gun jammed, or still is; the next try can clear it)
 -- and the cursor's other reasons. A weapon that cannot aim that far, or a merc without the AP for it, shoots at the
 -- highest level there is; `aim` tells which.
 function orders.aimedShot(who, target, opts)
@@ -1276,8 +1321,9 @@ function orders.aimedShot(who, target, opts)
 		shot.inSight = now ~= nil
 		if shot.damage or shot.inSight then shot.hit = shot.damage ~= nil or now ~= was end
 	end
-	if battle.card(battle.selected()).ammo == ammo and not shot.hit then return result(false, "not_fired") end
-	return result(true, "fired")
+	-- A burst can jam after its first rounds have hit.
+	local how = shotEnd(m.name, battle.card(battle.selected()).ammo ~= ammo or shot.hit)
+	return result(how == "fired", how)
 end
 
 -- Plant the charge he holds (orders.ready puts it there) on the tile he stands on or one beside it. A charge with a

@@ -122,6 +122,10 @@ for _, case in ipairs{ { weapon = "GLOCK_17", burst = false }, { weapon = "MP5K"
 			shot.ap, battle.merc("Barry").ap))
 		ja2.expect(shot.why == "below_min" and shot.part:lower() == part, "the cursor is on the " .. part)
 	end
+	ja2.debug("jam")
+	shot = orders.aimedShot("Barry", at, { min = 1 })
+	ja2.log(("%s, jam: %s"):format(case.weapon, shot.why))
+	ja2.expect(not shot.ok and shot.why == "jammed", "the gun jams and does not fire, got " .. shot.why)
 end
 
 -- A merc who is shot while the other side moves: the report says who, and how much he lost.

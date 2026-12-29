@@ -101,6 +101,19 @@ shoot()
 local short = expect("no points for it", orders.reload("Barry"), false, "no_ap")
 ja2.expect(short.message ~= nil and short.after == 14, "the game says so: " .. tostring(short.message))
 
+-- A gun that jams costs a round and does not fire; the next shots try to clear it first.
+armed(60)
+ja2.expect(ja2.loadout("Barry").jammed == false, "his gun works")
+ja2.debug("jam")
+expect("the gun jams", orders.shootPlace("Barry", 4876), false, "jammed")
+ja2.expect(ja2.loadout("Barry").jammed and ja2.loadout("Barry").rounds == 14, "jammed, and one round is gone")
+local cleared
+for _ = 1, 8 do
+	cleared = told("another try", orders.shootPlace("Barry", 4876))
+	if cleared.why ~= "jammed" then break end
+end
+if cleared.why ~= "no_ap" then ja2.expect(not ja2.loadout("Barry").jammed, "it works again: " .. cleared.why) end
+
 -- 3. The fight is over, and Ivan bleeds: the game's own first aid for everybody.
 ja2.debug("clearenemies")
 ja2.step(5)
@@ -166,6 +179,23 @@ expect("Ivan lies beside it", orders.move("Ivan", 4710, { stance = "prone" }), t
 loot = expect("a magazine from lying down", orders.loot("Ivan", 4711), true, "taken")
 ja2.expect(loot.taken.CLIP9_15 or loot.taken.CLIP9_30, "he has it")
 ja2.expect(battle.merc("Ivan").action == nil, "and nothing is left for him to do")
+
+-- Putting things down: by name, by slot, more than he has.
+local function has(name, item)
+	local n = 0
+	for _, it in pairs(ja2.inventory(name).pockets) do if it.item == item then n = n + it.count end end
+	return n
+end
+local mags = has("Barry", "CLIP9_15")
+local put = expect("one magazine", orders.drop("Barry", "CLIP9_15", 1), true, "dropped")
+ja2.expect(put.dropped == 1 and has("Barry", "CLIP9_15") == mags - 1, "one of " .. mags .. " is gone")
+put = expect("the others", orders.drop("Barry", "CLIP9_15"), true, "dropped")
+ja2.expect(put.dropped == mags - 1 and has("Barry", "CLIP9_15") == 0, "all of them")
+expect("none left", orders.drop("Barry", "CLIP9_15"), false, "have_not")
+put = expect("what is in his hand", orders.drop("Barry", 5), true, "dropped")
+ja2.expect(ja2.inventory("Barry").pockets[5] == nil and ja2.inventory().hand == nil, "his hand and the cursor are empty")
+loot = expect("all of it back", orders.loot("Barry", battle.merc("Barry").gridNo), true, "taken")
+ja2.expect(has("Barry", "CLIP9_15") == mags, "the magazines are back")
 
 -- More than fits: the rest lies on the ground again, not on the cursor, where it would stop every other order.
 for _ = 1, 40 do ja2.debug("item", 4872, 14) end
