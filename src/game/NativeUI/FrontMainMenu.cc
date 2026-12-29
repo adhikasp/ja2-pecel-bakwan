@@ -283,7 +283,11 @@ namespace
 			{
 				// the legacy Alt+C: the save/load screen loads the newest save as soon as it is entered
 				guiPreviousOptionScreen = MAINMENU_SCREEN;
-				SaveLoadArmLoadUponEntry(m_vm.newest);
+				// Enter() disarms, so a save that is armed by now was named by the automation (ja2.load): keep it
+				if (SaveLoadLoadUponEntryArmed())
+					gfSaveGame = FALSE;
+				else
+					SaveLoadArmLoadUponEntry(m_vm.newest);
 				m_next = SAVE_LOAD_SCREEN;
 			}
 			else if (what == "new")
