@@ -1975,6 +1975,31 @@ namespace
 					// the lock an action of our own merc holds over the tactical screen, without the action
 					HoldOurTurnLock();
 				}
+				else if (what == "interrupt")
+				{
+					// the first enemy, or the named person, gets an interrupt on the selected merc, which stays hidden
+					std::string const name = a && a->is<std::string>() ? a->as<std::string>() : "";
+					SOLDIERTYPE* const sel = GetSelectedMan();
+					SOLDIERTYPE* enemy = nullptr;
+					FOR_EACH_NON_PLAYER_SOLDIER(s)
+					{
+						if (s->bInSector && s->bLife >= OKLIFE &&
+							(name.empty() ? s->bTeam == ENEMY_TEAM : s->name.to_std_string() == name))
+						{
+							enemy = s;
+							break;
+						}
+					}
+					if (!sel || !enemy || !(gTacticalStatus.uiFlags & INCOMBAT) ||
+						gTacticalStatus.ubCurrentTeam != OUR_TEAM)
+						throw std::runtime_error("ja2.debug(\"interrupt\") needs our turn, a selected merc and an "
+												 "enemy (or the named person)");
+					// without points he can do nothing the player would see
+					enemy->bActionPoints = 0;
+					AddToIntList(sel, FALSE, TRUE);
+					AddToIntList(enemy, TRUE, TRUE);
+					DoneAddingToIntList();
+				}
 				else if (what == "jam")
 				{
 					// the next shot of a merc with a gun jams it

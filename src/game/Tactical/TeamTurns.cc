@@ -16,6 +16,7 @@
 #include "Message.h"
 #include "Text.h"
 #include "TeamTurns.h"
+#include "Handle_UI.h"
 #include "Smell.h"
 #include "Game_Clock.h"
 #include "GameSettings.h"
@@ -66,6 +67,12 @@ static inline SOLDIERTYPE* LatestInterruptGuy(void)
 #define INTERRUPTS_OVER		(gubOutOfTurnPersons == 1)
 
 BOOLEAN gfHiddenInterrupt = FALSE;
+static bool gfUnlockAfterHiddenInterrupt = false;
+
+void ConversationLockedHiddenInterrupt()
+{
+	if (gfHiddenInterrupt) gfUnlockAfterHiddenInterrupt = true;
+}
 static SOLDIERTYPE* gLastInterruptedGuy = nullptr;
 
 extern SightFlags gubSightFlags;
@@ -687,6 +694,7 @@ static void StartInterrupt(void)
 			// we delay displaying any interrupt message until the computer
 			// does something...
 			gfHiddenInterrupt = TRUE;
+			gfUnlockAfterHiddenInterrupt = false;
 			gTacticalStatus.fUnLockUIAfterHiddenInterrupt = FALSE;
 		}
 		// otherwise it's the AI interrupting another AI team
@@ -802,6 +810,14 @@ static void EndInterrupt(BOOLEAN fMarkInterruptOccurred)
 			{
 				// Try to make things look like nothing happened at all.
 				gfHiddenInterrupt = FALSE;
+
+				// A lock from before the interrupt stays, but one a conversation took during it has nobody else to
+				// release it.
+				if (gfUnlockAfterHiddenInterrupt)
+				{
+					gfUnlockAfterHiddenInterrupt = false;
+					UIHandleLUIEndLock(nullptr);
+				}
 
 				// If we can continue a move, do so!
 				SOLDIERTYPE* const sel = GetSelectedMan();

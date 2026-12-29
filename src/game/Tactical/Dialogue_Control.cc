@@ -20,6 +20,7 @@
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
+#include "TeamTurns.h"
 #include "Interface_Control.h"
 #include "Interface_Dialogue.h"
 #include "Interface_Utils.h"
@@ -336,6 +337,7 @@ void HandleDialogue()
 						// Setup locked UI
 						guiPendingOverrideEvent = LU_BEGINUILOCK;
 						HandleTacticalUI();
+						ConversationLockedHiddenInterrupt();
 					}
 					break;
 			}

@@ -6,6 +6,10 @@
 
 extern UINT8 gubOutOfTurnPersons;
 extern BOOLEAN gfHiddenInterrupt;
+
+/** A conversation that ended during a hidden interrupt locked the screen for the rest of it: the end of the interrupt
+ * has to unlock it again. Does nothing outside a hidden interrupt. */
+void ConversationLockedHiddenInterrupt();
 extern BOOLEAN gfHiddenTurnbased;
 
 #define INTERRUPT_QUEUED (gubOutOfTurnPersons > 0)
