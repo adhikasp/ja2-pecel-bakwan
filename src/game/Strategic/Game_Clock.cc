@@ -741,6 +741,10 @@ void LoadGameClock(HWFILE const hFile)
 
 	hFile->seek(TIME_PADDINGBYTES, FILE_SEEK_FROM_CURRENT);
 
+	// The lock belongs to whatever held it as the game was saved (a message box, a merc's action), and none of that
+	// is in the save: nobody would be left to unlock it, and the clock would stand still for good.
+	UnLockPauseState();
+
 	UpdateGameClockGlobals(pDayStrings);
 
 	if( !gfBasement && !gfCaves )
