@@ -323,6 +323,7 @@ raises one.
 | `orders.bandage(medic, patient, {timeout})` | First aid: takes a medical kit in hand, walks up, dresses the wound and takes the weapon back. The medic needs one of the four orthogonal tiles beside the patient, and in a turn-based fight the wound is dressed when the turn ends. Returns the patient `before` and `after`, and the kit `points` used. |
 | `orders.autoBandage()` | The game's own first aid for everybody after a fight. `treated` lists who was helped; `refused` carries the game's reason in `message`. |
 | `orders.loot(who, grid, {take, lock, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. `lock` is how to open a cupboard that asks (`"untrap"`, `"lockpick"`, `"crowbar"`, ...), by hand by default. Returns the `items` that lie there, what was `taken` and which wanted items were `left`: with full pockets the rest is put down again, so the cursor is empty afterwards. While something is on the cursor every order answers `item_on_cursor`. |
+| `orders.door(who, grid, want)` | Open or shut a door (`want` is `open` or `close`) from the nearer side. Each leaf of a double door is a door of its own, on its own tile. `why` is `already`, `no_door`, `menu` (it is locked and its menu is up), ... |
 | `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. `trade` opens a dealer's shop (`why` is `shop`). |
 | `orders.aimedShot(who, target, {aim, min, part, burst})` | One shot at an enemy or a tile with up to `aim` extra aim. `part` is `head`, `torso` or `legs` (`no_part` when the pointer cannot find it, as on somebody lying down); `burst = true` fires a burst, without aim or part (`no_burst`: the weapon has none). Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` and `part` the cursor showed, whether it `hit`, and the `damage` that floated up; `hit` is nil when the target is out of sight afterwards and no number showed. At a tank nobody shoots (`tank`): bullets do nothing to it. `{tank = true}` orders it all the same, for a rocket. |
 | `orders.plant(who, grid, {setting})` | Plant the charge in his hand (`orders.ready`) on his own tile or one beside it. `setting` 1-4 answers the question of a charge with a detonator: the timer, or the remote's frequency (default 4). A mine is buried without one. `why` is `planted`, `too_far`, `no_charge`, `no_ap`, `not_planted` or `message_box`. |
@@ -371,6 +372,10 @@ from the end of it, the way clicks on the map do.
 attachment goes onto the gun in `toSlot`, a magazine loads it. Returns the item and how many moved, or nil and the
 reason; the cursor is empty afterwards either way. `worldmap.putDown(name, slots)` puts items down in the sector, from one
 pocket or a list of them.
+
+`worldmap.contract(name)` lists the offers of a merc's contract menu, and takes one of them with `(name, offer, max)`.
+`worldmap.fire(name, gear)` dismisses the merc: the equipment stays in the sector, or goes to the other sector the game
+offers when `gear` names it. Returns where it went and the money that came back, or nil and the reason.
 
 ### What changed
 

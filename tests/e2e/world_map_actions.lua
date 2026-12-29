@@ -273,4 +273,29 @@ ja2.expect(none == nil and reason:find("not let Ivan", 1, true), "Ivan is too fa
 ja2.expect(kept() == had, "Barry has everything where it was: " .. kept())
 empty_hands("a pass to another sector")
 
+-- Dismissing. The game asks where the equipment goes: a sector it does not offer is refused with the question left open.
+local function team()
+	local names = {}
+	for _, m in ipairs(ja2.state().mercs) do names[#names + 1] = m.name end
+	table.sort(names)
+	return table.concat(names, " ")
+end
+local offers = worldmap.contract("Barry")
+ja2.expect(#offers > 0 and offers[1].price > 0, "Barry's contract menu has offers (" .. #offers .. ")")
+local paid, whyNone = worldmap.contract("Barry", "Offer A Century")
+ja2.expect(paid == nil and whyNone:find("no such offer", 1, true), "an offer that is not there is refused (" .. tostring(whyNone) .. ")")
+ja2.expect(worldmap.vm().modal == "", "and the menu is shut")
+
+local where, whyStay = worldmap.fire("Ivan", "P3")
+ja2.expect(where == nil and whyStay:find("P3 is not offered", 1, true), "P3 is not offered (" .. tostring(whyStay) .. ")")
+ja2.expect(team() == "Barry Ivan", "Ivan is still there while the game asks: " .. team())
+local other = ja2.find{ id = "msgbox.button2" }.text
+ja2.click{ id = "msgbox.button2" }
+ja2.waitUntil(function() return team() == "Barry" end, 10000)
+ja2.waitIdle()
+
+local home, back = worldmap.fire("Barry", other)
+ja2.expect(home == other, "Barry's equipment goes to " .. other .. " (" .. tostring(home) .. ", " .. tostring(back) .. ")")
+ja2.expect(team() == "", "nobody is left: " .. team())
+
 ja2.log("world map actions: native path OK")

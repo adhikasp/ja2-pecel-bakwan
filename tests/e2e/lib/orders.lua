@@ -1033,8 +1033,44 @@ local function doorSays(cursor)
 	return nil
 end
 
+-- The places to look for a door round its tile. An open leaf stands to the side of it, and of a double door the other
+-- leaf can be the one straight above.
+local DOOR_SPOTS = {}
+for _, dx in ipairs{ 0, 20, -20, 10, -10 } do
+	for _, dy in ipairs{ 0, -10, -20, -30, -45 } do DOOR_SPOTS[#DOOR_SPOTS + 1] = { dx, dy } end
+end
+
+-- Hover the door of a tile: the leaf that stands on it, or else a door beside it. Returns the cursor and the place, or
+-- nil. Ctrl is held by the caller.
+local function doorAt(grid)
+	ja2.camera{ grid = grid, instant = true }
+	ja2.step(6)
+	local shown, x, y = pcall(ja2.gridPos, grid)
+	if not shown then return nil end
+	local function read(spot)
+		ja2.hover{ x = x + spot[1], y = y + spot[2] }
+		ja2.wait(600)
+		local cursor = ja2.cursor()
+		if not cursor.overHud and doorSays(cursor) then return cursor, x + spot[1], y + spot[2] end
+	end
+	local beside
+	for _, spot in ipairs(DOOR_SPOTS) do
+		ja2.hover{ x = x + spot[1], y = y + spot[2] }
+		ja2.step(4)
+		local over = ja2.pick().interactive
+		if over == grid then
+			local cursor, cx, cy = read(spot)
+			if cursor then return cursor, cx, cy end
+		elseif not beside and over ~= -1 and (math.abs(over - grid) == 1 or math.abs(over - grid) == 160) then
+			beside = spot
+		end
+	end
+	if beside then return read(beside) end
+end
+
 -- Send a merc to open or shut a door: @a grid is the doorway's tile or the one beside it, @a want "open" or
--- "close". An open door only answers to the hand cursor, so ctrl is held for as long as the mouse is on it.
+-- "close". Each leaf of a double door is a door of its own, on its own tile. An open door only answers to the
+-- hand cursor, so ctrl is held for as long as the mouse is on it.
 -- He goes to whichever side is the shorter walk. To shut somebody in, shut it from outside and then order him to a
 -- tile inside: out of combat he passes a shut door, and it is shut behind him.
 -- Returns { ok, why, message, door, enemies, changes }; `door` is what the cursor read before. why:
@@ -1059,8 +1095,7 @@ function orders.door(who, grid, want)
 	local function look()
 		ja2.keydown("ctrl")
 		ja2.wait(200)
-		local cursor, x, y = aimAt(grid, { 0, -10, -20, -30 }, function(c) return doorSays(c) ~= nil end)
-		return cursor, x, y
+		return doorAt(grid)
 	end
 
 	local cursor, x, y = look()

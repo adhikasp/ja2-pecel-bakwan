@@ -22,13 +22,14 @@ for the full API.
 | `carmen_bounty.lua` | Collect the staged bounty through Carmen’s original dialogue and assert the full amount in the merc’s cash pockets (#300, original data only). |
 | `battle_campaign.lua` | Walk into a controlled town with townsfolk, then step into a tactical battle there (runs at 1920x1080) |
 | `world_map_steps.lua` | The world-map steps: plot a path, move a squad between sectors and arrive, trigger an encounter and retreat from it, and board, fly and leave the helicopter (#69) |
-| `world_map_actions.lua` | The strategic actions: split a squad, rest, doctor/patient, repair, train, and move an item between two mercs through the sector inventory (#69) |
+| `world_map_actions.lua` | The strategic actions: split a squad, rest, doctor/patient, repair, train, move an item between two mercs through the sector inventory (#69), and dismiss a merc |
 | `map_clock.lua` | The strategic clock against what the bar shows (#452), Escape and Cancel on a contract renewal offer (#451), two routes back to back and a refused one (#455), and the stops of `worldmap.runHours` / `travel` (#457) |
 | `automation_args.lua` | Unknown names in locators and options are errors that say what is known (#460) |
 | `battle_player_view.lua` | A fight as the player knows it: `ja2.playerView()` (#458), what `battle.endTurn` reports - an interrupt, an enemy in view, a wounded merc (#457) - and aimed shots with a lowest chance (#456); runs at 1920x1080 |
 | `battle_lock.lua` | The lock an action of our own merc holds over the tactical screen goes when the fight ends, a stray one goes after 25 seconds, and loading a game drops it |
 | `battle_orders.lua` | Move, bandage, automatic first aid, loot and talk through `lib/orders.lua`, each with its refusals (#456), and wounds and medical kits in `ja2.state()` (#459); runs at 1920x1080 |
 | `orders_plant.lua` | Planting a mine and a timed charge through `orders.plant`, out of a fight and in one, and its refusals; runs at 1920x1080 |
+| `orders_door.lua` | The leaves of a double door through `orders.door`: each opens and shuts on its own; runs at 1920x1080 |
 | `orders_loot_lock.lua` | A locked and a trapped cupboard through `orders.loot` with `lock`: refusals, the boot, the trap; runs at 1920x1080 |
 | `pending_items.lua` | An item on its way out of a merc's hands (dropped or given) ends up in one place, once: also with a second drop before the first has landed, and the merc takes the next order after a give |
 | `battle_first_aid.lua` | First aid with two wounded side by side, standing and lying down: the cursor names the patient, and `orders.bandage()` treats the one it was asked to |
