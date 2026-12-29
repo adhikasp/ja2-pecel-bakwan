@@ -320,11 +320,18 @@ namespace
 		ProfileID const pid = ProfileByName(name);
 
 		// A merc who did not come home (the victory epilogue's "the fallen", docs/ui/epilogue.md): what that page
-		// reads is the profile, so mark him without putting a soldier on the team.
+		// reads is the profile and the personnel page's list of the dead, so mark him without putting a soldier on
+		// the team.
 		if (Scenario::BoolField(e, "dead", false))
 		{
-			gMercProfiles[pid].ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
+			if (MercProfile(pid).isRPC()) gMercProfiles[pid].ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
 			gMercProfiles[pid].bMercStatus = MERC_IS_DEAD;
+			auto& dead = LaptopSaveInfo.ubDeadCharactersList;
+			if (std::find(std::begin(dead), std::end(dead), pid) == std::end(dead))
+			{
+				auto const slot = std::find(std::begin(dead), std::end(dead), -1);
+				if (slot != std::end(dead)) *slot = pid;
+			}
 			return;
 		}
 
@@ -349,8 +356,8 @@ namespace
 		s->sSector = sector;
 		s->fBetweenSectors = FALSE;
 		ApplyAssignment(*s, AssignmentFrom(Scenario::StrField(e, "assignment", "squad")));
-		// on your team: the flag the game sets when a merc is recruited (ChangeSoldierTeam, RecruitRPC)
-		gMercProfiles[pid].ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
+		// the flag RecruitRPC sets on a local who joins; a hired merc never gets it
+		if (MercProfile(pid).isRPC()) gMercProfiles[pid].ubMiscFlags |= PROFILE_MISC_FLAG_RECRUITED;
 
 		int const days = Scenario::IntField(e, "contract_days_left", 7);
 		s->iTotalContractLength = days;
