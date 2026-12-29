@@ -1,5 +1,6 @@
 #include "gtest/gtest.h"
 
+#include "InventoryAdapter.h"
 #include "Overhead.h"
 #include "Points.h"
 #include "Soldier_Control.h"
@@ -73,4 +74,29 @@ TEST_F(DeductPointsTest, DebtRefusesOnlyInCombat)
 
 	soldier.bCollapsed = TRUE;
 	EXPECT_FALSE(EnoughPoints(&soldier, 4, 0, FALSE));
+}
+
+TEST_F(DeductPointsTest, CollapsedMercDoesNotPayForWhatIsTakenFromHim)
+{
+	SOLDIERTYPE soldier{};
+	soldier.bLife = OKLIFE - 1;
+	soldier.bActionPoints = 20;
+	soldier.bCollapsed = TRUE;
+
+	for (bool const combat : { true, false })
+	{
+		if (!combat) gTacticalStatus.uiFlags &= ~INCOMBAT;
+		Equipment::InvParty const party = InventoryPartyOf(&soldier);
+		EXPECT_FALSE(party.conscious);
+		EXPECT_TRUE(party.canPay);
+	}
+}
+
+TEST_F(DeductPointsTest, StandingMercPaysForPassing)
+{
+	SOLDIERTYPE soldier{};
+	soldier.bLife = OKLIFE;
+	soldier.bActionPoints = 1;
+	EXPECT_TRUE(InventoryPartyOf(&soldier).conscious);
+	EXPECT_FALSE(InventoryPartyOf(&soldier).canPay);
 }
