@@ -263,6 +263,13 @@ function orders.move(who, grid, opts)
 		ja2.key("escape")
 		ja2.wait(400)
 		cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
+		-- Escape does not always end aiming, for instance after a door order: the right button turns it back to walking.
+		if not cursor and x and x.mode == "target" and not x.overHud then
+			local cx, cy = ja2.mouse()
+			ja2.click({ x = cx, y = cy }, { button = "right" })
+			ja2.wait(600)
+			cursor, x, y = aimAt(grid, { 0, -4, 4 }, tile)
+		end
 	end
 	-- First aid, a knife or a tool in his hand can still be on the mouse: the right button puts it away.
 	if not cursor and x and (x.mode == "use" or x.mode == "melee") and not x.overHud then
@@ -700,6 +707,12 @@ function orders.loot(who, grid, opts)
 		ja2.wait(500)
 		how = waitFor(m.name, 15000)
 	end
+	-- He stoops first: the menu can come up a moment after he stands still.
+	for _ = 1, 10 do
+		if how ~= "still" or ja2.inventory().hand or next(result(true, how).taken) then break end
+		ja2.wait(200)
+		if ja2.popup().kind == "pickup" then how = "menu" end
+	end
 	if how == "message_box" then return result(false, how, ja2.state().messageBoxText) end
 	if how ~= "menu" then
 		local r = result(false, how)
@@ -1081,17 +1094,36 @@ function orders.door(who, grid, want)
 	return result(done, done and "done" or "unchanged")
 end
 
+-- How far above the tile the pointer finds each part of somebody who stands or crouches, the likeliest first.
+local PARTS = {
+	head  = { -56, -50, -44, -62, -38, -32, -26, -20, -14, -8, -68 },
+	torso = { -30, -36, -24, -42, -18, -12, -6 },
+	legs  = { -10, -4, -16, 0, 4 },
+}
+
+-- The body part the cursor names, as the screen writes it; nil when it names none.
+local function aimedPart(cursor)
+	for _, line in ipairs(cursor.lines) do
+		if line.kind == "where" then return line.text end
+	end
+end
+
 -- One aimed shot at the enemy on a tile. @a target is a tile or an enemy of battle.enemies(); aim = how many extra
--- levels of aim to take (0-3, left out: none), min = the lowest chance to hit, in percent, to shoot at, tank = true to
--- shoot at a tank all the same (bullets do nothing to it, a rocket does).
--- Returns { ok, why, message, chance, aim, ap, hit, damage, before, after, inSight, changes }: `chance`, `aim` and `ap` are
--- what the cursor showed for the shot, `damage` the points that floated up over somebody (nil: none), the rest is
--- battle.fireAt's result. `hit` is nil when he is out of sight afterwards and no number showed. ok means he shot. why:
---     fired    below_min (nothing was fired)    no_target    tank    no_ap    not_in_fight    message_box
+-- levels of aim to take (0-3, left out: none), min = the lowest chance to hit, in percent, to shoot at, part = "head",
+-- "torso" or "legs" to aim there (left out: wherever the pointer lands), tank = true to shoot at a tank all the same
+-- (bullets do nothing to it, a rocket does), burst = true to fire a burst, without aim or part (left out: a single shot).
+-- Returns { ok, why, message, chance, aim, ap, part, hit, damage, before, after, inSight, changes }: `chance`, `aim`,
+-- `ap` and `part` (the screen's word for the body part) are what the cursor showed for the shot, `damage` the points
+-- that floated up over somebody (nil: none), the rest is battle.fireAt's result.
+-- `hit` is nil when he is out of sight afterwards and no number showed. ok means he shot. why:
+--     fired    below_min (nothing was fired)    no_target    no_part (somebody lying down, say)    tank    no_ap
+--     no_burst (the weapon fires single shots only)    not_in_fight    message_box
 -- and the cursor's other reasons. A weapon that cannot aim that far, or a merc without the AP for it, shoots at the
 -- highest level there is; `aim` tells which.
 function orders.aimedShot(who, target, opts)
-	opts = options(opts, { aim = true, min = true, tank = true })
+	opts = options(opts, { aim = true, min = true, part = true, burst = true, tank = true })
+	if opts.burst and (opts.aim or opts.part) then error("orders.aimedShot: a burst takes no aim and no part", 2) end
+	if opts.part and not PARTS[opts.part] then error("orders.aimedShot: part is head, torso or legs", 2) end
 	local aim, min = opts.aim or 0, opts.min or 0
 	if type(aim) ~= "number" or aim < 0 or aim ~= math.floor(aim) then error("orders.aimedShot: aim is a whole number from 0", 2) end
 	if type(min) ~= "number" or min < 0 or min > 100 then error("orders.aimedShot: min is a chance in percent", 2) end
@@ -1140,16 +1172,28 @@ function orders.aimedShot(who, target, opts)
 	local cursor, x, y = aimAt(grid, { -20, -30, -10, -40, -4, 0 }, function(c)
 		return c.mode == "target" and (c.shape == "fire" or c.shape == "burst" or c.why == "no_ap" or c.why == "out_of_reach")
 	end)
-	-- A weapon left on burst takes no aim: back to single shots first.
+	-- The mode stays with the weapon, and a burst takes no aim: change to the one asked for first.
+	local wanted = opts.burst and "burst" or "fire"
 	for _ = 1, 3 do
-		if not cursor or cursor.shape ~= "burst" then break end
+		if not cursor or cursor.shape == wanted or (cursor.shape ~= "burst" and cursor.shape ~= "fire") then break end
 		ja2.key("b")
 		ja2.wait(700)
 		cursor = ja2.cursor()
 	end
-	if cursor and cursor.shape == "burst" then return result(false, "burst") end
+	if cursor and cursor.shape == "burst" and not opts.burst then return result(false, "burst") end
+	if cursor and cursor.shape == "fire" and opts.burst then return result(false, "no_burst") end
 	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
+	if opts.part and cursor.shape == "fire" and (aimedPart(cursor) or ""):lower() ~= opts.part then
+		cursor, x, y = aimAt(grid, PARTS[opts.part], function(c)
+			return c.mode == "target" and c.shape == "fire" and (aimedPart(c) or ""):lower() == opts.part
+		end)
+		if not cursor then
+			lowerAim()
+			return result(false, "no_part")
+		end
+	end
 	cursor = read()
+	shot.part = aimedPart(cursor)
 	if cursor.why == "no_ap" or cursor.why == "out_of_reach" then return result(false, cursor.why) end
 
 	-- Each right click aims one level longer; past the highest level the game starts over at the lowest. A click can

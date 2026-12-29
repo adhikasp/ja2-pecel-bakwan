@@ -498,7 +498,8 @@ local function goThrough(open, opts)
 	local s = ja2.state()
 	if s.screen ~= "GAME_SCREEN" then return { ok = false, why = "wrong_screen" } end
 	if s.messageBox then return { ok = false, why = "message_box", message = s.messageBoxText } end
-	if s.tactical.inCombat then return { ok = false, why = "combat" } end
+	local fight = opts and opts.fight or false
+	if s.tactical.inCombat and not (fight and s.tactical.ourTurn) then return { ok = false, why = "combat" } end
 	local list, out = opts and opts.squads or squadsHere(), nil
 	if #list == 0 then return { ok = false, why = "nobody_ready" } end
 	-- First only ask, for all of them, then go.
@@ -522,7 +523,8 @@ local function goThrough(open, opts)
 				ja2.popupOp("exit", { action = "cancel" })
 				ja2.waitIdle()
 			end
-			if contact() and not (go and n == list[#list]) then
+			local stopped = ja2.state().messageBox or (not fight and contact())
+			if stopped and not (go and n == list[#list]) then
 				return { ok = false, why = ja2.state().messageBox and "message_box" or "contact", squad = n,
 					message = ja2.state().messageBoxText }
 			end
@@ -534,7 +536,7 @@ end
 -- Outside a fight: every squad here leaves the sector by the edge @a side ("north", "east", "south" or "west"). They
 -- must stand at that edge already (squad.march). Nobody goes unless everybody can: a squad that is split over two
 -- sectors is hard to bring together again, above all when one of them is hostile. opts.squads = the numbers of the
--- squads that go, when others are to stay behind.
+-- squads that go, when others are to stay behind. opts.fight = true: leave in the middle of a fight too, in our turn.
 -- Returns { ok, why, to, minutes, squad }: left, nobody_ready, no_exit (the edge gives no way out from there),
 -- not_all (somebody of squad number `squad` is too far from the edge), combat, message_box or wrong_screen.
 function squad.leave(side, opts)

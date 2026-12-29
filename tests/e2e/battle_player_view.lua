@@ -99,6 +99,31 @@ ja2.expect(shot.aim > 0 and shot.aim < 4, "with a shorter aim than he was told, 
 shot = orders.aimedShot("Barry", 4392)
 ja2.expect(not shot.ok and shot.why == "no_target", "at an empty tile there is nobody to shoot, got " .. shot.why)
 
+-- A part of the body, and a burst: each with a weapon that can do it, one that cannot says so.
+ja2.expect(not pcall(orders.aimedShot, "Barry", target, { part = "nose" }), "there is no such part")
+ja2.expect(not pcall(orders.aimedShot, "Barry", target, { burst = true, aim = 1 }), "a burst takes no aim")
+for _, case in ipairs{ { weapon = "GLOCK_17", burst = false }, { weapon = "MP5K", burst = true } } do
+	battle.stage{
+		our = {
+			{ name = "Barry", grid = 4871, direction = 2, stats = stats, weapon = case.weapon },
+			{ name = "Ivan", grid = 4711, direction = 2, stats = stats },
+		},
+		enemies = { count = 1, class = "administrator", weapon = "GLOCK_17", grids = { 5195 } },
+		clear = true,
+	}
+	if battle.merc("Barry").ap < 15 then battle.endTurn() end -- staging leaves him what was left of his last turn
+	local at = battle.enemies()[1]
+	shot = orders.aimedShot("Barry", at, { burst = true, min = 100 })
+	ja2.log(("%s, burst: %s"):format(case.weapon, shot.why))
+	ja2.expect((shot.why ~= "no_burst") == case.burst, case.weapon .. " in burst mode, got " .. shot.why)
+	for _, part in ipairs{ "head", "torso", "legs" } do
+		shot = orders.aimedShot("Barry", at, { part = part, min = 100 })
+		ja2.log(("%s, %s: %s, %s, chance %d, AP %d of %d"):format(case.weapon, part, shot.why, tostring(shot.part), shot.chance,
+			shot.ap, battle.merc("Barry").ap))
+		ja2.expect(shot.why == "below_min" and shot.part:lower() == part, "the cursor is on the " .. part)
+	end
+end
+
 -- A merc who is shot while the other side moves: the report says who, and how much he lost.
 battle.usePlayerView(false)
 local soft = { level = 1, agility = 40, dexterity = 40, life = 90, bleeding = 0 }
