@@ -325,6 +325,7 @@ raises one.
 | `orders.loot(who, grid, {take, timeout})` | Pick up what lies on a tile: `take` is `"all"` (the default), `"none"` (only look) or a list of item names. Returns the `items` that lie there, what was `taken` and which wanted items were `left`: with full pockets the rest is put down again, so the cursor is empty afterwards. While something is on the cursor every order answers `item_on_cursor`. |
 | `orders.talk(who, name, approach, {give, timeout})` | Walk up and talk: `friendly`, `direct`, `threaten`, `recruit` or `repeat`, or hand over an item with `give`. Returns the lines spoken. `trade` opens a dealer's shop (`why` is `shop`). |
 | `orders.aimedShot(who, target, {aim, min})` | One shot at an enemy or a tile with up to `aim` extra aim. Below a chance to hit of `min` percent it is not fired (`below_min`). Returns the `chance` the cursor showed, whether it `hit`, and the `damage` that floated up; `hit` is nil when the target is out of sight afterwards and no number showed. At a tank nobody shoots (`tank`): bullets do nothing to it. `{tank = true}` orders it all the same, for a rocket. |
+| `orders.plant(who, grid, {setting})` | Plant the charge in his hand (`orders.ready`) on his own tile or one beside it. `setting` 1-4 answers the question of a charge with a detonator: the timer, or the remote's frequency (default 4). A mine is buried without one. `why` is `planted`, `too_far`, `no_charge`, `no_ap`, `not_planted` or `message_box`. |
 
 ### The whole squad
 

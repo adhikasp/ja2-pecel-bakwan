@@ -1,5 +1,5 @@
 -- Orders to one merc, given the way a player gives them - with the mouse, the keys and the menus - and
--- read back as data (issue #456): move, bandage, autoBandage, loot, talk, aimedShot.
+-- read back as data (issue #456): move, bandage, autoBandage, loot, talk, aimedShot, plant.
 -- Load with: local orders = require("lib.orders")
 --
 -- Every order returns a table. `ok` says whether it did what was asked; when it did not, `why` is the reason
@@ -1145,6 +1145,78 @@ function orders.aimedShot(who, target, opts)
 	end
 	if battle.card(battle.selected()).ammo == ammo and not shot.hit then return result(false, "not_fired") end
 	return result(true, "fired")
+end
+
+-- Plant the charge he holds (orders.ready puts it there) on the tile he stands on or one beside it. A charge with a
+-- detonator asks for a number: `setting` = 1-4 is the timer (the turns left, the same span in real time) or the remote
+-- detonator's frequency, 4 when left out. A mine has nothing to set and is buried. The way clear again is up to the
+-- script, and the timer runs from here on.
+-- Returns { ok, why, message, item, setting, changes }. why:
+--     planted    too_far (he would walk there by himself, over ground nobody has tried)    no_charge (nothing in his
+--     hand that can be planted)    no_ap    not_planted    message_box
+-- and the cursor's other reasons.
+function orders.plant(who, grid, opts)
+	opts = options(opts, { setting = true })
+	if type(grid) ~= "number" then error("orders.plant: the place is a tile", 2) end
+	local setting = opts.setting or 4
+	if setting ~= 1 and setting ~= 2 and setting ~= 3 and setting ~= 4 then
+		error("orders.plant: setting is a number from 1 to 4", 2)
+	end
+	local i, m = find(who)
+	local before, log = changes.snapshot(), lines()
+	local held = ja2.inventory(m.name).pockets[HAND]
+	local item = held and held.item
+	local function result(ok, why, message)
+		return { ok = ok, why = why, message = message or said(log), item = item, setting = ok and setting or nil,
+			changes = changes.diff(before) }
+	end
+	if not item then return result(false, "no_charge") end
+	if math.abs(m.gridNo % 160 - grid % 160) > 1 or math.abs(m.gridNo // 160 - grid // 160) > 1 then
+		return result(false, "too_far")
+	end
+
+	local why, text = take(i, m.name)
+	if why then return result(false, why, text) end
+	local cursor, x, y = aimAt(grid, { 0 }, function() return true end)
+	if not cursor then return result(false, x and x.why ~= "" and x.why or "no_target") end
+	if cursor.shape ~= "bomb" then
+		ja2.click({ x = x, y = y }, { button = "right" })
+		ja2.wait(700)
+		cursor = ja2.cursor()
+	end
+	if cursor.why == "no_ap" then
+		ja2.key("escape")
+		return result(false, "no_ap")
+	end
+	if cursor.shape ~= "bomb" then
+		ja2.key("escape")
+		return result(false, "no_charge")
+	end
+
+	local function gone()
+		local now = ja2.inventory(m.name).pockets[HAND]
+		return not now or now.item ~= item
+	end
+	-- A click can do no more than bring him to his knees, or take aim in a turn.
+	for _ = 1, 3 do
+		ja2.click{ x = x, y = y }
+		for _ = 1, 20 do
+			ja2.wait(200)
+			if ja2.state().messageBox or gone() then break end
+		end
+		if ja2.state().messageBox or gone() then break end
+	end
+	if ja2.state().messageBox then
+		local number = { id = ("msgbox.%d"):format(setting) }
+		if not ja2.exists(number) then return result(false, "message_box", ja2.state().messageBoxText) end
+		ja2.click(number)
+		for _ = 1, 10 do
+			ja2.wait(200)
+			if gone() then break end
+		end
+	end
+	if not gone() then return result(false, "not_planted") end
+	return result(true, "planted")
 end
 
 return orders
