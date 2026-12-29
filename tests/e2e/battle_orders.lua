@@ -120,6 +120,8 @@ ja2.expect(move.at == 4551 and battle.merc("Ivan").gridNo == 4551, "Ivan is wher
 move = expect("a walk, then crouching", orders.move("Ivan", 4710, { gait = "walk", stance = "crouch" }), true, "arrived")
 ja2.expect(battle.merc("Ivan").stance == 3, "he crouches")
 expect("into a wall", orders.move("Ivan", 4874), false, "no_path")
+local taken = expect("onto somebody", orders.move("Ivan", battle.merc("Barry").gridNo), false, "occupied")
+ja2.expect(taken.message == "Barry", "it says who stands there: " .. tostring(taken.message))
 local ok, err = pcall(orders.move, "Ivan", 4711, { gate = "run" })
 ja2.expect(not ok and tostring(err):find("gate", 1, true) ~= nil, "a misspelled option is an error: " .. tostring(err))
 

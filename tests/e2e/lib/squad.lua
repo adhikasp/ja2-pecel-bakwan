@@ -12,6 +12,7 @@ local squad = {}
 local WORLD_COLS = 160
 local STANCE = { [6] = "stand", [3] = "crouch", [1] = "prone" }
 local DYING = 15
+local NO_BREATH = 10 -- OKBREATH: who has fallen over for lack of it stays down below this
 
 local function xy(grid) return grid % WORLD_COLS, math.floor(grid / WORLD_COLS) end
 
@@ -39,7 +40,7 @@ function squad.look()
 			out[#out + 1] = ("%d %-8s DEAD %s"):format(i, m.name, place(m.gridNo))
 		else out[#out + 1] = ("%d %-8s %d/%d e%d ap%d %s %s %s%s%s"):format(i, m.name, m.life, m.lifeMax, m.energy, m.ap,
 			STANCE[m.stance] or "?", place(m.gridNo), tostring(card.ammo), m.bleeding > 0 and " BLEEDS " .. m.bleeding or "",
-			m.life < DYING and " DOWN" or "")
+			m.life < DYING and " DOWN" or m.energy < NO_BREATH and " NO BREATH" or "")
 		end
 	end
 	for _, e in ipairs(battle.enemies()) do
