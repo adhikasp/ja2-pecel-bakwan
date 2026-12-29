@@ -1,5 +1,5 @@
 -- Leaving a sector by its edge with everybody (squad.leave in lib/squad.lua): nobody goes while one of them is too far
--- from the edge, and then all of them go. docs/automation.md "The whole squad".
+-- from the edge, and then all of them go. The same for a way out on a tile (squad.through). docs/automation.md "The whole squad".
 local campaign = require("lib.campaign")
 local battle = require("lib.battle")
 local squad = require("lib.squad")
@@ -45,3 +45,17 @@ for _ = 1, 60 do
 end
 ja2.log("sector " .. tostring(from) .. " -> " .. tostring(ja2.state().sector) .. ", screen " .. ja2.state().screen)
 ja2.expect(#battle.mercs() ~= 1, "nobody was left behind")
+
+-- The same through a tile. The hatch in A10 leads nowhere as long as nobody has opened it, no more than plain ground does.
+ja2.waitScreen("GAME_SCREEN")
+ja2.waitIdle()
+ja2.debug("clearenemies")
+ja2.step(5)
+put("Ivan", 48, 50)
+put("Barry", 48, 49)
+for _, tile in ipairs{ { 47, 49 }, { 50, 52 } } do
+	r = told(squad.through(tile[1], tile[2]))
+	ja2.expect(not r.ok and r.why == "no_exit", "no way out there, got " .. r.why)
+	ja2.expect(ja2.popup().kind == "none", "no menu is left open")
+end
+ja2.expect(not pcall(squad.through, 47), "a tile needs x and y")

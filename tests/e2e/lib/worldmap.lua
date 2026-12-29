@@ -126,9 +126,19 @@ function worldmap.assign(name, ...)
 	if path[1]:match("^Squad") then table.insert(path, 1, "On Duty") end
 	local before = {}
 	for _, text in ipairs(path) do
+		local earlier = before
 		before = {}
 		for _, l in ipairs(worldmap.vm().mlines) do before[l.box] = true end
-		worldmap.clickMenu(text)
+		-- A menu appears a frame or two after the click that opens it. Without the line it must not stay open: an open
+		-- menu holds the clock.
+		if not pcall(worldmap.clickMenu, text, 2000) then
+			local lines = {}
+			for _, l in ipairs(worldmap.vm().mlines) do
+				if not earlier[l.box] and l.text ~= "Cancel" then lines[#lines + 1] = l.text end
+			end
+			worldmap.closeMenus()
+			return false, ("no line %s in the menu: %s"):format(text, table.concat(lines, ", ")), lines
+		end
 	end
 	local st = ja2.state()
 	if st.messageBox then return false, st.messageBoxText end
@@ -142,7 +152,8 @@ function worldmap.assign(name, ...)
 	return false, "not available: " .. table.concat(path, ", ")
 end
 
--- Dismiss the message or update box that is up, if any.
+-- Dismiss the message or update box that is up, if any, and the box that asks who travels (a click on the sector
+-- that is selected already opens it).
 function worldmap.dismiss()
 	if ja2.state().messageBox and ja2.exists{ id = "msgbox.ok" } then
 		ja2.click{ id = "msgbox.ok" }
@@ -150,6 +161,10 @@ function worldmap.dismiss()
 	end
 	if worldmap.vm().update_open then
 		ja2.click{ id = "map.update.stop" }
+		ja2.waitIdle()
+	end
+	if worldmap.vm().modal == "move" then
+		ja2.click{ id = "map.move.cancel" }
 		ja2.waitIdle()
 	end
 end
@@ -539,11 +554,58 @@ function worldmap.passItem(from, slot, to, toSlot)
 	return item.name, moved
 end
 
+-- Lay what merc @a name carries in @a slots (one slot or a list) down in the sector they stand in: into the sector
+-- inventory, where takeItems finds it. Returns the item names; or nil, the reason
+-- and the names of those that went down before it, with nothing left on the cursor.
+function worldmap.putDown(name, slots)
+	if type(slots) == "number" then slots = { slots } end
+	if type(slots) ~= "table" then error("worldmap.putDown(name, slots) needs a slot or a list of slots", 2) end
+	worldmap.open()
+	local row = teamRow(name)
+	if row.location:find("[()]") then return nil, name .. " is between two sectors" end
+	openStore(row.location)
+	openGear(name)
+	-- An item let go over a pile changes places with it. A search that finds nothing leaves only empty grid.
+	local function search(text)
+		ja2.click{ id = "map.inv.search" }
+		ja2.key("backspace", #worldmap.vm().pool_query)
+		if text ~= "" then ja2.type(text) end
+		ja2.key("enter")
+		ja2.waitIdle()
+	end
+	search("zzz")
+	local done, why = {}, nil
+	for _, slot in ipairs(slots) do
+		local item = ja2.inventory(name).pockets[slot]
+		if not item then why = "nothing in slot " .. slot break end
+		-- A click takes one item of a stack.
+		repeat
+			ja2.click{ id = ("map.inv.slot[%d]"):format(slot) }
+			ja2.waitIdle()
+			if not ja2.inventory(name).hand then why = item.name .. " does not come out of slot " .. slot break end
+			ja2.click{ id = "map.inv.grid" }
+			ja2.waitIdle()
+			if ja2.inventory(name).hand then
+				stow(name, slot)
+				why = item.name .. " does not go into the sector inventory"
+				break
+			end
+		until not ja2.inventory(name).pockets[slot]
+		if why then break end
+		done[#done + 1] = item.name
+	end
+	search("")
+	worldmap.closeStore()
+	if why then return nil, why, done end
+	return done
+end
+
 -- What a merc's contract menu on the map offers: a list of { label, price, id }, price in dollars. Empty when he has
 -- none (a merc who works for free). With @a offer, a label of the menu such as "Offer One Week", take it: returns
 -- the price paid, or nil and the reason, with nothing bought.
 function worldmap.contract(name, offer, max)
 	worldmap.open()
+	worldmap.dismiss()
 	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
 	ja2.waitIdle()
 	if not ja2.exists{ id = "map.merc.contract" } then return offer and nil or {}, "no contract" end
