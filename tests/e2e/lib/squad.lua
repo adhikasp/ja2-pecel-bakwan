@@ -10,6 +10,7 @@ local orders = require("lib.orders")
 local squad = {}
 
 local WORLD_COLS = 160
+local HAND = 5 -- the main hand's slot
 local STANCE = { [6] = "stand", [3] = "crouch", [1] = "prone" }
 local DYING = 15
 local NO_BREATH = 10 -- OKBREATH: who has fallen over for lack of it stays down below this
@@ -30,6 +31,10 @@ squad.place = place
 function squad.look()
 	local t = battle.tactical()
 	local out = { t.inCombat and (t.ourTurn and (t.interrupt and "INTERRUPT" or "OUR TURN") or "ENEMY TURN") or "no combat" }
+	local popup = ja2.popup()
+	if popup.kind == "talk" then
+		out[1] = out[1] .. (" | %s TALKS (battle.hearOut): %s"):format(popup.talk.name, popup.talk.line)
+	end
 	local mercs = battle.mercs()
 	-- Only the squad on the bar has cards, so the ammo of the others is not shown.
 	local cards = {}
@@ -40,7 +45,8 @@ function squad.look()
 			out[#out + 1] = ("%d %-8s DEAD %s"):format(i, m.name, place(m.gridNo))
 		else out[#out + 1] = ("%d %-8s %d/%d e%d ap%d %s %s %s%s%s"):format(i, m.name, m.life, m.lifeMax, m.energy, m.ap,
 			STANCE[m.stance] or "?", place(m.gridNo), tostring(card.ammo), m.bleeding > 0 and " BLEEDS " .. m.bleeding or "",
-			m.life < DYING and " DOWN" or m.energy < NO_BREATH and " NO BREATH" or "")
+			(m.life < DYING and " DOWN" or m.energy < NO_BREATH and " NO BREATH" or "")
+				.. (ja2.inventory(m.name).pockets[HAND] and "" or " EMPTY HANDS"))
 		end
 	end
 	for _, e in ipairs(battle.enemies()) do
@@ -133,14 +139,15 @@ function squad.volley(opts)
 	return log
 end
 
--- Order several mercs in turn: moves = { { "Fox", x, y, stance = "crouch", gait = "run" }, ... }. Stops as soon as an
+-- Order several mercs in turn: moves = { { "Fox", x, y, stance = "crouch", gait = "run" }, ... };
+-- max and within are passed on to orders.move too. Stops as soon as an
 -- enemy comes into view, a box comes up or a fight begins, so the rest can be ordered anew. Returns the log lines.
 -- Outside a fight this is how a squad creeps forward: the leader first, crouched, the others to tiles behind him.
 function squad.move(moves)
 	local log = {}
 	local fighting = battle.tactical().inCombat
 	for _, o in ipairs(moves) do
-		local r = orders.move(o[1], squad.at(o[2], o[3]), { stance = o.stance, gait = o.gait })
+		local r = orders.move(o[1], squad.at(o[2], o[3]), { stance = o.stance, gait = o.gait, max = o.max, within = o.within })
 		log[#log + 1] = ("%s %s at %s ap%d%s"):format(o[1], r.why, place(r.at), r.ap, r.message and " | " .. r.message:gsub("\n", " / ") or "")
 		if o.after and battle.merc(o[1]).gridNo == r.at then
 			local s = ja2.state()

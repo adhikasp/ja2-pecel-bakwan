@@ -19,12 +19,55 @@ local function tile_distance(a, b)
 end
 battle.distance = tile_distance
 
+-- Wait until the game is idle or somebody's talk panel is up: the game never gets idle under one, because it waits
+-- for the player to close it. Returns "talk" for a panel.
+local function rest(timeout)
+	local left = timeout or 120000
+	while true do
+		if ja2.popup().kind == "talk" then return "talk" end
+		local slice = math.min(left, 1000)
+		local idle, err = pcall(ja2.waitIdle, slice)
+		if ja2.popup().kind == "talk" then return "talk" end
+		if idle or ja2.state().messageBox then return nil end
+		left = left - slice
+		if left <= 0 then error(err, 0) end
+	end
+end
+
+-- Listen to somebody who talks to the player (in a fight Joe or the queen may, before they attack) until they are
+-- silent for a second, then close the panel. Returns the name and the last line, or nothing without a panel.
+function battle.hearOut()
+	local popup = ja2.popup()
+	if popup.kind ~= "talk" then return nil end
+	local name, line, quiet = popup.talk.name, popup.talk.line, 0
+	for _ = 1, 300 do
+		ja2.wait(200)
+		popup = ja2.popup()
+		if popup.kind ~= "talk" then return name, line end
+		if popup.talk.line ~= "" then line = popup.talk.line end
+		quiet = popup.talk.speaking and 0 or quiet + 1
+		if quiet >= 5 then break end
+	end
+	-- They can start on another line just as the panel is told to close: then it stays.
+	for _ = 1, 10 do
+		popup = ja2.popup()
+		if popup.kind ~= "talk" then break end
+		if popup.talk.line ~= "" then line = popup.talk.line end
+		ja2.popupOp("talk", { action = "done" })
+		ja2.wait(800)
+	end
+	return name, line
+end
+
 -- Wait the game out, answering a modal box if one comes up. In combat the enemy can
 -- offer to let the player surrender, and at the start of a turn a wounded merc with a
 -- medkit is asked whether to apply first aid; decline both and fight on. Anything else
--- gets its OK (or YES).
+-- gets its OK (or YES). Somebody who talks is heard out.
 function battle.settle(timeout)
-	ja2.waitIdle(timeout or 120000)
+	for _ = 1, 20 do
+		if rest(timeout) ~= "talk" then break end
+		battle.hearOut()
+	end
 	while ja2.state().messageBox do
 		if ja2.exists{ text = "NO", exact = true } then
 			ja2.click{ text = "NO", exact = true }
@@ -35,7 +78,7 @@ function battle.settle(timeout)
 		else
 			break -- no button we know; leave it (the caller will fail on the next wait)
 		end
-		ja2.waitIdle(timeout or 120000)
+		if rest(timeout) == "talk" then battle.hearOut() end
 	end
 end
 
@@ -291,6 +334,7 @@ end
 --     your_turn    the next player turn began
 --     interrupt    one of ours interrupts the enemy: act, then end the turn again
 --     message_box  a box waits for an answer; `text` is its question, and it is still up
+--     talk         somebody talks to us and waits; `text` is who and what: battle.hearOut() closes the panel
 --     combat_over  the fight ended
 --     screen       the game left the tactical screen; `text` is the screen's name
 --     enemy_turn   the other side still has not finished
@@ -305,7 +349,7 @@ function battle.endTurn(opts)
 	if not t.ourTurn then return false, "not our turn" end
 	if ja2.state().messageBox and not opts.answer then return false, "a message box is up: " .. ja2.state().messageBoxText end
 	local before = changes.snapshot()
-	local wait = opts.answer and battle.settle or ja2.waitIdle
+	local wait = opts.answer and battle.settle or rest
 
 	ja2.click{ id = "tac.endturn" }
 	wait(300000)
@@ -313,13 +357,17 @@ function battle.endTurn(opts)
 	for _ = 1, 30 do
 		local s = ja2.state()
 		if s.messageBox or s.screen ~= "GAME_SCREEN" or not s.tactical.inCombat or s.tactical.ourTurn then break end
+		if ja2.popup().kind == "talk" then break end
 		ja2.step(10)
 		wait(300000)
 	end
 
 	local s = ja2.state()
+	local popup = ja2.popup()
 	local report = { changes = changes.diff(before) }
-	if s.messageBox then
+	if popup.kind == "talk" then
+		report.reason, report.text = "talk", popup.talk.name .. ": " .. popup.talk.line
+	elseif s.messageBox then
 		report.reason, report.text = "message_box", s.messageBoxText
 	elseif s.screen ~= "GAME_SCREEN" then
 		report.reason, report.text = "screen", s.screen

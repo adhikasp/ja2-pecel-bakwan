@@ -166,6 +166,19 @@ local function plain(out)
 	if #buttons > 0 then out[#out + 1] = "click: " .. table.concat(buttons, ", ") end
 end
 
+-- The menu or panel that is open over the tactical screen, on one line, or nil.
+local function popup()
+	local p = ja2.popup()
+	local kind = p.kind
+	if not filled(kind) or kind == "none" then return nil end
+	if kind == "talk" then
+		return ("TALK: %s%s: %s"):format(p.talk.name, p.talk.speaking and " is speaking" or " waits", p.talk.line)
+	elseif kind == "exit" then
+		return "MENU: exit" .. (p.exit and p.exit.to and " to " .. tostring(p.exit.to) or "")
+	end
+	return "MENU: " .. kind
+end
+
 -- The screen that is up as text. @a options: radius (of the ground in tactical, 12), messages (how many, 5).
 function screen.read(options)
 	options = options or {}
@@ -174,7 +187,9 @@ function screen.read(options)
 	local aid = st.tactical and st.tactical.autoBandage
 	if aid == "complete" then out[#out + 1] = "FIRST AID WINDOW: finished, waits for Done"
 	elseif aid then out[#out + 1] = "FIRST AID WINDOW: " .. aid end
-	if name == "GAME_SCREEN" then tactical(out, options.radius)
+	if name == "GAME_SCREEN" then
+		out[#out + 1] = popup()
+		tactical(out, options.radius)
 	elseif name == "MAP_SCREEN" then map(out)
 	else
 		out[#out + 1] = name

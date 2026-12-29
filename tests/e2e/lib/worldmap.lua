@@ -513,7 +513,8 @@ function worldmap.passItem(from, slot, to, toSlot)
 	openGear(from)
 	ja2.click{ id = id:format(slot) }
 	ja2.waitIdle()
-	if not ja2.inventory(from).hand then return nil, item.name .. " does not come out of slot " .. slot end
+	local picked = ja2.inventory(from).hand
+	if not picked then return nil, item.name .. " does not come out of slot " .. slot end
 	openGear(to)
 	-- With something on the cursor the game only turns to a merc who may take it. Otherwise the panel still shows
 	-- @a from, and a click would put the item into a slot of theirs.
@@ -543,8 +544,9 @@ function worldmap.passItem(from, slot, to, toSlot)
 	local said = worldmap.vm().ui_message or ""
 	local held = ja2.inventory(to).hand
 	local after = content(ja2.inventory(to).pockets[toSlot])
-	local moved = item.count - (held and held.item == item.item and held.count or 0)
-	if moved <= 0 and after ~= before then moved = item.count end -- the same kind of item, swapped
+	-- A click takes one item of a stack, or all of it: count what was on the cursor.
+	local moved = picked.count - (held and held.item == item.item and held.count or 0)
+	if moved <= 0 and after ~= before then moved = picked.count end -- the same kind of item, swapped
 	local clean = not held
 	if held and held.item ~= item.item and not stow(from, slot, true) then
 		local rest = ja2.inventory(from).hand
