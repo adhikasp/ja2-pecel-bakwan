@@ -647,11 +647,13 @@ end
 -- `left` is how many of the wanted ones he did not get, { ITEM = count } (no room, no AP);
 -- `taken` is what he has now and had not before, { ITEM = count }. One item alone is picked up without a menu,
 -- as the game does it, and "none" cannot stop it: `items` is nil then, or that item when he had no room for it and
--- put it down again. A cupboard that asks how to open it is opened by hand. why:
+-- put it down again. A cupboard that asks how to open it is opened by hand, or with opts.lock = "examine", "untrap",
+-- "lockpick", "crowbar", "boot", "explosive" or "keyring", the names of its menu. why:
 --     taken    looked    nothing_there    not_listed (none of the names is there)    no_room    locked
+--     trapped (a trap went off)    no_trap, examined, lockpick, crowbar, key, charge, ... (what opts.lock needs)
 --     no_ap    no_path   out_of_ap    combat    message_box    stopped    timeout
 function orders.loot(who, grid, opts)
-	opts = options(opts, { take = true, timeout = true })
+	opts = options(opts, { take = true, timeout = true, lock = true })
 	local wanted = opts.take or "all"
 	if type(wanted) ~= "table" and wanted ~= "all" and wanted ~= "none" then
 		error("orders.loot: take is \"all\", \"none\" or a list of names", 2)
@@ -686,7 +688,15 @@ function orders.loot(who, grid, opts)
 	if how == "menu" and ja2.popup().kind == "door" then
 		-- A cupboard with a lock asks first how to open it: by hand.
 		asked = true
-		ja2.popupOp("menu", { cmd = "open" })
+		local lock = opts.lock or "open"
+		for _, row in ipairs(ja2.popup().menu.rows) do
+			if row.name == lock and not row.enabled then
+				ja2.popupOp("menu_cancel")
+				ja2.wait(500)
+				return result(false, row.why)
+			end
+		end
+		ja2.popupOp("menu", { cmd = lock })
 		ja2.wait(500)
 		how = waitFor(m.name, 15000)
 	end
@@ -700,10 +710,14 @@ function orders.loot(who, grid, opts)
 			r.why, r.items = "no_room", { { name = held.name, item = held.item, count = held.count, wanted = wanted ~= "none" } }
 			putDownHeld(m.name, 1)
 		elseif how == "still" and cupboard ~= cupboardAt(grid) then
-			-- It opened, or an open one closed, and no menu came up: it is empty.
+			-- It opened, or an open one closed, and no menu came up: it is empty. One that had to be asked for only
+			-- opens, whatever is in it: a second look tells.
+			if asked and cupboardAt(grid) == "open" then
+				return orders.loot(who, grid, { take = opts.take, timeout = opts.timeout })
+			end
 			r.why = "nothing_there"
 		elseif how == "still" and asked then
-			r.why = "locked"
+			r.why = r.message and r.message:lower():find("trap has been set off", 1, true) and "trapped" or "locked"
 		elseif how == "still" then
 			r.why = battle.tactical().inCombat and r.at ~= grid and "out_of_ap" or r.at == grid and "nothing_there" or "stopped"
 		end

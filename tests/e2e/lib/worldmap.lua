@@ -113,10 +113,10 @@ end
 
 -- The assignment menu: click the cell, then one line per level
 -- ("Doctor"; "Train", "Militia"; "Repair", "Items"; ...); "Squad 2" alone finds its own way through "On Duty". Returns
--- true and the assignment the merc has now, or false and the text of the box that came up instead (a refusal, or a price
--- to agree to: still open). With a line that cannot be chosen (a healthy merc as Patient) or a level left out, it closes
--- the menus and returns false with "not available: Patient" or "choose one: Items, ..."; the
--- lines to choose from are then the third result, as a list.
+-- true and the assignment the merc has now, or false and the text of the box that came up instead (a refusal, which it
+-- closes again, or a price to agree to, which stays open). With a line that cannot be chosen (a healthy merc as Patient)
+-- or a level left out, it closes the menus and returns false with "not available: Patient" or "choose one: Items, ...";
+-- the lines to choose from are then the third result, as a list.
 function worldmap.assign(name, ...)
 	worldmap.closeMenus()
 	selectOnly(name)
@@ -141,7 +141,16 @@ function worldmap.assign(name, ...)
 		end
 	end
 	local st = ja2.state()
-	if st.messageBox then return false, st.messageBoxText end
+	if st.messageBox then
+		-- A refusal ("... doesn't have a medical kit.") has only OK, and the menu is still open behind it. A question
+		-- (what training costs) stays for the caller to answer.
+		if not ja2.exists{ id = "msgbox.yes" } and ja2.exists{ id = "msgbox.ok" } then
+			ja2.click{ id = "msgbox.ok" }
+			ja2.waitIdle()
+			if not ja2.state().messageBox then worldmap.closeMenus() end
+		end
+		return false, st.messageBoxText
+	end
 	local lines, choices = worldmap.vm().mlines, {}
 	if #lines == 0 then return true, worldmap.merc(name).assignmentName end
 	for _, l in ipairs(lines) do
@@ -487,6 +496,7 @@ function worldmap.passItem(from, slot, to, toSlot)
 	local item = ja2.inventory(from).pockets[slot]
 	if not item then return nil, "nothing in slot " .. slot end
 	worldmap.open()
+	worldmap.closeMenus() -- it would cover the lower pockets
 	worldmap.closeStore()
 	if ja2.inventory(from).hand then return nil, ja2.inventory(from).hand.name .. " is on the cursor already" end
 	openGear(from)
