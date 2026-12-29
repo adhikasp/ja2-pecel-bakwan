@@ -400,11 +400,14 @@ function worldmap.store(sector)
 end
 
 -- Have a merc take items from the sector he stands in: every pile whose internal
--- name is in @a items ({ "M870", "CLIP12G_7" }). Returns what he has more of now,
+-- name is in @a items ({ "M870", "CLIP12G_7" }). To leave some for the others, name the number of piles
+-- ({ KEVLAR_HELMET = 1, "CANTEEN" }); those in the best condition go first. Returns what he has more of now,
 -- { [item] = count }: less than the pile when his pockets are full. When that is nothing, also returns why.
 function worldmap.takeItems(name, items)
 	local wanted, had = {}, {}
-	for _, item in ipairs(items) do wanted[item] = true end
+	for k, v in pairs(items) do
+		if type(k) == "number" then wanted[v] = math.huge else wanted[k] = v end
+	end
 	local function carried()
 		local sum = {}
 		for _, o in pairs(ja2.inventory(name).pockets) do sum[o.item] = (sum[o.item] or 0) + o.count end
@@ -422,9 +425,17 @@ function worldmap.takeItems(name, items)
 	ja2.wait(300)
 	if ja2.exists{ id = "map.inv.openpool" } then ja2.click{ id = "map.inv.openpool" } end
 	ja2.waitUntil(function() return ja2.exists{ id = "map.inv.take" } end, 5000, "the sector inventory beside the gear")
-	local marked = 0
+	local marked, piles = 0, {}
 	for _, p in ipairs(ja2.stock().piles or {}) do
-		if wanted[p.internalName] and p.reachable then
+		if wanted[p.internalName] and p.reachable then piles[#piles + 1] = p end
+	end
+	table.sort(piles, function(a, b)
+		if a.condition ~= b.condition then return a.condition > b.condition end
+		return a.index < b.index
+	end)
+	for _, p in ipairs(piles) do
+		if wanted[p.internalName] > 0 then
+			wanted[p.internalName] = wanted[p.internalName] - 1
 			ja2.stockOp("mark", tostring(p.index))
 			marked = marked + 1
 		end

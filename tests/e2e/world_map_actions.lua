@@ -258,6 +258,21 @@ worldmap.takeItems("Barry", { "CLIP556_30_HP" })
 ja2.expect(slotOf("Barry", "CLIP556_30_HP"), "Barry has the magazines again")
 mine = slotOf("Barry", "CLIP556_30_HP")
 
+-- One of two first aid bags on the ground: he takes the fuller one and leaves the other for somebody else.
+ja2.debug("campaign", { mercs = { { name = "Barry", sector = "A9", assignment = "squad",
+	items = { { item = "MEDICKIT", condition = 40 }, { item = "MEDICKIT", condition = 90 }, { item = "CLIP556_30_HP", count = 2 } } } } })
+ja2.step(2)
+local bags = {}
+for s, o in pairs(ja2.inventory("Barry").pockets) do if o.item == "MEDICKIT" then bags[#bags + 1] = s end end
+ja2.expect(#bags == 2, "Barry has two bags (" .. #bags .. ")")
+ja2.expect(worldmap.putDown("Barry", bags), "both are put down")
+local took, whyLess = worldmap.takeItems("Barry", { MEDICKIT = 1 })
+bags = {}
+for _, o in pairs(ja2.inventory("Barry").pockets) do if o.item == "MEDICKIT" then bags[#bags + 1] = o.status end end
+ja2.expect(#bags == 1 and bags[1] == 90, "he took one, the fuller (" .. #bags .. ", " .. tostring(bags[1]) .. "; " .. tostring(took.MEDICKIT) .. ", " .. tostring(whyLess) .. ")")
+empty_hands("taking one of two")
+mine = slotOf("Barry", "CLIP556_30_HP")
+
 -- Somebody in another sector cannot be handed anything: the item goes back, and does not land in Barry's own pocket.
 ja2.debug("campaign", { mercs = { { name = "Ivan", sector = "B9", assignment = "squad" } }, sectors = { ["B9"] = { enemy = false } } })
 ja2.step(2)
