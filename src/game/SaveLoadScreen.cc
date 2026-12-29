@@ -377,6 +377,7 @@ static void EnterSaveLoadScreen()
 	EmptyBackgroundRects();
 
 	// If the user has asked to load the selected save
+	INT32 saveToLoad = -1;
 	if (gfLoadGameUponEntry)
 	{
 		// Make sure the save is valid
@@ -392,7 +393,7 @@ static void EnterSaveLoadScreen()
 		}
 		if (last_slot != -1 && gSavedGamesList.begin() + last_slot < gSavedGamesList.end())
 		{
-			gbSelectedSaveLocation = last_slot;
+			saveToLoad = last_slot;
 			StartFadeOutForSaveLoadScreen();
 		}
 		else
@@ -462,6 +463,9 @@ static void EnterSaveLoadScreen()
 			}
 		}
 	}
+
+	// The fade that is under way loads the selected save, so this one goes before the default
+	if (saveToLoad != -1) gbSelectedSaveLocation = saveToLoad;
 
 	EnableButton(guiSlgSaveLoadBtn, gbSelectedSaveLocation != -1);
 	// Mark all buttons dirty, required for redrawing with the Tab system

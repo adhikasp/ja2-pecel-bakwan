@@ -151,6 +151,37 @@ ja2.key("c")
 ja2.waitScreen("MAP_SCREEN", 120000)
 ja2.expect(ja2.state().sector == "A9", "Continue loaded the game")
 
+-- ja2.load(name) from the main menu loads the save it names, not the newest one
+campaign.dismissHelp()
+ja2.save("load-older", "Load older")
+local older = ja2.state().money
+ja2.debug("campaign", { money = older + 1000 })
+ja2.expect(ja2.state().money == older + 1000, "the newer save has more money")
+ja2.save("load-newer", "Load newer")
+ja2.key("o")
+ja2.waitScreen("OPTIONS_SCREEN")
+ja2.click{id = "options.quit"}
+ja2.waitScreen("MSG_BOX_SCREEN")
+ja2.click{id = "msgbox.yes"}
+ja2.waitScreen("MAINMENU_SCREEN")
+ja2.waitIdle()
+ja2.expect(ja2.viewModel("mainmenu").newest:find("newer"), "the newer save is the newest")
+ja2.load("load-older", 120000)
+ja2.expect(ja2.state().money == older, ("the older save was loaded ($%d, expected $%d)"):format(ja2.state().money, older))
+
+-- the same for a player who picks the older save on the load screen
+campaign.dismissHelp()
+ja2.key("o")
+ja2.waitScreen("OPTIONS_SCREEN")
+ja2.click{id = "options.load"}
+ja2.waitScreen("SAVE_LOAD_SCREEN")
+for i, row in ipairs(vm().rows) do
+	if row.file:find("newer") then ja2.click{id = ("saveload.save[%d]"):format(i - 1)} end
+end
+ja2.click{id = "saveload.confirm"}
+ja2.waitScreen("MAP_SCREEN", 120000)
+ja2.expect(ja2.state().money == older + 1000, "the save picked in the list was loaded")
+
 -- A2 / I8: a Dead is Dead new game asks for the save name first (docs/ui/newgame.md A2, saveload.md section 4).
 -- Back to the main menu (the block above quits the same way), then through the whole chain: the mode's
 -- warning, the difficulty confirmation, the "taken to the save screen" box, and the name in the new-save row.
