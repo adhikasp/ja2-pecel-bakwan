@@ -220,6 +220,12 @@ shots.take("laptop_merc_account.png")
 -- thanks, but the native laptop stays on the page it is showing; the payment must settle the session
 -- instead of leaving the laptop "loading" for ever. The bound is what matters: a regression to the
 -- old non-settling state fails here in five seconds, not after the default wait's two minutes.
+-- The account was cancelled over unpaid bills: paying all of it makes it good again, or the mercs would still quit.
+local CANCELLED, GOOD = 2, 4 -- MERC_ACCOUNT_INVALID, MERC_ACCOUNT_VALID
+ja2.debug("merccancelled")
+click("merc.nav.files"); click("merc.nav.account")
+v = vm()
+ja2.expect(v.merc_status == CANCELLED, "the account is cancelled: " .. tostring(v.merc_status))
 local owed, balance = num(v.merc_owed), ja2.state().money
 click("merc.pay")
 ja2.waitScreen("MSG_BOX_SCREEN"); ja2.click{id = "msgbox.yes"}
@@ -227,6 +233,7 @@ ja2.waitIdle(5000)
 v = vm()
 ja2.expect(ja2.state().money == balance - owed, "Authorize pays the account (" .. owed .. ")")
 ja2.expect(num(v.merc_owed) == 0, "the account is settled: Owed is $0")
+ja2.expect(v.merc_status == GOOD, "a full payment makes the account good again: " .. tostring(v.merc_status))
 ja2.expect(v.page == "account", "the native laptop stays on the account page it was showing")
 shots.take("laptop_merc_paid.png")
 click("laptop.app.personnel")
