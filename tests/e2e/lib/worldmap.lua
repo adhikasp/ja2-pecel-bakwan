@@ -610,18 +610,35 @@ function worldmap.putDown(name, slots)
 	return done
 end
 
+-- Open a merc's contract menu on the map. Returns true, or nil and the reason.
+local function contractMenu(name)
+	local open, up = worldmap.open()
+	if not open then return nil, "the map does not open: " .. tostring(up) end
+	worldmap.dismiss()
+	worldmap.closeMenus()
+	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
+	ja2.waitIdle()
+	if not ja2.exists{ id = "map.merc.contract" } then return nil, "no contract" end
+	ja2.click{ id = "map.merc.contract" }
+	if not pcall(ja2.waitUntil, function() return ja2.exists{ id = "map.contract.cancel" } end, 5000) then
+		return nil, "no contract menu"
+	end
+	return true
+end
+
+local function leaveContractMenu()
+	ja2.click{ id = "map.contract.cancel" }
+	ja2.waitIdle()
+end
+
 -- What a merc's contract menu on the map offers: a list of { label, price, id }, price in dollars. Empty when he has
 -- none (a merc who works for free). With @a offer, a label of the menu such as "Offer One Week", take it: returns
 -- the price paid, or nil and the reason, with nothing bought.
 function worldmap.contract(name, offer, max)
-	worldmap.open()
-	worldmap.dismiss()
-	ja2.click{ id = ("map.team[%d].name"):format(worldmap.line(name)) }
-	ja2.waitIdle()
-	if not ja2.exists{ id = "map.merc.contract" } then return offer and nil or {}, "no contract" end
-	ja2.click{ id = "map.merc.contract" }
-	if not pcall(ja2.waitUntil, function() return ja2.exists{ id = "map.contract.cancel" } end, 5000) then
-		return offer and nil or {}, "no contract menu"
+	local open, why = contractMenu(name)
+	if not open then
+		if offer then return nil, why end
+		return {}, why
 	end
 	local list = {}
 	for _, row in ipairs(worldmap.vm().modal_rows) do
@@ -630,10 +647,7 @@ function worldmap.contract(name, offer, max)
 			list[#list + 1] = { label = row.label, price = price, id = ("map.contract.line[%d]"):format(row.line) }
 		end
 	end
-	local function leave()
-		ja2.click{ id = "map.contract.cancel" }
-		ja2.waitIdle()
-	end
+	local leave = leaveContractMenu
 	if not offer then
 		leave()
 		return list
@@ -659,6 +673,53 @@ function worldmap.contract(name, offer, max)
 	end
 	leave()
 	return nil, "no such offer: " .. offer
+end
+
+-- Send a merc home for good, through "Dismiss" in the contract menu. @a gear is where the equipment goes: nil for the
+-- sector the merc is in, or the short name of the other sector the game offers ("B13"). Returns the sector the
+-- equipment went to and the money that came back (a medical deposit), or nil and the reason: with the merc still on the
+-- team, except when the sector is not one of those offered - then the game's question is left open, as there is no way
+-- back from it.
+function worldmap.fire(name, gear)
+	local open, why = contractMenu(name)
+	if not open then return nil, why end
+	local line
+	for _, row in ipairs(worldmap.vm().modal_rows) do
+		if row.kind == "dismiss" then line = not row.cls:find("disabled", 1, true) and row.line or nil end
+	end
+	if not line then
+		leaveContractMenu()
+		return nil, "the game does not let " .. name .. " go now"
+	end
+	local before = ja2.state().money
+	ja2.click{ id = ("map.contract.line[%d]"):format(line) }
+	if not pcall(ja2.waitUntil, function() return ja2.exists{ id = "msgbox.yes" } end, 5000) then
+		return nil, "the game does not ask whether it is sure: " .. tostring(ja2.state().messageBoxText)
+	end
+	ja2.click{ id = "msgbox.yes" }
+	-- The merc may have something to say first.
+	if not pcall(ja2.waitUntil, function()
+		return ja2.exists{ id = "msgbox.button1" } or ja2.exists{ id = "msgbox.ok" }
+	end, 30000) then
+		return nil, "the game does not say where the equipment goes: " .. tostring(ja2.state().messageBoxText)
+	end
+	local here = worldmap.merc(name).sector
+	local offered = {}
+	if ja2.exists{ id = "msgbox.button1" } then
+		-- Two buttons: the sector the merc is in, and the airport's (or the one the campaign started in).
+		offered[here] = "msgbox.button1"
+		offered[ja2.find{ id = "msgbox.button2" }.text] = "msgbox.button2"
+	else
+		offered[here] = "msgbox.ok"
+	end
+	local button = offered[gear or here]
+	if not button then return nil, ("%s is not offered: %s"):format(gear, ja2.state().messageBoxText) end
+	ja2.click{ id = button }
+	if not pcall(ja2.waitUntil, function() return not worldmap.merc(name) end, 10000) then
+		return nil, name .. " is still on the team: " .. tostring(ja2.state().messageBoxText)
+	end
+	ja2.waitIdle()
+	return gear or here, ja2.state().money - before
 end
 
 -- Open the map screen from the tactical screen or the laptop. True when it is open, else false and the
