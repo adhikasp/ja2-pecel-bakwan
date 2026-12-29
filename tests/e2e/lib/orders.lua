@@ -14,6 +14,7 @@ local changes = require("lib.changes")
 local orders = {}
 
 local HAND = 5 -- the main hand's slot
+local LAST = 21 -- the last pocket (InventorySlots.h)
 
 local STANCE = { stand = 6, crouch = 3, prone = 1 }
 
@@ -217,16 +218,20 @@ end
 -- Send a merc to a tile.
 --     stance = "stand" | "crouch" | "prone"  taken first (left out: as he is)
 --     gait = "walk" | "run" | "crawl"        crawl goes prone first (left out: as he is set)
+--     max = the most steps he may take         the game walks round what is in the way, however long that gets
+--     within = { gridNo, ... }                 the only tiles he may step on, for ground that is not safe
 --     timeout = ms to wait for him (120000)
 -- Returns { ok, why, message, from, at, ap, spent, enemies, changes }; ok means he stands on the tile. why:
 --     arrived      enemy_seen   he stopped because an enemy came into view (`enemies` lists them)
 --     out_of_ap    he goes on next turn: order it again then
 --     no_path      no_ap        he did not set off
+--     detour       the way there breaks `max` or `within`, he did not set off (message: how)
+--     no_preview   `max` or `within` was asked for, but no way is shown: the game shows it only in a fight
 --     occupied     somebody in sight stands there (message: who)
 --     interrupted  message_box  combat  stopped  timeout
 -- and the reasons he takes no orders at all: not_our_turn, unconscious, on_assignment (message: which), menu_open, ...
 function orders.move(who, grid, opts)
-	opts = options(opts, { stance = true, gait = true, timeout = true })
+	opts = options(opts, { stance = true, gait = true, timeout = true, max = true, within = true })
 	local stance, gait = opts.stance, opts.gait
 	if stance and not STANCE[stance] then error("orders.move: unknown stance " .. tostring(stance), 2) end
 	if gait and gait ~= "walk" and gait ~= "run" and gait ~= "crawl" then error("orders.move: unknown gait " .. tostring(gait), 2) end
@@ -309,6 +314,18 @@ function orders.move(who, grid, opts)
 	if cursor.shape == "blocked" then return result(false, cursor.why ~= "" and cursor.why or "no_path") end
 	local beyond = cursor.why == "next_turn"
 	if cursor.why == "no_ap" then return result(false, "no_ap") end
+	if opts.max or opts.within then
+		local path = cursor.path
+		if not path then return result(false, "no_preview") end
+		if opts.max and path.steps > opts.max then return result(false, "detour", path.steps .. " steps") end
+		if opts.within then
+			local allowed = {}
+			for _, g in ipairs(opts.within) do allowed[g] = true end
+			for _, g in ipairs(path.tiles) do
+				if not allowed[g] then return result(false, "detour", "over " .. g) end
+			end
+		end
+	end
 
 	-- The first click may only show the path, and the next one confirms it: click until he sets off.
 	for _ = 1, 3 do
@@ -359,11 +376,27 @@ local function clickSlot(name, slot)
 	return r
 end
 
--- Put what is on the cursor into an empty pocket: the pack first, and what he wears and his other hand last, since a
--- two-handed gun needs both hands free. Returns whether the cursor is empty.
+-- Add what is on the cursor to the stacks of the same item he already has. A click on a full stack, or on a gun of the
+-- same kind, changes the two over instead; a second click puts that right.
+local function stackHeld(name)
+	for slot = HAND + 1, LAST do
+		local held, there = ja2.inventory().hand, ja2.inventory(name).pockets[slot]
+		if not held then return end
+		if there and there.item == held.item
+			and ja2.inventoryOp("plan_slot", { merc = name, slot = slot }).kind == "put" then
+			clickSlot(name, slot)
+			local now = ja2.inventory(name).pockets[slot]
+			if ja2.inventory().hand and (now and now.count or 0) <= there.count then clickSlot(name, slot) end
+		end
+	end
+end
+
+-- Put what is on the cursor away: onto stacks of the same item, then into an empty pocket, the pack first, and what he
+-- wears and his other hand last, since a two-handed gun needs both hands free. Returns whether the cursor is empty.
 local function putAway(name)
-	for n = HAND + 2, 64 + HAND + 1 do
-		local slot = n <= 64 and n or n - 64
+	stackHeld(name)
+	for n = HAND + 2, LAST + HAND + 1 do
+		local slot = n <= LAST and n or n - LAST
 		if not ja2.inventory().hand then return true end
 		if slot ~= HAND and not ja2.inventory(name).pockets[slot] then clickSlot(name, slot) end
 	end

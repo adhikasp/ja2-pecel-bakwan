@@ -65,6 +65,11 @@ ja2.expect(not left or left.points < kit.points, "and the kit has less in it")
 -- 2. Moving in a fight: as far as the action points go.
 fight()
 ja2.expect(battle.tactical().inCombat and battle.merc("Barry").ap > 0, "a new fight, and Barry can move: AP " .. battle.merc("Barry").ap)
+local held = expect("a way that is too long", orders.move("Barry", 5371, { max = 1 }), false, "detour")
+ja2.expect(held.spent == 0 and held.at == held.from, "he stays where he is")
+expect("a way over other tiles", orders.move("Barry", 5371, { within = { 5371 } }), false, "detour")
+expect("a way over the allowed tile", orders.move("Barry", 5031, { within = { 5031 }, max = 1 }), true, "arrived")
+fight()
 local far = expect("a move beyond the action points", orders.move("Barry", 5371, { gait = "crawl" }), false, "out_of_ap")
 ja2.expect(far.at ~= far.from and far.at ~= 5371 and far.spent > 0, "he got part of the way")
 ja2.expect(battle.merc("Barry").stance == 1, "crawling")
@@ -133,6 +138,7 @@ ja2.expect(move.at == 4551 and battle.merc("Ivan").gridNo == 4551, "Ivan is wher
 move = expect("a walk, then crouching", orders.move("Ivan", 4710, { gait = "walk", stance = "crouch" }), true, "arrived")
 ja2.expect(battle.merc("Ivan").stance == 3, "he crouches")
 expect("into a wall", orders.move("Ivan", 4874), false, "no_path")
+expect("a limit where no way is shown", orders.move("Ivan", 4551, { max = 5 }), false, "no_preview")
 local taken = expect("onto somebody", orders.move("Ivan", battle.merc("Barry").gridNo), false, "occupied")
 ja2.expect(taken.message == "Barry", "it says who stands there: " .. tostring(taken.message))
 local ok, err = pcall(orders.move, "Ivan", 4711, { gate = "run" })
@@ -211,6 +217,28 @@ loot = expect("one more, alone", orders.loot("Barry", 5031), false, "no_room")
 ja2.expect(loot.items and #loot.items == 1, "it is named")
 ja2.expect(ja2.inventory().hand == nil, "and it is not left on the cursor")
 expect("so he takes orders", orders.move("Barry", 4871), true, "arrived")
+
+-- With every pocket taken, what is left of a stack goes onto another stack of the same item.
+local free = {}
+for slot = 10, 21 do -- the pockets of what he wears
+	local there = ja2.inventory("Barry").pockets[slot]
+	if #free < 2 and there and there.item ~= "LETTER" and there.item ~= "FIRSTAIDKIT" then -- both are used below
+		expect("pocket " .. slot, orders.drop("Barry", slot), true, "dropped")
+		ja2.debug("hand", { merc = "Barry", item = "CLIP38_6", count = 2 - #free })
+		ja2.expect(ja2.inventoryOp("click", { merc = "Barry", slot = slot }).ok and not ja2.inventory().hand, "magazines in pocket " .. slot)
+		free[#free + 1] = slot
+	end
+end
+-- Another magazine in his hand: the MP5K would not fit into the pocket that the small one comes out of.
+expect("the gun out of his hand", orders.drop("Barry", 5), true, "dropped")
+ja2.debug("hand", { merc = "Barry", item = "CLIP9_15" })
+ja2.expect(ja2.inventoryOp("click", { merc = "Barry", slot = 5 }).ok, "a magazine in his hand")
+local ready = orders.ready("Barry", "CLIP38_6")
+ja2.expect(ready.ok and ready.why == "ready", "a magazine out of a full pack: " .. ready.why)
+local pack = ja2.inventory("Barry").pockets
+ja2.expect(ready.held == "CLIP38_6" and pack[5].count == 1, "one magazine is in his hand")
+ja2.expect(pack[free[2]].item == "CLIP38_6" and pack[free[2]].count == 2, "the other one is on the second stack")
+ja2.expect(ja2.inventory().hand == nil, "nothing is on the cursor")
 
 -- 6. Talking: an approach, a thing handed over, somebody who is not there.
 ja2.debug("npcs", { profiles = { "Fatima" } })
