@@ -1700,6 +1700,12 @@ namespace
 					LaptopSaveInfo.fMercSiteHasGoneDownYet = TRUE;
 					LaptopSaveInfo.fFirstVisitSinceServerWentDown = FALSE;
 				}
+				else if (what == "merccancelled")
+				{
+					// Test aid: M.E.R.C. cancelled the account over unpaid bills, as it does after
+					// MERC_NUM_DAYS_TILL_ACCOUNT_INVALID days. From then on its mercs quit at midnight.
+					LaptopSaveInfo.gubPlayersMercAccountStatus = MERC_ACCOUNT_INVALID;
+				}
 				else if (what == "mercbackup")
 				{
 					// Test aid: the M.E.R.C. server comes back up again (the "the site is back" email and

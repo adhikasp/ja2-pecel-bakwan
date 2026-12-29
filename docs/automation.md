@@ -410,6 +410,7 @@ screenshots, `ja2.pixel` and goldens include it. Coordinates are the same canvas
 | `ja2.debug("mock", "phase3/mainmenu")` | Show a static design mock (`assets/ui/mocks/<name>.rml`) through the native runtime until Esc. |
 | `ja2.debug("shopkeeper", [dealerId])` | Open the arms-dealer trade screen (`SHOPKEEPER_SCREEN`) with a dealer (default Tony), spawning the dealer next to the selected merc if he is not in the sector. |
 | `ja2.debug("mercsitedown")`, `("mercbackup")` | The M.E.R.C. server goes down (the broken link) and comes back up (the "site is back" mail and Speck's comment), the two states the site's daily-update event produces. Test aids: the real path needs a mid-campaign day, an arrived listing and a roll. Read the state back with `ja2.viewModel("laptop").merc_site_down`. |
+| `ja2.debug("merccancelled")` | M.E.R.C. has cancelled the account over unpaid bills (its mercs quit at midnight until everything is paid). |
 | `ja2.debug("mercdaily")` | One midnight merc update (`MercDailyUpdate`): away mercs count down and return and a left message is mailed. It does nothing on day 1, as in the game, so stage a later day first. |
 | `ja2.feedback()` | The UI feedback lines (placement refusals like "X does not fit here: ...") as an array of strings, oldest first; they are not in `ja2.messages()`. |
 | `ja2.messages([n])` | The message log as an array of strings, oldest first; with `n` only the last `n` lines (the map screen log / tactical scroll). Assert feedback such as "does not fit here" without a screenshot. |

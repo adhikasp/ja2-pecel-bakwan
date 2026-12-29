@@ -264,7 +264,8 @@ static void SettleMercAccounts(void)
 	//SOLDIERTYPE *pSoldier;
 	INT32	iPartialPayment=0;
 	INT32	iContractCharge=0;
-
+	// Worked out here: giMercTotalContractCharge is what the legacy page last drew, and the native laptop draws none of it
+	INT32 const iTotalCharge = CalculateHowMuchPlayerOwesSpeck();
 
 	//loop through all the MERC mercs the player has on the team
 	for (const MERCListingModel* m : GCM->getMERCListings())
@@ -306,7 +307,7 @@ static void SettleMercAccounts(void)
 	LaptopSaveInfo.uiTotalMoneyPaidToSpeck += iPartialPayment;
 
 	//If the player only made a partial payment
-	if( iPartialPayment != giMercTotalContractCharge )
+	if (iPartialPayment != iTotalCharge)
 		gusMercVideoSpeckSpeech = SPECK_QUOTE_PLAYER_MAKES_PARTIAL_PAYMENT;
 	else
 	{
